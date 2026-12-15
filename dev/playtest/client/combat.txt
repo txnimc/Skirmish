@@ -1,0 +1,175 @@
+# Skirmish combat playtest: weapon classes, swings hitting a dummy, parry, and frozen poses for screenshots.
+# Superflat world, grass at y -61. The player faces east (+x); the dummy cow stands 2 blocks east.
+
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamemode survival @a
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+
+java mod_loaded
+java items_registered
+java weapon_class minecraft:iron_sword skirmish:sword
+java weapon_class minecraft:netherite_axe skirmish:axe
+java weapon_class minecraft:iron_spear skirmish:spear
+java weapon_class minecraft:trident skirmish:spear
+java weapon_class skirmish:iron_greatsword skirmish:greatsword
+java weapon_class skirmish:diamond_halberd skirmish:halberd
+java weapon_class minecraft:stick none
+java client_classes
+
+# a swing traced through a dummy
+camera first
+look -90 10
+cmd summon minecraft:cow 2.3 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 10
+shot sword_idle
+java swing right
+wait 2
+java server_phase windup
+wait 3
+shot sword_windup_live
+wait 4
+shot sword_release_live
+wait 8
+java hurt minecraft:cow yes
+java stamina_below 100
+
+# parry
+wait 30
+java parry
+wait 1
+java server_phase parry
+shot sword_parry_live
+wait 30
+cmd kill @e[type=minecraft:cow]
+wait 30
+
+# frozen sword poses, first person
+look -90 0
+java pose RIGHT WINDUP 1.0
+wait 2
+shot fp_sword_right_windup
+java pose RIGHT RELEASE 0.45
+wait 2
+shot fp_sword_right_release
+java pose LEFT WINDUP 1.0
+wait 2
+shot fp_sword_left_windup
+java pose OVERHEAD WINDUP 1.0
+wait 2
+shot fp_sword_overhead_windup
+java pose OVERHEAD RELEASE 0.5
+wait 2
+shot fp_sword_overhead_release
+java pose UNDERHAND WINDUP 1.0
+wait 2
+shot fp_sword_underhand_windup
+java pose STAB WINDUP 1.0
+wait 2
+shot fp_sword_stab_windup
+java pose STAB RELEASE 0.8
+wait 2
+shot fp_sword_stab_release
+java pose RIGHT PARRY 0.5
+wait 2
+shot fp_sword_parry
+
+# third person, seen from the front
+camera front
+java pose OVERHEAD WINDUP 1.0
+wait 2
+shot tp_sword_overhead_windup
+java pose RIGHT WINDUP 1.0
+wait 2
+shot tp_sword_right_windup
+java pose RIGHT RELEASE 0.6
+wait 2
+shot tp_sword_right_release
+java pose STAB RELEASE 0.8
+wait 2
+shot tp_sword_stab_release
+java pose RIGHT PARRY 0.5
+wait 2
+shot tp_sword_parry
+java pose off
+wait 2
+shot tp_sword_idle
+
+# greatsword
+camera first
+cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
+wait 10
+shot fp_greatsword_idle
+java pose OVERHEAD WINDUP 1.0
+wait 2
+shot fp_greatsword_overhead_windup
+java pose RIGHT RELEASE 0.45
+wait 2
+shot fp_greatsword_right_release
+camera front
+wait 2
+shot tp_greatsword_right_release
+java pose off
+wait 2
+shot tp_greatsword_idle
+camera back
+wait 2
+shot tpb_greatsword_idle
+
+# halberd
+camera first
+cmd item replace entity @p weapon.mainhand with skirmish:diamond_halberd
+wait 10
+shot fp_halberd_idle
+java pose STAB RELEASE 0.8
+wait 2
+shot fp_halberd_stab_release
+java pose OVERHEAD WINDUP 1.0
+wait 2
+shot fp_halberd_overhead_windup
+camera front
+wait 2
+shot tp_halberd_overhead_windup
+java pose off
+wait 2
+shot tp_halberd_idle
+
+# a real greatsword swing on a dummy
+camera first
+cmd summon minecraft:cow 3.0 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 10
+java swing overhead
+wait 30
+java hurt minecraft:cow yes
+wait 30
+
+# a zombie's telegraphed attack: the red incoming mark
+cmd difficulty easy
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd summon minecraft:zombie 3.5 -60 0.5 {Rotation:[90f,0f],equipment:{head:{id:"minecraft:iron_helmet",count:1}}}
+wait 20
+shot zombie_tell_1
+wait 4
+shot zombie_tell_2
+wait 4
+shot zombie_tell_3
+wait 4
+shot zombie_tell_4
+wait 4
+shot zombie_tell_5
+cmd kill @e[type=minecraft:zombie]
+cmd difficulty peaceful
+
+# inventory: the creative tab entries and icons
+cmd gamemode creative @a
+press inventory
+wait 10
+shot inventory
+close
+
+logged director_ran /\[playtest\] finished/

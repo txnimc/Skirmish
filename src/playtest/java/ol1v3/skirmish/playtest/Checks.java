@@ -1,18 +1,132 @@
 package ol1v3.skirmish.playtest;
 
-import ol1v3.skirmish.platform.Platform;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
 import ol1v3.comparator.api.CheckSet;
+import ol1v3.skirmish.Skirmish;
+import ol1v3.skirmish.client.ClientCombat;
+import ol1v3.skirmish.client.DebugPose;
+import ol1v3.skirmish.client.WeaponPose;
+import ol1v3.skirmish.combat.AttackType;
+import ol1v3.skirmish.combat.CombatHolder;
+import ol1v3.skirmish.combat.CombatState;
+import ol1v3.skirmish.combat.Phase;
+import ol1v3.skirmish.weapon.WeaponClass;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * This mod's playtest checks, run from a script with `java <name> [argument]` (dev/playtest/README.md). This source
- * set (src/playtest) is only part of dev runs: nothing here is in the release jar. It sees all of the mod's code.
- * Comparator calls {@link #register()} once the test world has loaded.
+ * Skirmish's playtest checks, run from dev/playtest/client/*.txt with `java <name> [argument]`.
  */
 public final class Checks implements CheckSet {
+    private static final String[] ITEMS = {"greatsword", "halberd"};
+    private static final String[] TIERS = {"copper", "iron", "diamond", "netherite"};
+
     @Override
     public void register() {
-        // `java mod_loaded` is built into Comparator. Add one check for each feature you want checked in game:
-        ol1v3.comparator.api.Checks.register("platform", () -> ol1v3.comparator.api.Checks.result(Platform.get() != null,
-            "platform " + (Platform.get() == null ? "missing" : Platform.get().loader())));
+        ol1v3.comparator.api.Checks.register("items_registered", () -> {
+            StringBuilder missing = new StringBuilder();
+            for (String item : ITEMS) for (String tier : TIERS) {
+                Identifier id = Skirmish.id(tier + "_" + item);
+                if (!BuiltInRegistries.ITEM.containsKey(id)) missing.append(' ').append(id);
+            }
+            return ol1v3.comparator.api.Checks.result(missing.isEmpty(), missing.isEmpty() ? "all 8 weapons registered" : "missing:" + missing);
+        });
+
+        // java weapon_class minecraft:iron_sword skirmish:sword  (server side lookup)
+        ol1v3.comparator.api.Checks.registerWithArgument("weapon_class", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(parts[0])));
+            WeaponClass weapon = WeaponClasses.server().get(stack);
+            Identifier id = weapon == null ? null : WeaponClasses.server().idOf(weapon);
+            String got = id == null ? "none" : id.toString();
+            return ol1v3.comparator.api.Checks.result(got.equals(parts[1]), parts[0] + " -> " + got);
+        });
+
+        // the client got the weapon classes from the server
+        ol1v3.comparator.api.Checks.register("client_classes", () -> {
+            int n = WeaponClasses.client().all().size();
+            return ol1v3.comparator.api.Checks.result(n >= 5, n + " weapon classes on the client");
+        });
+
+        // java swing overhead: starts an attack the way a click does (prediction + intent to the server)
+        ol1v3.comparator.api.Checks.registerWithArgument("swing", arg -> {
+            Minecraft mc = Minecraft.getInstance();
+            WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+            if (weapon == null) return ol1v3.comparator.api.Checks.result(false, "no weapon class for " + mc.player.getMainHandItem());
+            AttackType type = AttackType.valueOf(arg.trim().toUpperCase(Locale.ROOT));
+            ClientCombat.attack(mc.player, weapon, type);
+            CombatState s = CombatHolder.of(mc.player);
+            return ol1v3.comparator.api.Checks.result(s.phase == Phase.WINDUP, "client phase " + s.phase + " " + s.type);
+        });
+
+        ol1v3.comparator.api.Checks.register("parry", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+            if (weapon == null) return ol1v3.comparator.api.Checks.result(false, "no weapon");
+            ClientCombat.parry(mc.player, weapon);
+            CombatState s = CombatHolder.of(mc.player);
+            return ol1v3.comparator.api.Checks.result(s.phase == Phase.PARRY, "client phase " + s.phase);
+        });
+
+        // java server_phase idle: the server's state for the player
+        ol1v3.comparator.api.Checks.registerWithArgument("server_phase", arg -> {
+            LivingEntity player = serverPlayer();
+            Phase phase = CombatHolder.of(player).phase;
+            return ol1v3.comparator.api.Checks.result(phase.name().equalsIgnoreCase(arg.trim()), "server phase " + phase);
+        });
+
+        // java hurt <entity id> <yes|no>: whether the nearest such entity to the player lost health
+        ol1v3.comparator.api.Checks.registerWithArgument("hurt", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            LivingEntity target = nearest(parts[0]);
+            if (target == null) return ol1v3.comparator.api.Checks.result(false, "no " + parts[0] + " near the player");
+            boolean hurt = target.getHealth() < target.getMaxHealth();
+            boolean want = parts.length < 2 || parts[1].equals("yes");
+            return ol1v3.comparator.api.Checks.result(hurt == want, parts[0] + " health " + target.getHealth() + "/" + target.getMaxHealth());
+        });
+
+        // java stamina_below 100: the client's stamina mirror after spending
+        ol1v3.comparator.api.Checks.registerWithArgument("stamina_below", arg -> {
+            float stamina = ClientCombat.stamina;
+            return ol1v3.comparator.api.Checks.result(stamina < Float.parseFloat(arg.trim()), "stamina " + stamina);
+        });
+
+        // java pose RIGHT RELEASE 0.4 | java pose off: freezes the local player's weapon pose for screenshots
+        ol1v3.comparator.api.Checks.registerWithArgument("pose", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            if (parts[0].equals("off")) {
+                DebugPose.override = null;
+                return ol1v3.comparator.api.Checks.result(true, "pose released");
+            }
+            CombatState s = new CombatState();
+            s.type = AttackType.valueOf(parts[0].toUpperCase(Locale.ROOT));
+            s.phase = Phase.valueOf(parts[1].toUpperCase(Locale.ROOT));
+            s.length = 100;
+            s.tick = Math.round(Float.parseFloat(parts[2]) * 100);
+            DebugPose.override = WeaponPose.of(s, 0f);
+            return ol1v3.comparator.api.Checks.result(DebugPose.override != null, "pose " + arg.trim());
+        });
+    }
+
+    private static LivingEntity serverPlayer() {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        return server.getPlayerList().getPlayers().getFirst();
+    }
+
+    private static LivingEntity nearest(String type) {
+        LivingEntity player = serverPlayer();
+        ServerLevel level = (ServerLevel) player.level();
+        List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(16),
+            e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals(type));
+        return found.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(player))).orElse(null);
     }
 }

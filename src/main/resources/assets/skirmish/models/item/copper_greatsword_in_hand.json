@@ -1,0 +1,6 @@
+{
+  "parent": "skirmish:item/greatsword_in_hand",
+  "textures": {
+    "layer0": "skirmish:item/copper_greatsword_in_hand"
+  }
+}

@@ -57,7 +57,7 @@ public final class CombatHud {
                 if (as.targetId != player.getId() && !(attacker instanceof Player && aimsAt(attacker, player))) continue;
                 float p = as.progress(0f);
                 int alpha = (int) (130 + 125 * p);
-                mark(g, cx, cy, as.type.mirrored(), 13, (alpha << 24) | (RED & 0xFFFFFF));
+                mark(g, cx, cy, as.type.mirrored(), 13, (alpha << 24) | (RED & 0xFFFFFF), 4, 2);
             }
         }
 
@@ -84,18 +84,24 @@ public final class CombatHud {
     }
 
     private static void mark(GuiGraphicsExtractor g, int cx, int cy, AttackType dir, int d, int color) {
+        mark(g, cx, cy, dir, d, color, 2, 1);
+    }
+
+    /** A short bar on the side of the crosshair the attack comes from: half length {@code h}, thickness {@code t}. */
+    private static void mark(GuiGraphicsExtractor g, int cx, int cy, AttackType dir, int d, int color, int h, int t) {
         switch (dir) {
-            case OVERHEAD -> g.fill(cx - 2, cy - d, cx + 3, cy - d + 1, color);
-            case UNDERHAND -> g.fill(cx - 2, cy + d, cx + 3, cy + d + 1, color);
-            case LEFT -> g.fill(cx - d, cy - 2, cx - d + 1, cy + 3, color);
-            case RIGHT -> g.fill(cx + d, cy - 2, cx + d + 1, cy + 3, color);
+            case OVERHEAD -> g.fill(cx - h, cy - d - t + 1, cx + h + 1, cy - d + 1, color);
+            case UNDERHAND -> g.fill(cx - h, cy + d, cx + h + 1, cy + d + t, color);
+            case LEFT -> g.fill(cx - d - t + 1, cy - h, cx - d + 1, cy + h + 1, color);
+            case RIGHT -> g.fill(cx + d, cy - h, cx + d + t, cy + h + 1, color);
             case STAB -> {
                 int k = d - 4;
-                g.fill(cx - k, cy - k, cx - k + 1, cy - k + 1, color);
-                g.fill(cx + k, cy - k, cx + k + 1, cy - k + 1, color);
-                g.fill(cx - k, cy + k, cx - k + 1, cy + k + 1, color);
-                g.fill(cx + k, cy + k, cx + k + 1, cy + k + 1, color);
+                for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+                    g.fill(cx + sx * k - (sx < 0 ? t - 1 : 0), cy + sy * k - (sy < 0 ? t - 1 : 0),
+                        cx + sx * k + 1 + (sx > 0 ? t - 1 : 0), cy + sy * k + 1 + (sy > 0 ? t - 1 : 0), color);
+                }
             }
         }
     }
+
 }

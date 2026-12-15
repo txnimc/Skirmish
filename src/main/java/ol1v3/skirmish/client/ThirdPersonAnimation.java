@@ -19,7 +19,8 @@ public final class ThirdPersonAnimation {
     /** From LivingEntityRenderer.extractRenderState. */
     public static void extract(LivingEntity entity, LivingEntityRenderState state, float partialTick) {
         if (!(state instanceof PoseCarrier carrier)) return;
-        WeaponPose pose = WeaponPose.of(CombatHolder.of(entity), partialTick);
+        WeaponPose pose = DebugPose.override != null && entity == net.minecraft.client.Minecraft.getInstance().player
+            ? DebugPose.override : WeaponPose.of(CombatHolder.of(entity), partialTick);
         WeaponClass weapon = pose == null ? null : WeaponClasses.client().get(entity.getMainHandItem());
         carrier.skirmish$setPose(pose, weapon != null && weapon.twoHanded());
     }
@@ -36,7 +37,7 @@ public final class ThirdPersonAnimation {
         ModelPart other = right ? humanoid.leftArm : humanoid.rightArm;
         float w = pose.weight;
         // arm pointing along the pose (pitch 0 = straight ahead), following the head's look
-        float xRot = (float) Math.toRadians(-(90f - pose.pitch) + (pose.bladeUp - 72f) * 0.25f) + humanoid.head.xRot;
+        float xRot = (float) Math.toRadians(-(90f - pose.pitch)) + humanoid.head.xRot;
         float yRot = (float) Math.toRadians(side * pose.yaw * 0.85f) + humanoid.head.yRot;
         float zRot = (float) Math.toRadians(side * pose.roll * 0.15f);
         arm.xRot = lerp(arm.xRot, xRot, w);
@@ -47,6 +48,14 @@ public final class ThirdPersonAnimation {
             other.yRot = lerp(other.yRot, yRot + side * 0.55f, w);
             other.zRot = lerp(other.zRot, -zRot, w);
         }
+    }
+
+    /** From ItemInHandLayer, just before the held item is drawn: tilts the weapon in the hand by the pose's bladeUp. */
+    public static void tiltItem(Object state, HumanoidArm arm, com.mojang.blaze3d.vertex.PoseStack poseStack) {
+        if (!(state instanceof PoseCarrier carrier) || !(state instanceof ArmedEntityRenderState armed) || arm != armed.mainArm) return;
+        WeaponPose pose = carrier.skirmish$pose();
+        if (pose == null || pose.weight <= 0f) return;
+        poseStack.rotateDegrees(com.mojang.math.Axis.XP, (pose.bladeUp - WeaponPose.REST_UP) * pose.weight);
     }
 
     private static float lerp(float a, float b, float t) {

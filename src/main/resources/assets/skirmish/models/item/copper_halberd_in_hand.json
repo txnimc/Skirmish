@@ -1,0 +1,6 @@
+{
+  "parent": "skirmish:item/halberd_in_hand",
+  "textures": {
+    "layer0": "skirmish:item/copper_halberd_in_hand"
+  }
+}

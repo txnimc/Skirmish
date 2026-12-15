@@ -20,9 +20,13 @@ public final class WeaponPose {
     public float reach = 1f;
     /** 0..1: how much of this pose replaces the vanilla one (eases in and out at the ends of an action). */
     public float weight;
+    /** First person: the hand (yaw, pitch, reach around the shoulder) and the blade's direction in camera space. */
+    public float fpYaw = 18f, fpPitch = 12f, fpReach = 1f;
+    public final org.joml.Vector3f blade = FirstPersonKeys.REST.blade();
 
     /** The arm and blade at rest, close to how vanilla holds a sword in first person. */
-    private static final float REST_YAW = 18f, REST_PITCH = 12f, REST_UP = 72f, REST_ROLL = 0f;
+    private static final float REST_YAW = 18f, REST_PITCH = 12f, REST_ROLL = 0f;
+    static final float REST_UP = 72f;
 
     private WeaponPose() {
     }
@@ -42,6 +46,7 @@ public final class WeaponPose {
                 pose.set(lerp(REST_YAW, start[0], e), lerp(REST_PITCH, start[1], e), lerp(REST_UP, start[2], e), lerp(REST_ROLL, start[3], e));
                 pose.reach = type == AttackType.STAB ? lerp(1f, 0.62f, e) : lerp(1f, 0.92f, e);
                 pose.weight = Math.min(1f, p * 3f + 0.35f);
+                pose.fp(FirstPersonKeys.REST, FirstPersonKeys.of(type)[0], e);
             }
             case RELEASE -> {
                 float e = Arc.ease(p);
@@ -54,6 +59,10 @@ public final class WeaponPose {
                     lerp(start[2], end[2], e), lerp(start[3], end[3], e));
                 pose.reach = type == AttackType.STAB ? lerp(0.62f, 1.25f, (float) Math.sqrt(p)) : lerp(0.92f, 1.05f, e);
                 pose.weight = 1f;
+                FirstPersonKeys.Key[] keys = FirstPersonKeys.of(type);
+                float u = Math.min(2.999f, (type == AttackType.STAB ? (float) Math.sqrt(p) : e) * 3f);
+                int i = (int) u;
+                pose.fp(keys[i], keys[i + 1], u - i);
             }
             case RECOVERY -> {
                 float e = easeInOut(p);
@@ -62,6 +71,7 @@ public final class WeaponPose {
                 pose.set(lerp(arcEnd[0], REST_YAW, e), lerp(arcEnd[1], REST_PITCH, e), lerp(end[2], REST_UP, e), lerp(end[3], REST_ROLL, e));
                 pose.reach = type == AttackType.STAB ? lerp(1.25f, 1f, e) : lerp(1.05f, 1f, e);
                 pose.weight = 1f - smooth(Math.max(0f, (p - 0.6f) / 0.4f));
+                pose.fp(FirstPersonKeys.of(type)[3], FirstPersonKeys.REST, e);
             }
             case PARRY -> {
                 // blade held across the body, rising into place fast and holding
@@ -69,12 +79,14 @@ public final class WeaponPose {
                 pose.set(lerp(REST_YAW, -4f, e), lerp(REST_PITCH, 2f, e), lerp(REST_UP, 88f, e), lerp(REST_ROLL, -82f, e));
                 pose.reach = lerp(1f, 0.85f, e);
                 pose.weight = Math.min(1f, p * 4f + 0.3f) * (1f - smooth(Math.max(0f, (p - 0.8f) / 0.2f)));
+                pose.fp(FirstPersonKeys.REST, FirstPersonKeys.PARRY, e);
             }
             case STAGGER -> {
                 // knocked aside, then back
                 float out = (float) Math.sin(Math.min(1f, p) * Math.PI);
                 pose.set(REST_YAW + 38f * out, REST_PITCH - 22f * out, REST_UP + 10f * out, REST_ROLL + 25f * out);
                 pose.weight = out;
+                pose.fp(FirstPersonKeys.REST, FirstPersonKeys.STAGGER, out);
             }
             case FEINT -> {
                 float e = easeInOut(p);
@@ -109,6 +121,16 @@ public final class WeaponPose {
             case UNDERHAND -> new float[] {0f, 0f, 0f, 0f};
             case STAB -> new float[] {0f, 0f, 0f, 0f};
         };
+    }
+
+    /** Sets the first-person part between two keys. */
+    private void fp(FirstPersonKeys.Key a, FirstPersonKeys.Key b, float t) {
+        fpYaw = lerp(a.yaw(), b.yaw(), t);
+        fpPitch = lerp(a.pitch(), b.pitch(), t);
+        fpReach = lerp(a.reach(), b.reach(), t);
+        a.blade().lerp(b.blade(), t, blade);
+        if (blade.lengthSquared() < 1.0E-4f) blade.set(b.blade());
+        blade.normalize();
     }
 
     private void set(float yaw, float pitch, float bladeUp, float roll) {

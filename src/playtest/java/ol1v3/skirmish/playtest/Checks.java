@@ -8,8 +8,10 @@ import ol1v3.comparator.api.CheckSet;
 import ol1v3.skirmish.Skirmish;
 import ol1v3.skirmish.client.ClientCombat;
 import ol1v3.skirmish.client.DebugPose;
-import ol1v3.skirmish.client.WeaponPose;
 import ol1v3.skirmish.combat.AttackType;
+import ol1v3.skirmish.combat.Swing;
+import ol1v3.skirmish.client.AngleTracker;
+import ol1v3.skirmish.config.SkirmishConfig;
 import ol1v3.skirmish.combat.CombatHolder;
 import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.Phase;
@@ -57,15 +59,43 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(n >= 5, n + " weapon classes on the client");
         });
 
-        // java swing overhead: starts an attack the way a click does (prediction + intent to the server)
+        // java swing 45 | java swing stab | java swing right: starts an attack the way a click does (prediction + intent)
         ol1v3.comparator.api.Checks.registerWithArgument("swing", arg -> {
             Minecraft mc = Minecraft.getInstance();
             WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
             if (weapon == null) return ol1v3.comparator.api.Checks.result(false, "no weapon class for " + mc.player.getMainHandItem());
-            AttackType type = AttackType.valueOf(arg.trim().toUpperCase(Locale.ROOT));
-            ClientCombat.attack(mc.player, weapon, type);
+            String a = arg.trim().toLowerCase(Locale.ROOT);
+            if (a.equals("stab")) {
+                ClientCombat.attack(mc.player, weapon, AttackType.STAB, 0);
+            } else {
+                ClientCombat.swing(mc.player, weapon, angleOf(a));
+            }
             CombatState s = CombatHolder.of(mc.player);
-            return ol1v3.comparator.api.Checks.result(s.phase == Phase.WINDUP, "client phase " + s.phase + " " + s.type);
+            return ol1v3.comparator.api.Checks.result(s.phase == Phase.WINDUP, "client phase " + s.phase + " " + s.type + " " + s.angle);
+        });
+
+        // java mouse_angle 120: as if the mouse just moved towards that clock angle (for the HUD)
+        ol1v3.comparator.api.Checks.registerWithArgument("mouse_angle", arg -> {
+            AngleTracker.force(Double.parseDouble(arg.trim()));
+            return ol1v3.comparator.api.Checks.result(true, "angle " + AngleTracker.current());
+        });
+
+        // every clock angle maps to one a swing can have: the top wedge to the overhead, the bottom one to its edges
+        ol1v3.comparator.api.Checks.register("angle_sectors", () -> {
+            for (int raw = 0; raw < 360; raw++) {
+                int a = Swing.clampAngle(raw);
+                boolean ok = Swing.validAngle(a) && a % 5 == 0
+                    && (raw >= 30 && raw <= 330 || a == 0)
+                    && (!(raw > 150 && raw < 210) || a == 150 || a == 210);
+                if (!ok) return ol1v3.comparator.api.Checks.result(false, raw + " -> " + a);
+            }
+            return ol1v3.comparator.api.Checks.result(true, "0..359 all in the sectors");
+        });
+
+        // java debug_trace on|off: the server's spark trace of every swing
+        ol1v3.comparator.api.Checks.registerWithArgument("debug_trace", arg -> {
+            SkirmishConfig.common().debugTrace.set(arg.trim().equals("on"));
+            return ol1v3.comparator.api.Checks.result(true, "trace " + arg.trim());
         });
 
         ol1v3.comparator.api.Checks.register("parry", () -> {
@@ -100,21 +130,33 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(stamina < Float.parseFloat(arg.trim()), "stamina " + stamina);
         });
 
-        // java pose RIGHT RELEASE 0.4 | java pose off: freezes the local player's weapon pose for screenshots
+        // java pose 90 RELEASE 0.4 | java pose stab RELEASE 0.4 | java pose off: freezes the local player's weapon pose
         ol1v3.comparator.api.Checks.registerWithArgument("pose", arg -> {
             String[] parts = arg.trim().split("\\s+");
             if (parts[0].equals("off")) {
-                DebugPose.override = null;
+                DebugPose.off();
                 return ol1v3.comparator.api.Checks.result(true, "pose released");
             }
-            CombatState s = new CombatState();
-            s.type = AttackType.valueOf(parts[0].toUpperCase(Locale.ROOT));
-            s.phase = Phase.valueOf(parts[1].toUpperCase(Locale.ROOT));
-            s.length = 100;
-            s.tick = Math.round(Float.parseFloat(parts[2]) * 100);
-            DebugPose.override = WeaponPose.of(s, 0f);
-            return ol1v3.comparator.api.Checks.result(DebugPose.override != null, "pose " + arg.trim());
+            Phase phase = Phase.valueOf(parts[1].toUpperCase(Locale.ROOT));
+            float p = Float.parseFloat(parts[2]);
+            if (parts[0].equalsIgnoreCase("stab")) {
+                DebugPose.set(phase, AttackType.STAB, 0, p);
+            } else {
+                int angle = Swing.clampAngle(angleOf(parts[0].toLowerCase(Locale.ROOT)));
+                DebugPose.set(phase, Swing.category(angle), angle, p);
+            }
+            return ol1v3.comparator.api.Checks.result(true, "pose " + arg.trim());
         });
+    }
+
+    private static int angleOf(String a) {
+        return switch (a) {
+            case "overhead" -> 0;
+            case "right" -> 90;
+            case "left" -> 270;
+            case "underhand" -> 150;
+            default -> Integer.parseInt(a);
+        };
     }
 
     private static LivingEntity serverPlayer() {

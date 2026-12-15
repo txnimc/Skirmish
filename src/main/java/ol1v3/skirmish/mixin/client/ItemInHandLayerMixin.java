@@ -13,13 +13,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Tilts a weapon in the hand during attacks (the arms themselves are posed in setupAnim). */
+/** Turns a weapon in the hand during attacks so it lies along the swing (the arms are posed in setupAnim). */
 @Mixin(ItemInHandLayer.class)
 public abstract class ItemInHandLayerMixin {
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
+    private void skirmish$begin(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack itemStack, HumanoidArm arm,
+                                PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        ThirdPersonAnimation.beginItem(state, arm, poseStack);
+    }
+
     @Inject(method = "submitArmWithItem", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
-    private void skirmish$tilt(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack itemStack, HumanoidArm arm,
+    private void skirmish$grip(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack itemStack, HumanoidArm arm,
                                PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
-        ThirdPersonAnimation.tiltItem(state, arm, poseStack);
+        ThirdPersonAnimation.gripItem(poseStack);
+    }
+
+    @Inject(method = "submitArmWithItem", at = @At("TAIL"))
+    private void skirmish$end(ArmedEntityRenderState state, ItemStackRenderState item, ItemStack itemStack, HumanoidArm arm,
+                              PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        ThirdPersonAnimation.endItem();
     }
 }

@@ -1,10 +1,8 @@
 package ol1v3.skirmish.client;
 
-/** Added to living entities' render states by a mixin: the weapon pose to apply to their arms this frame. */
+/** Added to living entities' render states by a mixin: the weapon pose to apply to their arms and held item this frame. */
 public interface PoseCarrier {
-    WeaponPose skirmish$pose();
+    ThirdPersonAnimation.Pose skirmish$pose();
 
-    void skirmish$setPose(WeaponPose pose, boolean twoHanded);
-
-    boolean skirmish$twoHanded();
+    void skirmish$setPose(ThirdPersonAnimation.Pose pose);
 }

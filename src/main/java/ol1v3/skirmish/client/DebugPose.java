@@ -1,9 +1,26 @@
 package ol1v3.skirmish.client;
 
-/** For playtests: a fixed first-person pose to take screenshots of (null: the real one). */
+import ol1v3.skirmish.combat.AttackType;
+import ol1v3.skirmish.combat.Phase;
+
+/** For playtests: a fixed pose for the local player to take screenshots of ({@code phase} null: the real one). */
 public final class DebugPose {
-    public static WeaponPose override;
+    public static Phase phase;
+    public static AttackType type = AttackType.RIGHT;
+    public static int angle = 90;
+    public static float progress;
 
     private DebugPose() {
+    }
+
+    public static void set(Phase phase, AttackType type, int angle, float progress) {
+        DebugPose.phase = phase;
+        DebugPose.type = type;
+        DebugPose.angle = angle;
+        DebugPose.progress = progress;
+    }
+
+    public static void off() {
+        phase = null;
     }
 }

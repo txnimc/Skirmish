@@ -4,17 +4,39 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import ol1v3.skirmish.client.FirstPersonAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The directional attacks in first person, in place of vanilla's swing. */
+/** The attacks in first person, in place of vanilla's swing. */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class FirstPersonRendererMixin {
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
+    private void skirmish$begin(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot,
+                                InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack,
+                                SubmitNodeCollector collector, int lightCoords, CallbackInfo ci) {
+        FirstPersonAnimation.begin(poseStack, hand);
+    }
+
+    @Inject(method = "submitArmWithItem", at = @At("TAIL"))
+    private void skirmish$end(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot,
+                              InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack,
+                              SubmitNodeCollector collector, int lightCoords, CallbackInfo ci) {
+        if (hand == InteractionHand.MAIN_HAND && playerState.avatarRenderState != null && !playerState.avatarRenderState.isInvisible) {
+            FirstPersonAnimation.arms(poseStack, (pose, arm) ->
+                ((FirstPersonRendererInvoker) this).skirmish$submitPlayerHand(pose, collector, lightCoords, arm, playerState));
+        }
+        FirstPersonAnimation.end();
+    }
+
     @Inject(method = "applyItemSwingAnimation", at = @At("HEAD"), cancellable = true)
     private void skirmish$pose(InteractionHand hand, float attack, PoseStack poseStack, LivingEntity.SwingDescription currentSwing,
                                int invert, HumanoidArm arm, CallbackInfo ci) {

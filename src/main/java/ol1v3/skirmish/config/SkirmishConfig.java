@@ -66,6 +66,9 @@ public final class SkirmishConfig {
         public final ConfigFloat mobStaminaDrain = f(10f, 0f, 1000f, "Mob Stamina Drain", "Stamina a player loses when parrying a mob.");
         public final ConfigFloat mobReachBonus = f(0.6f, 0f, 3f, "Mob Reach Leeway", "Extra reach a mob's hit has when its wind-up ends (step back to make it miss).");
 
+        public final ConfigGroup debug = group(0, "debug", "Debugging");
+        public final ConfigBool debugTrace = b(false, "Show Swing Trace", "Sparks along the part of the weapon that can hit, every tick of every player's swing: what the server checks for hits.");
+
         @Override
         public String getName() {
             return "common";
@@ -75,13 +78,13 @@ public final class SkirmishConfig {
     public static final class Client extends ConfigBase {
         public final ConfigGroup controls = group(0, "controls", "Controls");
         public final ConfigBool scrollStab = b(true, "Scroll Wheel Stabs", "With a melee weapon in hand the scroll wheel stabs (number keys still pick items). Off: the scroll wheel always picks items; use the Stab key.");
-        public final ConfigFloat deadzone = f(1.2f, 0f, 20f, "Direction Deadzone", "How far (degrees of turning) the mouse must move before it picks a swing direction.");
-        public final ConfigInt directionMemory = i(12, 1, 200, "Direction Memory", "Ticks the last mouse direction is kept before swings go back to the default direction.");
-        public final ConfigEnum<DefaultDirection> defaultDirection = e(DefaultDirection.RIGHT, "Default Direction", "The swing used when the mouse hasn't moved lately.");
+        public final ConfigFloat deadzone = f(1.2f, 0f, 20f, "Direction Deadzone", "How far (degrees of turning) the mouse must move before it sets the swing angle.");
+        public final ConfigInt directionMemory = i(12, 1, 200, "Angle Memory", "Ticks the last mouse angle is kept before swings go back to the default angle.");
+        public final ConfigInt defaultAngle = i(90, 0, 355, "Default Angle", "The angle swings come from when the mouse hasn't moved lately, as on a clock face in degrees: 0 overhead, 90 from the right, 270 from the left, 135 low right.");
         public final ConfigBool sneakUsesItem = b(true, "Sneak Uses Item", "Sneak + right click uses the weapon the vanilla way (throw a trident, charge a spear) instead of parrying.");
 
         public final ConfigGroup hud = group(0, "hud", "Display");
-        public final ConfigBool showIndicator = b(true, "Direction Indicator", "Small marks by the crosshair: your swing direction, and incoming attacks in red.");
+        public final ConfigBool showIndicator = b(true, "Direction Indicator", "A small clock hand by the crosshair pointing where your swing comes from, and red ones for attacks coming at you.");
         public final ConfigBool showStamina = b(true, "Stamina Bar", "A thin stamina bar under the crosshair while stamina isn't full.");
         public final ConfigBool hideAttackIndicator = b(true, "Hide Attack Cooldown", "Hide vanilla's attack cooldown indicator while a weapon with a weapon class is held (its timing doesn't apply).");
 
@@ -89,9 +92,5 @@ public final class SkirmishConfig {
         public String getName() {
             return "client";
         }
-    }
-
-    public enum DefaultDirection {
-        RIGHT, LEFT, OVERHEAD, UNDERHAND
     }
 }

@@ -39,7 +39,6 @@ public final class ServerCombat {
     private static final Identifier EXHAUSTED = Skirmish.id("exhausted");
     /** Intents that arrive a little early (latency) wait this many ticks for their moment. */
     private static final int QUEUE_TICKS = 4;
-    private static final AttackType[] MOB_ATTACKS = {AttackType.OVERHEAD, AttackType.LEFT, AttackType.RIGHT};
 
     private ServerCombat() {
     }
@@ -48,10 +47,14 @@ public final class ServerCombat {
 
     public static void onIntent(ServerPlayer player, Payloads.Intent intent) {
         CombatState s = CombatHolder.of(player);
-        if (!tryIntent(player, s, intent.kind(), AttackType.byId(intent.attackType()))) {
+        AttackType type = AttackType.byId(intent.attackType());
+        int angle = sanitize(type, intent.angle());
+        if (type != AttackType.STAB) type = Swing.category(angle);
+        if (!tryIntent(player, s, intent.kind(), type, angle)) {
             if (intent.kind() == Payloads.Intent.ATTACK || intent.kind() == Payloads.Intent.PARRY) {
                 s.queuedKind = intent.kind();
-                s.queuedType = AttackType.byId(intent.attackType());
+                s.queuedType = type;
+                s.queuedAngle = angle;
                 s.queuedTicks = QUEUE_TICKS;
             } else {
                 broadcast(player, s, true);
@@ -59,7 +62,13 @@ public final class ServerCombat {
         }
     }
 
-    private static boolean tryIntent(ServerPlayer player, CombatState s, int kind, AttackType type) {
+    /** A swing's angle as the rules allow it; a stab leans at most 25 degrees to a side. */
+    static int sanitize(AttackType type, int angle) {
+        if (type != AttackType.STAB) return Swing.clampAngle(angle);
+        return Math.clamp(angle, -25, 25);
+    }
+
+    private static boolean tryIntent(ServerPlayer player, CombatState s, int kind, AttackType type, int angle) {
         s.ensureStamina();
         WeaponClass weapon = WeaponClasses.of(player.level(), player.getMainHandItem());
         SkirmishConfig.Common config = SkirmishConfig.common();
@@ -67,12 +76,14 @@ public final class ServerCombat {
             case Payloads.Intent.ATTACK -> {
                 if (weapon == null || player.isSpectator()) return false;
                 AttackStats stats = weapon.stats(type);
-                if (s.canMorph(type) && s.weapon == weapon) {
+                if (s.canMorph(type, angle) && s.weapon == weapon) {
                     s.spend(stats.stamina() * config.morphExtraCost.get().floatValue());
-                    s.morph(type);
+                    s.morph(type, angle);
+                } else if (s.phase == Phase.WINDUP && s.weapon == weapon && !s.isDifferent(type, angle)) {
+                    return true; // the same attack again: nothing to do
                 } else if (s.canStartAttack() && s.stamina > 0f) {
                     s.spend(stats.stamina());
-                    s.startAttack(weapon, type);
+                    s.startAttack(weapon, type, angle);
                 } else {
                     return false;
                 }
@@ -135,6 +146,7 @@ public final class ServerCombat {
             }
         }
         boolean changed = s.tick();
+        lock(player, s);
         if (changed && s.phase == Phase.RELEASE) {
             play(player, s.type == AttackType.STAB ? ModSounds.STAB : ModSounds.SWING, 0.8f, pitchFor(s.weapon));
         }
@@ -142,7 +154,7 @@ public final class ServerCombat {
 
         if (s.queuedTicks > 0) {
             s.queuedTicks--;
-            if (tryIntent(player, s, s.queuedKind, s.queuedType)) {
+            if (tryIntent(player, s, s.queuedKind, s.queuedType, s.queuedAngle)) {
                 s.queuedTicks = 0;
             } else if (s.queuedTicks == 0) {
                 broadcast(player, s, true);
@@ -206,8 +218,15 @@ public final class ServerCombat {
         s.lastTraced = to;
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getViewVector(1f);
+        Vec3[] basis = Swing.basis(s.lockYaw, s.lockPitch);
         float reach = weapon.reach();
+        boolean debug = SkirmishConfig.common().debugTrace.get();
+        if (debug) {
+            for (int k = 0; k <= 3; k++) {
+                Swing.Pose pose = Swing.release(s.type, s.angle, from + (to - from) * k / 3f, reach);
+                drawSegment(level, Swing.toWorld(eye, basis, blade(pose, weapon)), Swing.toWorld(eye, basis, pose.tip()));
+            }
+        }
         List<Entity> candidates = level.getEntities(player, player.getBoundingBox().inflate(reach + 2.0), e -> canBeHit(player, e, s));
         if (candidates.isEmpty()) return;
 
@@ -215,20 +234,9 @@ public final class ServerCombat {
         int steps = 6;
         for (int k = 0; k <= steps; k++) {
             float t = from + (to - from) * k / steps;
-            float eased = Arc.ease(t);
-            float[] angles = Arc.at(s.type, eased);
-            Vec3 dir = Arc.direction(look, angles[0], angles[1]);
-            double tip;
-            double start;
-            if (s.type == AttackType.STAB) {
-                tip = reach * Arc.stabExtension(eased);
-                start = Math.max(0.3, tip - (reach - weapon.bladeStart()));
-            } else {
-                tip = reach;
-                start = weapon.bladeStart();
-            }
-            Vec3 a = eye.add(dir.scale(start));
-            Vec3 b = eye.add(dir.scale(tip));
+            Swing.Pose pose = Swing.release(s.type, s.angle, t, reach);
+            Vec3 a = Swing.toWorld(eye, basis, blade(pose, weapon));
+            Vec3 b = Swing.toWorld(eye, basis, pose.tip());
             for (Entity e : candidates) {
                 if (s.hit.contains(e.getId()) || hits.stream().anyMatch(h -> h.entity == e)) continue;
                 AABB box = e.getBoundingBox().inflate(e.getPickRadius() + 0.1);
@@ -242,6 +250,29 @@ public final class ServerCombat {
         for (Hit hit : hits) {
             s.hit.add(hit.entity.getId());
             if (resolvePlayerHit(player, s, weapon, hit)) return;
+        }
+    }
+
+    /** Where the hitting part of the weapon starts: {@code blade_start} along it from the grip end, at least the grip. */
+    static org.joml.Vector3d blade(Swing.Pose pose, WeaponClass weapon) {
+        double along = Math.clamp(pose.length() - (weapon.reach() - weapon.bladeStart()), Swing.GRIP, pose.length());
+        return new org.joml.Vector3d(pose.dir()).mul(along).add(pose.hand());
+    }
+
+    private static void drawSegment(ServerLevel level, Vec3 a, Vec3 b) {
+        int n = (int) Math.ceil(a.distanceTo(b) / 0.2);
+        for (int i = 0; i <= n; i++) {
+            Vec3 p = a.lerp(b, i / (double) Math.max(1, n));
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** At the start of the release the swing is locked to where the attacker looks. */
+    public static void lock(LivingEntity entity, CombatState s) {
+        if (s.phase == Phase.RELEASE && !s.locked) {
+            s.lockYaw = entity.getYRot();
+            s.lockPitch = entity.getXRot();
+            s.locked = true;
         }
     }
 
@@ -334,12 +365,21 @@ public final class ServerCombat {
         s.weapon = null;
         s.riposte = false;
         s.hit.clear();
-        s.type = MOB_ATTACKS[mob.getRandom().nextInt(MOB_ATTACKS.length)];
+        s.angle = randomAngle(mob);
+        s.type = Swing.category(s.angle);
         s.targetId = target.getId();
         int windup = SkirmishConfig.common().mobWindup.get();
         s.setPhase(Phase.WINDUP, windup);
         play(mob, ModSounds.MOB_TELL, 0.7f, 0.8f + mob.getRandom().nextFloat() * 0.3f);
         broadcast(mob, s, false);
+    }
+
+    /** A mob's swing: any angle a player could choose, overheads a little more often. */
+    static int randomAngle(Mob mob) {
+        var random = mob.getRandom();
+        if (random.nextInt(4) == 0) return 0;
+        int a = Swing.clampAngle(30 + random.nextInt(121));
+        return random.nextBoolean() ? a : Swing.mirrored(a);
     }
 
     private static void tickMob(Mob mob, CombatState s) {
@@ -396,7 +436,7 @@ public final class ServerCombat {
     public static void broadcast(LivingEntity entity, CombatState s, boolean forced) {
         if (!(entity.level() instanceof ServerLevel)) return;
         int flags = (forced ? Payloads.Sync.FORCED : 0) | (s.riposte ? Payloads.Sync.RIPOSTE : 0);
-        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.length, s.tick, s.targetId, flags);
+        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.angle, s.length, s.tick, s.targetId, flags);
         Network.toTracking(entity, sync);
         if (forced && entity instanceof ServerPlayer player) Network.toPlayer(player, sync);
     }

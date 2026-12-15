@@ -35,6 +35,7 @@ abstract class LivingEntityMixin implements CombatHolder {
         } else {
             ServerCombat.tick(self);
         }
+        ServerCombat.lock(self, skirmish$state);
     }
 
     /** A two-handed weapon leaves no hand free: nothing in the off hand can be used (shields included). */

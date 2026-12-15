@@ -14,6 +14,11 @@ import ol1v3.skirmish.weapon.WeaponClass;
 public final class CombatState {
     public Phase phase = Phase.IDLE;
     public AttackType type = AttackType.RIGHT;
+    /** The clock angle the attack comes from ({@link Swing}); for a stab, the small side lean it has. */
+    public int angle = 90;
+    /** The look the release was locked to (yaw, pitch), set when the release starts. */
+    public float lockYaw, lockPitch;
+    public boolean locked;
     /** Ticks spent in the current phase. */
     public int tick;
     /** Length of the current phase in ticks. */
@@ -45,6 +50,7 @@ public final class CombatState {
     /** Server: an intent that came a little early, retried for {@link #queuedTicks} ticks. */
     public int queuedKind;
     public AttackType queuedType = AttackType.RIGHT;
+    public int queuedAngle = 90;
     public int queuedTicks;
     /** Server: what the player was last told about their stamina. */
     public float sentStamina = -1;
@@ -67,6 +73,7 @@ public final class CombatState {
         this.length = Math.max(0, length);
         this.tick = 0;
         this.dirty = true;
+        this.locked = false;
         if (phase == Phase.RELEASE) {
             lastTraced = 0f;
         }
@@ -120,8 +127,16 @@ public final class CombatState {
     }
 
     /** The current wind-up can still turn into another attack. */
-    public boolean canMorph(AttackType newType) {
-        return phase == Phase.WINDUP && newType != type && !riposte && tick <= length * SkirmishConfig.common().morphWindow.get().floatValue();
+    public boolean canMorph(AttackType newType, int newAngle) {
+        return phase == Phase.WINDUP && isDifferent(newType, newAngle) && !riposte && tick <= length * SkirmishConfig.common().morphWindow.get().floatValue();
+    }
+
+    /** Another attack than the current one: swing and stab, or a swing from an angle at least 15 degrees away. */
+    public boolean isDifferent(AttackType newType, int newAngle) {
+        if ((newType == AttackType.STAB) != (type == AttackType.STAB)) return true;
+        if (newType == AttackType.STAB) return false;
+        int d = Math.abs(newAngle - angle) % 360;
+        return Math.min(d, 360 - d) >= 15;
     }
 
     public boolean canParry() {
@@ -143,22 +158,24 @@ public final class CombatState {
 
     // --- actions -------------------------------------------------------------------------------------------------
 
-    public void startAttack(WeaponClass weapon, AttackType type) {
+    public void startAttack(WeaponClass weapon, AttackType type, int angle) {
         boolean asRiposte = riposteTicks > 0;
         AttackStats stats = weapon.stats(type);
         int windup = stats.windup();
         if (asRiposte) windup = Math.max(1, Math.round(windup * SkirmishConfig.common().riposteWindup.get().floatValue()));
         this.weapon = weapon;
         this.type = type;
+        this.angle = angle;
         this.riposte = asRiposte;
         this.riposteTicks = 0;
         this.hit.clear();
         setPhase(Phase.WINDUP, windup);
     }
 
-    public void morph(AttackType newType) {
+    public void morph(AttackType newType, int newAngle) {
         AttackStats stats = weapon.stats(newType);
         this.type = newType;
+        this.angle = newAngle;
         setPhase(Phase.WINDUP, stats.windup());
     }
 

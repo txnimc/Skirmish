@@ -1,0 +1,334 @@
+# Skirmish: turn caps, blades bouncing off blocks, the weapon following the view. Live frame sequences for docs/swings.
+# Superflat world, grass at y -61. The player stands at 0.5 -60 0.5 facing east (+x).
+
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamemode survival @a
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+look -90 0
+
+# turn caps: idle a flick turns freely; in a wind-up it is held to the cap
+java turn 30 free
+look -90 0
+java swing 90
+wait 2
+java turn 90 capped
+wait 25
+look -90 0
+
+# a capped swing can't be spun onto a cow behind (the server traces the capped aim even if the client turns at once)
+cmd summon minecraft:cow -1.6 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 10
+java swing 90
+wait 7
+look 90 0
+wait 25
+java hurt minecraft:cow no
+look -90 0
+wait 5
+# the same with the caps off: the swing goes where the look went and hits it
+java turn_caps off
+java swing 90
+wait 7
+look 90 0
+wait 25
+java hurt minecraft:cow yes
+java turn_caps on
+cmd kill @e[type=minecraft:cow]
+look -90 0
+wait 20
+
+# a stone wall between the player and a cow: the swing and the stab glance off it, the cow is untouched
+cmd fill 2 -60 -2 2 -57 3 minecraft:stone
+cmd summon minecraft:cow 3.6 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 10
+java bounced no
+java swing 90
+wait 25
+java bounced yes
+java hurt minecraft:cow no
+java swing stab
+wait 25
+java bounced yes
+java hurt minecraft:cow no
+# frames: a stab into the wall
+java swing stab
+shot wall_stab_fp_00
+wait 1
+shot wall_stab_fp_01
+wait 1
+shot wall_stab_fp_02
+wait 1
+shot wall_stab_fp_03
+wait 1
+shot wall_stab_fp_04
+wait 1
+shot wall_stab_fp_05
+wait 1
+shot wall_stab_fp_06
+wait 1
+shot wall_stab_fp_07
+wait 1
+shot wall_stab_fp_08
+wait 1
+shot wall_stab_fp_09
+wait 1
+shot wall_stab_fp_10
+wait 1
+shot wall_stab_fp_11
+wait 1
+shot wall_stab_fp_12
+wait 1
+shot wall_stab_fp_13
+wait 1
+wait 20
+# only the left half of the wall stays: the swings cut through the view and glance off it
+cmd fill 2 -60 0 2 -57 3 minecraft:air
+cmd kill @e[type=minecraft:cow]
+wait 40
+cmd kill @e[type=minecraft:item]
+wait 5
+# frames: a flat swing from the right into the wall
+java swing 90
+shot wall_swing_fp_00
+wait 1
+shot wall_swing_fp_01
+wait 1
+shot wall_swing_fp_02
+wait 1
+shot wall_swing_fp_03
+wait 1
+shot wall_swing_fp_04
+wait 1
+shot wall_swing_fp_05
+wait 1
+shot wall_swing_fp_06
+wait 1
+shot wall_swing_fp_07
+wait 1
+shot wall_swing_fp_08
+wait 1
+shot wall_swing_fp_09
+wait 1
+shot wall_swing_fp_10
+wait 1
+shot wall_swing_fp_11
+wait 1
+shot wall_swing_fp_12
+wait 1
+shot wall_swing_fp_13
+wait 1
+shot wall_swing_fp_14
+wait 1
+shot wall_swing_fp_15
+wait 1
+wait 20
+wait 20
+java swing 45
+shot wall_45_fp_00
+wait 1
+shot wall_45_fp_01
+wait 1
+shot wall_45_fp_02
+wait 1
+shot wall_45_fp_03
+wait 1
+shot wall_45_fp_04
+wait 1
+shot wall_45_fp_05
+wait 1
+shot wall_45_fp_06
+wait 1
+shot wall_45_fp_07
+wait 1
+shot wall_45_fp_08
+wait 1
+shot wall_45_fp_09
+wait 1
+shot wall_45_fp_10
+wait 1
+shot wall_45_fp_11
+wait 1
+shot wall_45_fp_12
+wait 1
+shot wall_45_fp_13
+wait 1
+shot wall_45_fp_14
+wait 1
+shot wall_45_fp_15
+wait 1
+wait 20
+camera back
+look -90 0
+wait 5
+java swing 90
+shot wall_swing_tb_00
+wait 1
+shot wall_swing_tb_01
+wait 1
+shot wall_swing_tb_02
+wait 1
+shot wall_swing_tb_03
+wait 1
+shot wall_swing_tb_04
+wait 1
+shot wall_swing_tb_05
+wait 1
+shot wall_swing_tb_06
+wait 1
+shot wall_swing_tb_07
+wait 1
+shot wall_swing_tb_08
+wait 1
+shot wall_swing_tb_09
+wait 1
+shot wall_swing_tb_10
+wait 1
+shot wall_swing_tb_11
+wait 1
+shot wall_swing_tb_12
+wait 1
+shot wall_swing_tb_13
+wait 1
+shot wall_swing_tb_14
+wait 1
+shot wall_swing_tb_15
+wait 1
+wait 20
+camera first
+look -90 0
+wait 5
+
+java bounced yes
+# grass, leaves and flowers don't stop a blade: the cow behind them is hit
+cmd fill 2 -60 -2 2 -57 3 minecraft:air
+cmd summon minecraft:cow 2.7 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+cmd fill 1 -60 -1 1 -60 2 minecraft:short_grass
+cmd setblock 1 -59 0 minecraft:oak_leaves[persistent=true]
+cmd setblock 1 -59 1 minecraft:oak_leaves[persistent=true]
+wait 10
+java swing 90
+wait 25
+java bounced no
+java hurt minecraft:cow yes
+cmd kill @e[type=minecraft:cow]
+cmd fill 1 -60 -1 1 -58 2 minecraft:air
+wait 10
+
+# with the bounce off, a wall no longer stops the blade (the line-of-sight rule still keeps hits out of walls)
+java bounce_rule off
+cmd fill 1 -60 -1 1 -58 2 minecraft:stone
+wait 5
+java swing 90
+wait 25
+java bounced no
+java bounce_rule on
+cmd fill 1 -60 -1 1 -58 2 minecraft:air
+wait 10
+# frames: turning while stabbing (the weapon stays with the view)
+look -90 0
+wait 5
+java swing stab
+look -90 -4
+shot turn_stab_fp_00
+wait 1
+look -78 -3
+shot turn_stab_fp_01
+wait 1
+look -66 -2
+shot turn_stab_fp_02
+wait 1
+look -54 -1
+shot turn_stab_fp_03
+wait 1
+look -42 0
+shot turn_stab_fp_04
+wait 1
+look -30 1
+shot turn_stab_fp_05
+wait 1
+look -18 2
+shot turn_stab_fp_06
+wait 1
+look -6 3
+shot turn_stab_fp_07
+wait 1
+look 6 4
+shot turn_stab_fp_08
+wait 1
+look 18 5
+shot turn_stab_fp_09
+wait 1
+look 30 6
+shot turn_stab_fp_10
+wait 1
+look 42 7
+shot turn_stab_fp_11
+wait 1
+look 54 8
+shot turn_stab_fp_12
+wait 1
+look 66 9
+shot turn_stab_fp_13
+wait 1
+wait 20
+look -90 0
+wait 5
+# frames: a swing with the mouse pulling hard right every tick (capped)
+java swing 270
+java turn 40 any
+shot turn_cap_fp_00
+wait 1
+java turn 40 any
+shot turn_cap_fp_01
+wait 1
+java turn 40 any
+shot turn_cap_fp_02
+wait 1
+java turn 40 any
+shot turn_cap_fp_03
+wait 1
+java turn 40 any
+shot turn_cap_fp_04
+wait 1
+java turn 40 any
+shot turn_cap_fp_05
+wait 1
+java turn 40 any
+shot turn_cap_fp_06
+wait 1
+java turn 40 any
+shot turn_cap_fp_07
+wait 1
+java turn 40 any
+shot turn_cap_fp_08
+wait 1
+java turn 40 any
+shot turn_cap_fp_09
+wait 1
+java turn 40 any
+shot turn_cap_fp_10
+wait 1
+java turn 40 any
+shot turn_cap_fp_11
+wait 1
+java turn 40 any
+shot turn_cap_fp_12
+wait 1
+java turn 40 any
+shot turn_cap_fp_13
+wait 1
+java turn 40 any
+shot turn_cap_fp_14
+wait 1
+java turn 40 any
+shot turn_cap_fp_15
+wait 1

@@ -21,6 +21,10 @@ Other versions and loaders are switched off for now (the version folders are kep
 - **Scroll wheel** (with a melee weapon) stabs; number keys still pick hotbar slots.
 - **Right click** is a quick parry: a short window that stops a hit, staggers the attacker and gives you a riposte.
   Shields keep their normal held block. Sneak + right click still uses the item (trident throw, spear charge).
+- While winding up and swinging you can only turn so fast (turn caps, configurable): drags and accelerations work
+  within them, spinning a swing around doesn't. The weapon turns with your view.
+- A blade that hits a solid block glances off with a clang and a short recoil; nothing past the wall is hit. Grass,
+  flowers and leaves (the `skirmish:swing_passes` block tag) don't stop it.
 - **Z** feints a wind-up, **Left Alt** dodges. Picking another angle early in a wind-up morphs the attack.
 - Attacks, parries, feints, dodges and drawn bows use stamina; empty stamina means no attacks or parries and slower
   movement until it refills.
@@ -33,7 +37,8 @@ Other versions and loaders are switched off for now (the version folders are kep
 ![The new weapons](docs/items.png)
 
 Swing frames in first and third person, per weapon and angle: `docs/swings/` (contact sheets and GIFs, made by
-`dev/art/frames_script.py` and `dev/art/sheets.py` from a playtest).
+`dev/art/frames_script.py` and `dev/art/sheets.py` from a playtest), and live ones of turning and of blades glancing
+off walls (`turn_*`, `wall_*`, from `dev/playtest/client/turning.txt` via `dev/art/live_sheets.py`).
 
 ## Building
 

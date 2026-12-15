@@ -26,21 +26,25 @@ final class BladeStretch {
     /**
      * @param item  model space to the frame {@code grip} and {@code axis} are in
      * @param k     how many times longer the part past the grip becomes
+     * @param clip  pieces wholly farther than this past {@code grip} after the stretch are left out (infinity: none)
      */
-    static ItemQuads stretch(ItemQuads quads, Matrix4f item, Vector3f grip, Vector3f axis, float k) {
-        if (quads.isEmpty() || Math.abs(k - 1f) < 0.01f) return quads;
+    static ItemQuads stretch(ItemQuads quads, Matrix4f item, Vector3f grip, Vector3f axis, float k, float clip) {
+        if (quads.isEmpty() || (Math.abs(k - 1f) < 0.01f && !Float.isFinite(clip))) return quads;
         List<BakedQuad> cut = CUT.computeIfAbsent(quads, q -> cut(q.all()));
         Vector3f model = new Matrix4f(item).invert().transformDirection(new Vector3f(axis));
         Vector3f p = new Vector3f();
         List<BakedQuad> out = new ArrayList<>(cut.size());
         for (BakedQuad q : cut) {
             Vector3fc[] v = new Vector3fc[4];
+            float nearest = Float.POSITIVE_INFINITY;
             for (int i = 0; i < 4; i++) {
                 Vector3fc m = q.position(i);
                 item.transformPosition(m, p);
                 float s = p.sub(grip).dot(axis);
                 v[i] = s > 0 ? new Vector3f(model).mul((k - 1f) * s).add(m) : m;
+                nearest = Math.min(nearest, s > 0 ? s * k : s);
             }
+            if (nearest > clip) continue; // past the wall
             out.add(new BakedQuad(v[0], v[1], v[2], v[3], q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(), q.materialInfo()));
         }
         return ItemQuads.split(out);

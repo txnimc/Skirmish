@@ -223,6 +223,10 @@ public final class ClientCombat {
         s.weapon = WeaponClasses.client().get(living.getMainHandItem());
         s.setPhase(phase, sync.length());
         s.tick = sync.tick();
+        if ((sync.flags() & Payloads.Sync.BOUNCED) != 0) {
+            s.bounced = true;
+            s.bounceAt = sync.bounceAt();
+        }
         if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
     }
 

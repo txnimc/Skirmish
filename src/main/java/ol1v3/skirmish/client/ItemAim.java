@@ -13,8 +13,14 @@ import org.joml.Vector3fc;
  * submitted and {@link #clear}s it after; the item layer calls {@link #correct} once its transform is applied.
  */
 public final class ItemAim {
-    /** What the item should become, in the request's base frame. {@code flat}: 0 edge leads, 1 flat towards {@code eye}. */
-    public record Target(Vector3f hand, Vector3f dir, Vector3f lead, float flat, Vector3f eye, float length) {
+    /**
+     * What the item should become, in the request's base frame. {@code flat}: 0 edge leads, 1 flat towards
+     * {@code eye}. {@code clip}: nothing farther than this from the hand is drawn (a wall), infinity for no limit.
+     */
+    public record Target(Vector3f hand, Vector3f dir, Vector3f lead, float flat, Vector3f eye, float length, float clip) {
+        public Target(Vector3f hand, Vector3f dir, Vector3f lead, float flat, Vector3f eye, float length) {
+            this(hand, dir, lead, flat, eye, length, Float.POSITIVE_INFINITY);
+        }
     }
 
     /** The item as vanilla placed it, in the base frame: grip point, unit axis to the tip, edge side, grip-to-tip length. */
@@ -30,6 +36,8 @@ public final class ItemAim {
     private static Matrix4f stretchItem;
     private static Vector3f stretchGrip, stretchAxis;
     private static float stretchK = 1f;
+    /** Clip limit along the axis from {@code stretchGrip}, in the item frame (before the stretch), or infinity. */
+    private static float stretchClip = Float.POSITIVE_INFINITY;
     private static boolean failed;
 
     private ItemAim() {
@@ -169,6 +177,7 @@ public final class ItemAim {
         stretchAxis = axis;
         float fixedPart = bladeFrom - along;
         stretchK = Math.max(1f, (t.length() / kp - fixedPart) / Math.max(1.0E-3f, full - bladeFrom));
+        stretchClip = Float.isFinite(t.clip()) ? t.clip() / kp - fixedPart : Float.POSITIVE_INFINITY;
         Matrix3f stretch = new Matrix3f().scaling(kp);
         if (!quadsKnown) {
             Matrix3f aat = new Matrix3f(
@@ -206,7 +215,7 @@ public final class ItemAim {
     /** The item's quads with the blade lengthened, while a correction is active. */
     public static net.minecraft.client.resources.model.geometry.ItemQuads quads(net.minecraft.client.resources.model.geometry.ItemQuads quads) {
         if (!active() || failed || correction == null || stretchItem == null) return quads;
-        return BladeStretch.stretch(quads, stretchItem, stretchGrip, stretchAxis, stretchK);
+        return BladeStretch.stretch(quads, stretchItem, stretchGrip, stretchAxis, stretchK, stretchClip);
     }
 
     private static Vector3f perpendicular(Vector3f v) {

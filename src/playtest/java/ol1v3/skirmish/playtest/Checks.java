@@ -10,6 +10,7 @@ import ol1v3.skirmish.client.ClientCombat;
 import ol1v3.skirmish.client.DebugPose;
 import ol1v3.skirmish.combat.AttackType;
 import ol1v3.skirmish.combat.Swing;
+import ol1v3.skirmish.combat.TurnCap;
 import ol1v3.skirmish.client.AngleTracker;
 import ol1v3.skirmish.config.SkirmishConfig;
 import ol1v3.skirmish.combat.CombatHolder;
@@ -92,6 +93,51 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(true, "0..359 all in the sectors");
         });
 
+        // java turn_caps on|off: the turn caps (server config; the client gets the same rules at once)
+        ol1v3.comparator.api.Checks.registerWithArgument("turn_caps", arg -> {
+            SkirmishConfig.common().turnCaps.set(arg.trim().equals("on"));
+            TurnCap.setClient(TurnCap.fromConfig());
+            return ol1v3.comparator.api.Checks.result(true, "turn caps " + arg.trim());
+        });
+
+        // java bounce_rule on|off: blades bouncing off blocks
+        ol1v3.comparator.api.Checks.registerWithArgument("bounce_rule", arg -> {
+            SkirmishConfig.common().bounceOffBlocks.set(arg.trim().equals("on"));
+            TurnCap.setClient(TurnCap.fromConfig());
+            return ol1v3.comparator.api.Checks.result(true, "bounce " + arg.trim());
+        });
+
+        // java turn 90 capped|free|any: turns the local player as the mouse would (one frame) and checks the cap applied
+        ol1v3.comparator.api.Checks.registerWithArgument("turn", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            Minecraft mc = Minecraft.getInstance();
+            double want = Double.parseDouble(parts[0]);
+            float before = mc.player.getYRot();
+            mc.player.turn(want / 0.15, 0);
+            float moved = mc.player.getYRot() - before;
+            boolean capped = Math.abs(moved) < Math.abs(want) * 0.5;
+            boolean expectCapped = parts.length > 1 && parts[1].equals("capped");
+            boolean any = parts.length > 1 && parts[1].equals("any");
+            return ol1v3.comparator.api.Checks.result(any || capped == expectCapped, "asked " + want + ", turned " + moved + " in " + CombatHolder.of(mc.player).phase);
+        });
+
+        // java state: prints the local player's combat state (always passes)
+        ol1v3.comparator.api.Checks.register("state", () -> {
+            CombatState c = CombatHolder.of(Minecraft.getInstance().player);
+            CombatState sv = CombatHolder.of(serverPlayer());
+            return ol1v3.comparator.api.Checks.result(true, "client " + c.phase + " " + c.tick + "/" + c.length + (c.bounced ? " bounced@" + c.bounceAt : "")
+                + " | server " + sv.phase + " " + sv.tick + "/" + sv.length + (sv.bounced ? " bounced@" + sv.bounceAt : "") + " aim " + sv.aimYaw + " yaw " + Minecraft.getInstance().player.getYRot());
+        });
+
+        // java bounced yes|no: whether the player's swings bounced off a block since the last check (server)
+        ol1v3.comparator.api.Checks.registerWithArgument("bounced", arg -> {
+            CombatState s = CombatHolder.of(serverPlayer());
+            int n = s.bounces;
+            s.bounces = 0;
+            boolean want = arg.trim().equals("yes");
+            return ol1v3.comparator.api.Checks.result((n > 0) == want, n + " bounces");
+        });
+
         // java debug_trace on|off: the server's spark trace of every swing
         ol1v3.comparator.api.Checks.registerWithArgument("debug_trace", arg -> {
             SkirmishConfig.common().debugTrace.set(arg.trim().equals("on"));
@@ -145,6 +191,8 @@ public final class Checks implements CheckSet {
                 int angle = Swing.clampAngle(angleOf(parts[0].toLowerCase(Locale.ROOT)));
                 DebugPose.set(phase, Swing.category(angle), angle, p);
             }
+            // a fourth argument: a bounce's recovery, the release having hit a block at that point
+            if (parts.length > 3) DebugPose.bounceAt = Float.parseFloat(parts[3]);
             return ol1v3.comparator.api.Checks.result(true, "pose " + arg.trim());
         });
     }

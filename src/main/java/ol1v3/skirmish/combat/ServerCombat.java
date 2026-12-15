@@ -12,6 +12,7 @@ import ol1v3.skirmish.registry.ModTags;
 import ol1v3.skirmish.weapon.AttackStats;
 import ol1v3.skirmish.weapon.WeaponClass;
 import ol1v3.skirmish.weapon.WeaponClasses;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -29,9 +30,9 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
-import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** The server side of the combat: intents, the state machine, hit tracing, parries and mob attacks. */
@@ -146,7 +147,7 @@ public final class ServerCombat {
             }
         }
         boolean changed = s.tick();
-        lock(player, s);
+        TurnCap.step(player, s);
         if (changed && s.phase == Phase.RELEASE) {
             play(player, s.type == AttackType.STAB ? ModSounds.STAB : ModSounds.SWING, 0.8f, pitchFor(s.weapon));
         }
@@ -218,39 +219,76 @@ public final class ServerCombat {
         s.lastTraced = to;
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
-        Vec3[] basis = Swing.basis(s.lockYaw, s.lockPitch);
         float reach = weapon.reach();
         boolean debug = SkirmishConfig.common().debugTrace.get();
-        if (debug) {
-            for (int k = 0; k <= 3; k++) {
-                Swing.Pose pose = Swing.release(s.type, s.angle, from + (to - from) * k / 3f, reach);
-                drawSegment(level, Swing.toWorld(eye, basis, blade(pose, weapon)), Swing.toWorld(eye, basis, pose.tip()));
-            }
-        }
+        boolean bounce = SkirmishConfig.common().bounceOffBlocks.get();
+        boolean ignoreFloor = Bounce.ignoresFloor(s.type);
         List<Entity> candidates = level.getEntities(player, player.getBoundingBox().inflate(reach + 2.0), e -> canBeHit(player, e, s));
-        if (candidates.isEmpty()) return;
 
         List<Hit> hits = new ArrayList<>();
+        BlockHitResult wall = null;
+        float wallAt = 0f;
+        Vec3 lastTip = null;
         int steps = 6;
         for (int k = 0; k <= steps; k++) {
-            float t = from + (to - from) * k / steps;
+            float f = k / (float) steps;
+            float t = from + (to - from) * f;
+            // the aim moves through the tick with the (turn capped) look
+            Vec3[] basis = Swing.basis(TurnCap.yaw(s, f), TurnCap.pitch(s, f));
             Swing.Pose pose = Swing.release(s.type, s.angle, t, reach);
             Vec3 a = Swing.toWorld(eye, basis, blade(pose, weapon));
             Vec3 b = Swing.toWorld(eye, basis, pose.tip());
+            Vec3 end = b;
+            if (bounce) {
+                // the blade itself, then the tip's path since the last step (a thin wall between two steps)
+                BlockHitResult w = Bounce.clip(level, player, a, b, ignoreFloor);
+                if (w != null) {
+                    end = w.getLocation();
+                } else if (lastTip != null) {
+                    w = Bounce.clip(level, player, lastTip, b, ignoreFloor);
+                }
+                if (w != null) {
+                    wall = w;
+                    wallAt = t;
+                }
+            }
+            if (debug && k % 2 == 0) drawSegment(level, a, end);
             for (Entity e : candidates) {
                 if (s.hit.contains(e.getId()) || hits.stream().anyMatch(h -> h.entity == e)) continue;
                 AABB box = e.getBoundingBox().inflate(e.getPickRadius() + 0.1);
-                Vec3 point = box.contains(a) ? a : box.clip(a, b).orElse(null);
+                Vec3 point = box.contains(a) ? a : box.clip(a, end).orElse(null);
                 if (point == null) continue;
                 if (blocked(player, eye, point)) continue;
                 hits.add(new Hit(e, point, eye.distanceTo(point)));
             }
+            lastTip = b;
+            if (wall != null) break;
         }
         hits.sort(Comparator.comparingDouble(Hit::distance));
         for (Hit hit : hits) {
             s.hit.add(hit.entity.getId());
             if (resolvePlayerHit(player, s, weapon, hit)) return;
         }
+        if (wall != null && s.phase == Phase.RELEASE) glance(player, s, wall, wallAt);
+    }
+
+    /** The blade hit a block: it stops there with a clang and sparks, and bounces back into a longer recovery. */
+    private static void glance(ServerPlayer player, CombatState s, BlockHitResult wall, float at) {
+        s.bounce(at, SkirmishConfig.common().bouncePenalty.get());
+        s.bounces++;
+        ServerLevel level = player.level();
+        Vec3 p = wall.getLocation();
+        BlockState state = level.getBlockState(wall.getBlockPos());
+        float pitch = (s.weapon != null && s.weapon.twoHanded() ? 0.85f : 1.0f) + player.getRandom().nextFloat() * 0.15f;
+        level.playSound(null, p.x, p.y, p.z, ModSounds.BOUNCE, player.getSoundSource(), 0.9f, pitch);
+        level.playSound(null, p.x, p.y, p.z, ModSounds.BOUNCE_RING, player.getSoundSource(), 0.8f, pitch);
+        state.getSounds(level).hitSound().ifPresent(hit -> level.playSound(null, p.x, p.y, p.z, hit.value(), player.getSoundSource(), 0.7f, 0.9f));
+        Vec3 out = Vec3.atLowerCornerOf(wall.getDirection().getUnitVec3i()).scale(0.05);
+        level.sendParticles(ParticleTypes.CRIT, p.x + out.x, p.y + out.y, p.z + out.z, 7, 0.05, 0.05, 0.05, 0.35);
+        if (!state.isAir()) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 6, 0.05, 0.05, 0.05, 0.1);
+        }
+        broadcast(player, s, true);
     }
 
     /** Where the hitting part of the weapon starts: {@code blade_start} along it from the grip end, at least the grip. */
@@ -267,15 +305,6 @@ public final class ServerCombat {
         }
     }
 
-    /** At the start of the release the swing is locked to where the attacker looks. */
-    public static void lock(LivingEntity entity, CombatState s) {
-        if (s.phase == Phase.RELEASE && !s.locked) {
-            s.lockYaw = entity.getYRot();
-            s.lockPitch = entity.getXRot();
-            s.locked = true;
-        }
-    }
-
     private static boolean canBeHit(ServerPlayer player, Entity e, CombatState s) {
         if (!e.isAlive() || !e.isPickable() || !e.isAttackable() || e.isSpectator()) return false;
         if (e == player.getVehicle() || player.isPassengerOfSameVehicle(e) || player.isAlliedTo(e)) return false;
@@ -285,7 +314,8 @@ public final class ServerCombat {
     }
 
     private static boolean blocked(Entity attacker, Vec3 eye, Vec3 point) {
-        return attacker.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, attacker)).getType() != HitResult.Type.MISS;
+        // the same blocks a blade bounces off (leaves and the like don't hide a target)
+        return Bounce.clip(attacker.level(), attacker, eye, point, false) != null;
     }
 
     /** Applies one hit of a player's swing. Returns true when the swing ends there (it was parried). */
@@ -435,8 +465,8 @@ public final class ServerCombat {
 
     public static void broadcast(LivingEntity entity, CombatState s, boolean forced) {
         if (!(entity.level() instanceof ServerLevel)) return;
-        int flags = (forced ? Payloads.Sync.FORCED : 0) | (s.riposte ? Payloads.Sync.RIPOSTE : 0);
-        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.angle, s.length, s.tick, s.targetId, flags);
+        int flags = (forced ? Payloads.Sync.FORCED : 0) | (s.riposte ? Payloads.Sync.RIPOSTE : 0) | (s.bounced ? Payloads.Sync.BOUNCED : 0);
+        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.angle, s.length, s.tick, s.targetId, flags, s.bounceAt);
         Network.toTracking(entity, sync);
         if (forced && entity instanceof ServerPlayer player) Network.toPlayer(player, sync);
     }

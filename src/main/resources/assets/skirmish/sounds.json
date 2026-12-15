@@ -169,5 +169,45 @@
         "pitch": 0.8
       }
     ]
+  },
+  "weapon.bounce": {
+    "subtitle": "subtitles.skirmish.weapon.bounce",
+    "sounds": [
+      {
+        "name": "item/trident/ground_impact1",
+        "volume": 1.0,
+        "pitch": 1.25
+      },
+      {
+        "name": "item/trident/ground_impact2",
+        "volume": 1.0,
+        "pitch": 1.25
+      },
+      {
+        "name": "item/trident/ground_impact3",
+        "volume": 1.0,
+        "pitch": 1.25
+      },
+      {
+        "name": "item/trident/ground_impact4",
+        "volume": 1.0,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "weapon.bounce_ring": {
+    "subtitle": "subtitles.skirmish.weapon.bounce",
+    "sounds": [
+      {
+        "name": "random/anvil_land",
+        "volume": 0.28,
+        "pitch": 2.0
+      },
+      {
+        "name": "random/anvil_use",
+        "volume": 0.3,
+        "pitch": 1.9
+      }
+    ]
   }
 }

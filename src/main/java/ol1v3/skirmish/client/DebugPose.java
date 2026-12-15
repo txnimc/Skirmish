@@ -9,6 +9,8 @@ public final class DebugPose {
     public static AttackType type = AttackType.RIGHT;
     public static int angle = 90;
     public static float progress;
+    /** A bounce's recovery: where the release hit the block (0 to 1), or negative for none. */
+    public static float bounceAt = -1;
 
     private DebugPose() {
     }
@@ -18,6 +20,7 @@ public final class DebugPose {
         DebugPose.type = type;
         DebugPose.angle = angle;
         DebugPose.progress = progress;
+        DebugPose.bounceAt = -1;
     }
 
     public static void off() {

@@ -1,0 +1,234 @@
+package ol1v3.skirmish.client;
+
+import ol1v3.skirmish.combat.AttackType;
+import ol1v3.skirmish.combat.CombatHolder;
+import ol1v3.skirmish.combat.CombatState;
+import ol1v3.skirmish.combat.Phase;
+import ol1v3.skirmish.config.SkirmishConfig;
+import ol1v3.skirmish.network.Payloads;
+import ol1v3.skirmish.weapon.WeaponClass;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The local player's side of the combat: turns clicks, the scroll wheel and keys into actions, predicts them on the
+ * player's own state (so the animation starts at once) and tells the server, which decides.
+ */
+public final class ClientCombat {
+    /** What the server last said about the player's stamina. */
+    public static float stamina = 100f;
+    public static float maxStamina = 100f;
+    public static boolean exhausted;
+    /** Game time of the last stamina change, for the HUD bar's fade. */
+    public static long staminaChangedAt;
+    private static long lastScrollStab;
+
+    private ClientCombat() {
+    }
+
+    public static WeaponClass heldWeapon(LocalPlayer player) {
+        if (player == null || player.isSpectator()) return null;
+        return WeaponClasses.of(player.level(), player.getMainHandItem());
+    }
+
+    // --- input hooks (MinecraftMixin, MouseHandlerMixin) -------------------------------------------------------------
+
+    /** Left click. True when the combat took it (vanilla's attack doesn't run). */
+    public static boolean onAttackClick(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        WeaponClass weapon = heldWeapon(player);
+        if (weapon == null || mc.gameMode == null) return false;
+        if (wantsToMine(mc, player)) return false;
+        attack(player, weapon, DirectionTracker.current());
+        return true;
+    }
+
+    /** Held left button: no mining with a weapon unless the block is one it is meant for. */
+    public static boolean blocksContinuedAttack(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        return heldWeapon(player) != null && !wantsToMine(mc, player);
+    }
+
+    /** A block in reach that the weapon breaks quickly (logs for an axe, cobwebs for a sword) is mined, not swung at. */
+    private static boolean wantsToMine(Minecraft mc, LocalPlayer player) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return false;
+        BlockPos pos = hit.getBlockPos();
+        BlockState state = player.level().getBlockState(pos);
+        if (state.isAir()) return false;
+        ItemStack stack = player.getMainHandItem();
+        return stack.getDestroySpeed(state) > 1.0f;
+    }
+
+    /** Right click. True when the combat took it: a parry. */
+    public static boolean onUseClick(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        WeaponClass weapon = heldWeapon(player);
+        if (weapon == null || mc.gameMode == null) return false;
+        if (player.isShiftKeyDown() && SkirmishConfig.client().sneakUsesItem.get()) return false;
+        if (player.isPassenger()) return false;
+        if (!weapon.twoHanded() && isShield(player.getOffhandItem())) return false;
+        HitResult hit = mc.hitResult;
+        if (hit instanceof EntityHitResult entityHit) {
+            Entity target = entityHit.getEntity();
+            if (!(target instanceof Enemy) && !(target instanceof Player)) return false;
+        } else if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
+            // doors, chests, levers... still work with a weapon in hand
+            InteractionResult result = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, blockHit);
+            if (result.consumesAction()) {
+                if (result instanceof InteractionResult.Success success && success.swingSource() == InteractionResult.SwingSource.PREDICTED) {
+                    player.swing(InteractionHand.MAIN_HAND, player.getMainHandItem().getInteractAnimation(), false);
+                }
+                return true;
+            }
+        }
+        parry(player, weapon);
+        return true;
+    }
+
+    private static boolean isShield(ItemStack stack) {
+        return !stack.isEmpty() && stack.has(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
+    }
+
+    /** Scroll wheel: a stab while a weapon is held. True when the scroll was taken. */
+    public static boolean onScroll(Minecraft mc, double amount) {
+        if (!SkirmishConfig.client().scrollStab.get() || amount == 0) return false;
+        LocalPlayer player = mc.player;
+        WeaponClass weapon = heldWeapon(player);
+        if (weapon == null) return false;
+        long now = System.currentTimeMillis();
+        if (now - lastScrollStab > 150) {
+            attack(player, weapon, AttackType.STAB);
+        }
+        lastScrollStab = now;
+        return true;
+    }
+
+    // --- actions -------------------------------------------------------------------------------------------------
+
+    public static void attack(LocalPlayer player, WeaponClass weapon, AttackType type) {
+        CombatState s = CombatHolder.of(player);
+        s.ensureStamina();
+        if (s.canMorph(type) && s.weapon == weapon) {
+            s.morph(type);
+        } else if (s.canStartAttack() && !exhausted && stamina > 0f) {
+            s.startAttack(weapon, type);
+        } else if (!(s.phase == Phase.RECOVERY || s.phase == Phase.WINDUP || s.phase == Phase.PARRY)) {
+            return;
+        }
+        send(Payloads.Intent.ATTACK, type);
+    }
+
+    public static void parry(LocalPlayer player, WeaponClass weapon) {
+        CombatState s = CombatHolder.of(player);
+        if (s.canParry() && !exhausted) {
+            s.startParry(weapon);
+        }
+        send(Payloads.Intent.PARRY, AttackType.RIGHT);
+    }
+
+    public static void feint(LocalPlayer player) {
+        CombatState s = CombatHolder.of(player);
+        if (!s.canFeint()) return;
+        s.feint();
+        send(Payloads.Intent.FEINT, AttackType.RIGHT);
+    }
+
+    public static void dodge(LocalPlayer player) {
+        CombatState s = CombatHolder.of(player);
+        SkirmishConfig.Common config = SkirmishConfig.common();
+        if (!s.canDodge() || exhausted || stamina < config.dodgeCost.get().floatValue() || !player.onGround() || player.isPassenger()) return;
+        Vec2 move = player.input.getMoveVector();
+        double forward = move.y;
+        double strafe = move.x;
+        if (Math.abs(forward) < 0.1 && Math.abs(strafe) < 0.1) forward = -1; // no direction held: step back
+        float yaw = (float) Math.toRadians(player.getYRot());
+        double sin = Math.sin(yaw);
+        double cos = Math.cos(yaw);
+        Vec3 dir = new Vec3(strafe * cos - forward * sin, 0, forward * cos + strafe * sin);
+        if (dir.lengthSqr() < 1.0E-4) return;
+        dir = dir.normalize().scale(config.dodgeStrength.get().floatValue());
+        player.setDeltaMovement(player.getDeltaMovement().add(dir.x, 0.18, dir.z));
+        s.dodgeCooldown = config.dodgeCooldown.get();
+        if (s.phase == Phase.WINDUP || s.phase == Phase.PARRY) s.reset();
+        send(Payloads.Intent.DODGE, AttackType.RIGHT);
+    }
+
+    private static void send(int kind, AttackType type) {
+        if (ClientPlayNetworking.canSend(Payloads.Intent.TYPE)) ClientPlayNetworking.send(new Payloads.Intent(kind, type.ordinal()));
+    }
+
+    // --- ticking and packets -------------------------------------------------------------------------------------
+
+    public static void tick(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        DirectionTracker.tick();
+        if (player == null) return;
+        while (Keys.FEINT.consumeClick()) feint(player);
+        while (Keys.DODGE.consumeClick()) dodge(player);
+        while (Keys.STAB.consumeClick()) {
+            WeaponClass weapon = heldWeapon(player);
+            if (weapon != null) attack(player, weapon, AttackType.STAB);
+        }
+        CombatState s = CombatHolder.of(player);
+        // switching away from the weapon ends the attack (the server does the same)
+        if ((s.phase.isAttack() || s.phase == Phase.PARRY) && heldWeapon(player) != s.weapon) s.reset();
+        if (exhausted && player.isUsingItem() && player.getUseItem().getItem() instanceof BowItem && !player.isCreative()) {
+            player.stopUsingItem();
+        }
+    }
+
+    public static void onSync(Minecraft mc, Payloads.Sync sync) {
+        if (mc.level == null) return;
+        Entity entity = mc.level.getEntity(sync.entityId());
+        if (!(entity instanceof LivingEntity living)) return;
+        boolean forced = (sync.flags() & Payloads.Sync.FORCED) != 0;
+        if (living == mc.player && !forced) return;
+        CombatState s = CombatHolder.of(living);
+        Phase phase = Phase.byId(sync.phase());
+        AttackType type = AttackType.byId(sync.attackType());
+        s.type = type;
+        s.riposte = (sync.flags() & Payloads.Sync.RIPOSTE) != 0;
+        s.targetId = sync.targetId();
+        s.weapon = WeaponClasses.client().get(living.getMainHandItem());
+        s.setPhase(phase, sync.length());
+        s.tick = sync.tick();
+        if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
+    }
+
+    public static void onStamina(Minecraft mc, Payloads.Stamina payload) {
+        if (Math.abs(payload.stamina() - stamina) > 0.01f || payload.exhausted() != exhausted) {
+            staminaChangedAt = mc.level != null ? mc.level.getGameTime() : 0;
+        }
+        stamina = payload.stamina();
+        maxStamina = payload.max();
+        exhausted = payload.exhausted();
+        if (mc.player != null) {
+            CombatState s = CombatHolder.of(mc.player);
+            s.stamina = stamina;
+            s.exhausted = exhausted;
+            s.riposteTicks = payload.riposteTicks();
+            if (payload.parryCooldown() == 0) s.parryCooldown = 0;
+        }
+    }
+
+    public static void onClasses(Payloads.Classes payload) {
+        WeaponClasses.client().set(WeaponClasses.fromJson(payload.json()));
+    }
+}

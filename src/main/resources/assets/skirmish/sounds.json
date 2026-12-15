@@ -1,0 +1,173 @@
+{
+  "weapon.swing": {
+    "subtitle": "subtitles.skirmish.weapon.swing",
+    "sounds": [
+      {
+        "name": "entity/player/attack/sweep1",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep2",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep3",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep4",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep5",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep6",
+        "volume": 0.55
+      },
+      {
+        "name": "entity/player/attack/sweep7",
+        "volume": 0.55
+      }
+    ]
+  },
+  "weapon.stab": {
+    "subtitle": "subtitles.skirmish.weapon.stab",
+    "sounds": [
+      {
+        "name": "item/spear/attack1",
+        "volume": 0.7
+      },
+      {
+        "name": "item/spear/attack2",
+        "volume": 0.7
+      },
+      {
+        "name": "item/spear/attack3",
+        "volume": 0.7
+      }
+    ]
+  },
+  "weapon.parry": {
+    "subtitle": "subtitles.skirmish.weapon.parry",
+    "sounds": [
+      {
+        "name": "random/anvil_land",
+        "volume": 0.35,
+        "pitch": 1.6
+      },
+      {
+        "name": "item/shield/block1",
+        "volume": 0.9
+      },
+      {
+        "name": "item/shield/block2",
+        "volume": 0.9
+      },
+      {
+        "name": "item/shield/block3",
+        "volume": 0.9
+      },
+      {
+        "name": "item/shield/block4",
+        "volume": 0.9
+      },
+      {
+        "name": "item/shield/block5",
+        "volume": 0.9
+      }
+    ]
+  },
+  "weapon.guard_break": {
+    "subtitle": "subtitles.skirmish.weapon.guard_break",
+    "sounds": [
+      {
+        "name": "random/anvil_land",
+        "volume": 0.6,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "weapon.feint": {
+    "subtitle": "subtitles.skirmish.weapon.feint",
+    "sounds": [
+      {
+        "name": "entity/player/attack/weak1",
+        "volume": 0.5
+      },
+      {
+        "name": "entity/player/attack/weak2",
+        "volume": 0.5
+      },
+      {
+        "name": "entity/player/attack/weak3",
+        "volume": 0.5
+      },
+      {
+        "name": "entity/player/attack/weak4",
+        "volume": 0.5
+      }
+    ]
+  },
+  "player.dodge": {
+    "subtitle": "subtitles.skirmish.player.dodge",
+    "sounds": [
+      {
+        "name": "entity/player/attack/weak1",
+        "volume": 0.4,
+        "pitch": 0.7
+      },
+      {
+        "name": "entity/player/attack/weak2",
+        "volume": 0.4,
+        "pitch": 0.7
+      },
+      {
+        "name": "entity/player/attack/weak3",
+        "volume": 0.4,
+        "pitch": 0.7
+      },
+      {
+        "name": "entity/player/attack/weak4",
+        "volume": 0.4,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "mob.tell": {
+    "subtitle": "subtitles.skirmish.mob.tell",
+    "sounds": [
+      {
+        "name": "item/armor/equip_iron1",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "item/armor/equip_iron2",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "item/armor/equip_iron3",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "item/armor/equip_iron4",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "item/armor/equip_iron5",
+        "volume": 0.7,
+        "pitch": 0.8
+      },
+      {
+        "name": "item/armor/equip_iron6",
+        "volume": 0.7,
+        "pitch": 0.8
+      }
+    ]
+  }
+}

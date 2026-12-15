@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "addition": "#minecraft:netherite_tool_materials",
+  "base": "skirmish:diamond_greatsword",
+  "result": {
+    "id": "skirmish:netherite_greatsword"
+  },
+  "template": "minecraft:netherite_upgrade_smithing_template"
+}

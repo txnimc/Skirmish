@@ -1,0 +1,34 @@
+{
+  "items": [
+    "#skirmish:greatswords"
+  ],
+  "priority": 10,
+  "reach": 3.6,
+  "blade_start": 1.2,
+  "two_handed": true,
+  "grip": "two_handed",
+  "parry_window": 8,
+  "parry_cooldown": 16,
+  "stamina_drain": 18,
+  "slash": {
+    "windup": 11,
+    "release": 5,
+    "recovery": 10,
+    "damage": 1.0,
+    "stamina": 16
+  },
+  "overhead": {
+    "windup": 12,
+    "release": 5,
+    "recovery": 11,
+    "damage": 1.15,
+    "stamina": 18
+  },
+  "stab": {
+    "windup": 9,
+    "release": 4,
+    "recovery": 9,
+    "damage": 0.85,
+    "stamina": 13
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "items": [
+    "#minecraft:swords"
+  ],
+  "reach": 3.0,
+  "blade_start": 1.0,
+  "parry_window": 7,
+  "parry_cooldown": 14,
+  "stamina_drain": 12,
+  "slash": {
+    "windup": 7,
+    "release": 4,
+    "recovery": 7,
+    "damage": 1.0,
+    "stamina": 10
+  },
+  "overhead": {
+    "windup": 8,
+    "release": 4,
+    "recovery": 8,
+    "damage": 1.1,
+    "stamina": 12
+  },
+  "underhand": {
+    "windup": 7,
+    "release": 4,
+    "recovery": 7,
+    "damage": 0.95,
+    "stamina": 10
+  },
+  "stab": {
+    "windup": 6,
+    "release": 3,
+    "recovery": 7,
+    "damage": 0.9,
+    "stamina": 8
+  }
+}

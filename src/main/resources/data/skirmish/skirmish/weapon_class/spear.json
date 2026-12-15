@@ -1,0 +1,28 @@
+{
+  "items": [
+    "#minecraft:spears",
+    "minecraft:trident"
+  ],
+  "reach": 4.0,
+  "blade_start": 2.8,
+  "grip": "polearm",
+  "parry_window": 6,
+  "parry_cooldown": 14,
+  "stamina_drain": 10,
+  "slash": {
+    "windup": 9,
+    "release": 4,
+    "recovery": 9,
+    "damage": 0.65,
+    "stamina": 11
+  },
+  "stab": {
+    "windup": 5,
+    "release": 3,
+    "recovery": 6,
+    "damage": 1.05,
+    "stamina": 7
+  },
+  "close_range": 1.8,
+  "close_damage": 0.6
+}

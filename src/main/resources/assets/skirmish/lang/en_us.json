@@ -1,3 +1,21 @@
 {
-  "skirmish.name": "Skirmish"
+  "key.category.skirmish.combat": "Combat",
+  "key.skirmish.feint": "Feint",
+  "key.skirmish.dodge": "Dodge",
+  "key.skirmish.stab": "Stab",
+  "subtitles.skirmish.weapon.swing": "Weapon swings",
+  "subtitles.skirmish.weapon.stab": "Weapon thrusts",
+  "subtitles.skirmish.weapon.parry": "Attack parried",
+  "subtitles.skirmish.weapon.guard_break": "Guard breaks",
+  "subtitles.skirmish.weapon.feint": "Attack feinted",
+  "subtitles.skirmish.player.dodge": "Player dodges",
+  "subtitles.skirmish.mob.tell": "Monster winds up",
+  "item.skirmish.copper_greatsword": "Copper Greatsword",
+  "item.skirmish.copper_halberd": "Copper Halberd",
+  "item.skirmish.iron_greatsword": "Iron Greatsword",
+  "item.skirmish.iron_halberd": "Iron Halberd",
+  "item.skirmish.diamond_greatsword": "Diamond Greatsword",
+  "item.skirmish.diamond_halberd": "Diamond Halberd",
+  "item.skirmish.netherite_greatsword": "Netherite Greatsword",
+  "item.skirmish.netherite_halberd": "Netherite Halberd"
 }

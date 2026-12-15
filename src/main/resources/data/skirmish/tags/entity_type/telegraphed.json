@@ -1,0 +1,22 @@
+{
+  "values": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:drowned",
+    "minecraft:zombie_villager",
+    "minecraft:zombified_piglin",
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:wither_skeleton",
+    "minecraft:vindicator",
+    {
+      "id": "minecraft:frostbite",
+      "required": false
+    },
+    {
+      "id": "minecraft:parched",
+      "required": false
+    }
+  ]
+}

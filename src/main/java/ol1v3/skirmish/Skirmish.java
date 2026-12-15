@@ -1,12 +1,23 @@
 package ol1v3.skirmish;
 
+import ol1v3.skirmish.config.SkirmishConfig;
+import ol1v3.skirmish.network.Network;
 import ol1v3.skirmish.platform.Platform;
+import ol1v3.skirmish.registry.ModItems;
+import ol1v3.skirmish.registry.ModSounds;
+import ol1v3.skirmish.weapon.WeaponClassLoader;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Common entry point. Every loader's entry class (platform/<loader>) calls {@link #init} first, on the client and on
- * a dedicated server. Keep loader-specific code out of here: ask {@link Platform#get()} for what differs.
+ * Common entry point: directional melee combat. Everything that decides a fight runs on the server
+ * ({@link ol1v3.skirmish.combat.ServerCombat}); the client sends what the player wants to do and animates.
  */
 public final class Skirmish {
     public static final String MOD_ID = "skirmish";
@@ -16,8 +27,22 @@ public final class Skirmish {
     private Skirmish() {
     }
 
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
     public static void init(Platform platform) {
         Platform.set(platform);
+        SkirmishConfig.register();
+        ModSounds.register();
+        ModItems.register();
+        Network.register();
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(WeaponClassLoader.ID, new WeaponClassLoader());
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Network.sendClasses(handler.player));
+        ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            WeaponClasses.server().clearCache();
+            Network.sendClassesToAll(server);
+        });
         LOG.info("{} loaded on {}", NAME, platform.loader());
     }
 }

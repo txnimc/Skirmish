@@ -1,0 +1,49 @@
+package ol1v3.skirmish.network;
+
+import ol1v3.skirmish.combat.ServerCombat;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+
+/** Packet registration and sending (Fabric API networking). */
+public final class Network {
+    private Network() {
+    }
+
+    public static void register() {
+        PayloadTypeRegistry.serverboundPlay().register(Payloads.Intent.TYPE, Payloads.Intent.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Sync.TYPE, Payloads.Sync.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Stamina.TYPE, Payloads.Stamina.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Payloads.Intent.TYPE, (payload, context) -> ServerCombat.onIntent(context.player(), payload));
+    }
+
+    /** The player's client has this mod (and so swings, parries and animates with it). */
+    public static boolean hasMod(ServerPlayer player) {
+        return ServerPlayNetworking.canSend(player, Payloads.Sync.TYPE);
+    }
+
+    public static void toPlayer(ServerPlayer player, CustomPacketPayload payload) {
+        if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
+    }
+
+    public static void toTracking(Entity entity, CustomPacketPayload payload) {
+        for (ServerPlayer player : PlayerLookup.tracking(entity)) {
+            if (player != entity) toPlayer(player, payload);
+        }
+    }
+
+    public static void sendClasses(ServerPlayer player) {
+        toPlayer(player, new Payloads.Classes(WeaponClasses.server().toJson()));
+    }
+
+    public static void sendClassesToAll(MinecraftServer server) {
+        Payloads.Classes payload = new Payloads.Classes(WeaponClasses.server().toJson());
+        for (ServerPlayer player : PlayerLookup.all(server)) toPlayer(player, payload);
+    }
+}

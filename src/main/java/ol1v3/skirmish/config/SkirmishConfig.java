@@ -1,0 +1,97 @@
+package ol1v3.skirmish.config;
+
+import ol1v3.skirmish.Skirmish;
+import toni.lib.config.ConfigBase;
+import toni.lib.config.ConfigType;
+
+/** config/skirmish-common.toml: the rules (the server's copy decides) and config/skirmish-client.toml. */
+public final class SkirmishConfig {
+    private static Common common;
+    private static Client client;
+
+    private SkirmishConfig() {
+    }
+
+    public static void register() {
+        if (common == null) common = ConfigBase.register(Skirmish.MOD_ID, ConfigType.COMMON, Common::new);
+    }
+
+    public static void registerClient() {
+        if (client == null) client = ConfigBase.register(Skirmish.MOD_ID, ConfigType.CLIENT, Client::new);
+    }
+
+    public static Common common() {
+        if (common == null) register();
+        return common;
+    }
+
+    public static Client client() {
+        if (client == null) registerClient();
+        return client;
+    }
+
+    public static final class Common extends ConfigBase {
+        public final ConfigGroup general = group(0, "general", "Directional melee combat. Weapon timings, reach and damage are data driven: data/<namespace>/skirmish/weapon_class/*.json");
+        public final ConfigBool enabled = b(true, "Enabled", "Weapons with a weapon class use the directional combat. Off: vanilla combat everywhere.");
+
+        public final ConfigGroup stamina = group(0, "stamina", "Stamina");
+        public final ConfigFloat maxStamina = f(100f, 1f, 1000f, "Max Stamina", "Stamina when full.");
+        public final ConfigFloat regenPerSecond = f(22f, 0f, 1000f, "Regen Per Second", "Stamina regained per second once the regen delay has passed.");
+        public final ConfigInt regenDelay = i(24, 0, 200, "Regen Delay", "Ticks after spending stamina before it starts to come back.");
+        public final ConfigFloat exhaustedRecover = f(30f, 0f, 1000f, "Exhausted Until", "Out of stamina: no attacks or parries, and slowed, until stamina is back to this.");
+        public final ConfigFloat exhaustedSlowness = f(0.3f, 0f, 0.9f, "Exhausted Slowness", "Movement speed taken away while exhausted (0.3 = 30% slower).");
+        public final ConfigFloat feintCost = f(8f, 0f, 1000f, "Feint Cost", "Stamina a feint costs.");
+        public final ConfigFloat morphExtraCost = f(0.5f, 0f, 10f, "Morph Extra Cost", "A morph costs the new attack's stamina times this, on top of what was paid.");
+        public final ConfigFloat parryRefund = f(5f, 0f, 1000f, "Parry Refund", "Stamina given back by a successful parry (after the attacker's stamina drain was paid).");
+        public final ConfigFloat dodgeCost = f(18f, 0f, 1000f, "Dodge Cost", "Stamina a dodge costs.");
+        public final ConfigFloat bowDrainPerSecond = f(6f, 0f, 1000f, "Bow Drain Per Second", "Stamina drained per second while a bow is held drawn. 0 turns it off.");
+
+        public final ConfigGroup timing = group(0, "timing", "Timing, in ticks (20 a second)");
+        public final ConfigFloat morphWindow = f(0.5f, 0f, 1f, "Morph Window", "How far into a wind-up (0 to 1) another attack can still be morphed into.");
+        public final ConfigFloat comboWindow = f(0.4f, 0f, 1f, "Combo Window", "How far into a recovery (0 to 1) the next attack can start.");
+        public final ConfigInt feintRecovery = i(4, 0, 40, "Feint Recovery", "Ticks after a feint before the next action.");
+        public final ConfigInt riposteWindow = i(10, 0, 60, "Riposte Window", "Ticks after a successful parry in which an attack is a riposte.");
+        public final ConfigFloat riposteWindup = f(0.6f, 0.1f, 1f, "Riposte Windup", "A riposte's wind-up is this share of the usual one. A riposte can't be flinched.");
+        public final ConfigInt parriedStagger = i(6, 0, 60, "Parried Stagger", "Ticks a player whose attack was parried can't attack or parry.");
+        public final ConfigInt flinchStagger = i(3, 0, 60, "Flinch Stagger", "Ticks a player hit during a wind-up can't act (the wind-up is lost).");
+        public final ConfigInt dodgeIFrames = i(4, 0, 20, "Dodge Invulnerable Ticks", "Ticks after a dodge in which melee hits miss.");
+        public final ConfigInt dodgeCooldown = i(16, 0, 100, "Dodge Cooldown", "Ticks between dodges.");
+        public final ConfigFloat dodgeStrength = f(0.75f, 0f, 3f, "Dodge Strength", "How far a dodge throws you.");
+        public final ConfigFloat parryAngle = f(100f, 0f, 180f, "Parry Angle", "A parry covers attacks from this many degrees either side of where you look.");
+
+        public final ConfigGroup mobs = group(0, "mobs", "Mob attacks");
+        public final ConfigBool mobTells = b(true, "Telegraphed Mob Attacks", "Melee mobs in the skirmish:telegraphed tag wind up before they hit, from a direction you can read, and can be parried.");
+        public final ConfigInt mobWindup = i(12, 2, 60, "Mob Windup", "Ticks a mob winds up before its hit lands.");
+        public final ConfigInt mobStagger = i(26, 0, 200, "Mob Stagger", "Ticks a parried mob is thrown off balance: no attack, no movement.");
+        public final ConfigFloat mobStaminaDrain = f(10f, 0f, 1000f, "Mob Stamina Drain", "Stamina a player loses when parrying a mob.");
+        public final ConfigFloat mobReachBonus = f(0.6f, 0f, 3f, "Mob Reach Leeway", "Extra reach a mob's hit has when its wind-up ends (step back to make it miss).");
+
+        @Override
+        public String getName() {
+            return "common";
+        }
+    }
+
+    public static final class Client extends ConfigBase {
+        public final ConfigGroup controls = group(0, "controls", "Controls");
+        public final ConfigBool scrollStab = b(true, "Scroll Wheel Stabs", "With a melee weapon in hand the scroll wheel stabs (number keys still pick items). Off: the scroll wheel always picks items; use the Stab key.");
+        public final ConfigFloat deadzone = f(1.2f, 0f, 20f, "Direction Deadzone", "How far (degrees of turning) the mouse must move before it picks a swing direction.");
+        public final ConfigInt directionMemory = i(12, 1, 200, "Direction Memory", "Ticks the last mouse direction is kept before swings go back to the default direction.");
+        public final ConfigEnum<DefaultDirection> defaultDirection = e(DefaultDirection.RIGHT, "Default Direction", "The swing used when the mouse hasn't moved lately.");
+        public final ConfigBool sneakUsesItem = b(true, "Sneak Uses Item", "Sneak + right click uses the weapon the vanilla way (throw a trident, charge a spear) instead of parrying.");
+
+        public final ConfigGroup hud = group(0, "hud", "Display");
+        public final ConfigBool showIndicator = b(true, "Direction Indicator", "Small marks by the crosshair: your swing direction, and incoming attacks in red.");
+        public final ConfigBool showStamina = b(true, "Stamina Bar", "A thin stamina bar under the crosshair while stamina isn't full.");
+        public final ConfigBool hideAttackIndicator = b(true, "Hide Attack Cooldown", "Hide vanilla's attack cooldown indicator while a weapon with a weapon class is held (its timing doesn't apply).");
+
+        @Override
+        public String getName() {
+            return "client";
+        }
+    }
+
+    public enum DefaultDirection {
+        RIGHT, LEFT, OVERHEAD, UNDERHAND
+    }
+}

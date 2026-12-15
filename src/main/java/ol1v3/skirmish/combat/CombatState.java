@@ -1,0 +1,234 @@
+package ol1v3.skirmish.combat;
+
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import ol1v3.skirmish.config.SkirmishConfig;
+import ol1v3.skirmish.weapon.AttackStats;
+import ol1v3.skirmish.weapon.WeaponClass;
+
+/**
+ * One living entity's combat: the attack or parry it is in, its stamina and its timers. Every living entity has one
+ * ({@link CombatHolder}). The same state machine runs on the server, which decides, and on the client, which
+ * predicts its own player and replays what the server sends about others.
+ */
+public final class CombatState {
+    public Phase phase = Phase.IDLE;
+    public AttackType type = AttackType.RIGHT;
+    /** Ticks spent in the current phase. */
+    public int tick;
+    /** Length of the current phase in ticks. */
+    public int length;
+    /** The weapon class the current attack or parry was started with (null for mobs without one). */
+    public WeaponClass weapon;
+    /** The current attack is a riposte: shorter wind-up, can't be flinched. */
+    public boolean riposte;
+    /** Ticks left in which a new attack counts as a riposte. */
+    public int riposteTicks;
+    /** Ticks until the next parry is allowed. */
+    public int parryCooldown;
+    /** Ticks in which melee hits miss (dodge). */
+    public int iframes;
+    public int dodgeCooldown;
+    public float stamina = -1;
+    public int regenDelay;
+    public boolean exhausted;
+    /** Entities hit by the current swing. */
+    public final IntSet hit = new IntOpenHashSet();
+    /** The entity a mob's attack is aimed at (also shown in the target's HUD), or -1. */
+    public int targetId = -1;
+    /** Release progress at the end of the previous tick, for tracing the arc between ticks. */
+    public float lastTraced;
+    /** Changed in a way the other side has to know about. */
+    public boolean dirty;
+    /** Bow drain: fractional stamina carried between ticks. */
+    public float drainCarry;
+    /** Server: an intent that came a little early, retried for {@link #queuedTicks} ticks. */
+    public int queuedKind;
+    public AttackType queuedType = AttackType.RIGHT;
+    public int queuedTicks;
+    /** Server: what the player was last told about their stamina. */
+    public float sentStamina = -1;
+    public boolean sentExhausted;
+    public int sentRiposte;
+    /** Client: the max stamina the server uses. */
+    public float knownMax = -1;
+
+    public boolean isIdle() {
+        return phase == Phase.IDLE;
+    }
+
+    public float progress(float partialTick) {
+        if (length <= 0) return 1f;
+        return Math.min(1f, (tick + partialTick) / length);
+    }
+
+    public void setPhase(Phase phase, int length) {
+        this.phase = phase;
+        this.length = Math.max(0, length);
+        this.tick = 0;
+        this.dirty = true;
+        if (phase == Phase.RELEASE) {
+            lastTraced = 0f;
+        }
+    }
+
+    public void reset() {
+        setPhase(Phase.IDLE, 0);
+        riposte = false;
+        hit.clear();
+    }
+
+    // --- stamina -------------------------------------------------------------------------------------------------
+
+    public float maxStamina() {
+        return SkirmishConfig.common().maxStamina.get().floatValue();
+    }
+
+    public void ensureStamina() {
+        if (stamina < 0) stamina = maxStamina();
+    }
+
+    public void spend(float amount) {
+        ensureStamina();
+        if (amount <= 0) return;
+        stamina = Math.max(0f, stamina - amount);
+        regenDelay = SkirmishConfig.common().regenDelay.get();
+        if (stamina <= 0f) exhausted = true;
+        dirty = true;
+    }
+
+    public void refund(float amount) {
+        ensureStamina();
+        stamina = Math.min(maxStamina(), stamina + amount);
+    }
+
+    public boolean canAct() {
+        return !exhausted;
+    }
+
+    // --- what is allowed now -------------------------------------------------------------------------------------
+
+    /** A new attack can start now (from rest, late in a recovery as a combo, or right after a parry as a riposte). */
+    public boolean canStartAttack() {
+        if (!canAct()) return false;
+        return switch (phase) {
+            case IDLE -> true;
+            case RECOVERY -> tick >= length * SkirmishConfig.common().comboWindow.get().floatValue();
+            case PARRY -> riposteTicks > 0;
+            default -> false;
+        };
+    }
+
+    /** The current wind-up can still turn into another attack. */
+    public boolean canMorph(AttackType newType) {
+        return phase == Phase.WINDUP && newType != type && !riposte && tick <= length * SkirmishConfig.common().morphWindow.get().floatValue();
+    }
+
+    public boolean canParry() {
+        if (!canAct() || parryCooldown > 0) return false;
+        return switch (phase) {
+            case IDLE, WINDUP, FEINT -> true;
+            case RECOVERY -> tick >= length / 2;
+            default -> false;
+        };
+    }
+
+    public boolean canFeint() {
+        return phase == Phase.WINDUP && !riposte;
+    }
+
+    public boolean canDodge() {
+        return canAct() && dodgeCooldown <= 0 && phase != Phase.RELEASE && phase != Phase.STAGGER;
+    }
+
+    // --- actions -------------------------------------------------------------------------------------------------
+
+    public void startAttack(WeaponClass weapon, AttackType type) {
+        boolean asRiposte = riposteTicks > 0;
+        AttackStats stats = weapon.stats(type);
+        int windup = stats.windup();
+        if (asRiposte) windup = Math.max(1, Math.round(windup * SkirmishConfig.common().riposteWindup.get().floatValue()));
+        this.weapon = weapon;
+        this.type = type;
+        this.riposte = asRiposte;
+        this.riposteTicks = 0;
+        this.hit.clear();
+        setPhase(Phase.WINDUP, windup);
+    }
+
+    public void morph(AttackType newType) {
+        AttackStats stats = weapon.stats(newType);
+        this.type = newType;
+        setPhase(Phase.WINDUP, stats.windup());
+    }
+
+    public void feint() {
+        riposte = false;
+        setPhase(Phase.FEINT, SkirmishConfig.common().feintRecovery.get());
+    }
+
+    public void startParry(WeaponClass weapon) {
+        this.weapon = weapon;
+        this.riposte = false;
+        setPhase(Phase.PARRY, weapon.parryWindow());
+        parryCooldown = weapon.parryCooldown();
+    }
+
+    /** Successful parry: the parry ends, the cooldown is gone and a riposte may follow. */
+    public void parried() {
+        parryCooldown = 0;
+        riposteTicks = SkirmishConfig.common().riposteWindow.get();
+        setPhase(Phase.IDLE, 0);
+    }
+
+    public void stagger(int ticks) {
+        riposte = false;
+        hit.clear();
+        setPhase(ticks > 0 ? Phase.STAGGER : Phase.IDLE, ticks);
+    }
+
+    /**
+     * Advances the timers and the phase by one tick. Returns true when the phase changed this tick (to
+     * {@link #phase}).
+     */
+    public boolean tick() {
+        if (parryCooldown > 0) parryCooldown--;
+        if (iframes > 0) iframes--;
+        if (dodgeCooldown > 0) dodgeCooldown--;
+        if (riposteTicks > 0 && phase != Phase.PARRY) riposteTicks--;
+        if (phase == Phase.IDLE) return false;
+        tick++;
+        if (tick < length) return false;
+        switch (phase) {
+            case WINDUP -> {
+                AttackStats stats = weapon != null ? weapon.stats(type) : null;
+                setPhase(Phase.RELEASE, stats != null ? stats.release() : 3);
+            }
+            case RELEASE -> {
+                AttackStats stats = weapon != null ? weapon.stats(type) : null;
+                setPhase(Phase.RECOVERY, stats != null ? stats.recovery() : 8);
+            }
+            default -> {
+                riposte = false;
+                setPhase(Phase.IDLE, 0);
+            }
+        }
+        return true;
+    }
+
+    /** Stamina regen (the server's job; the client is told the result). */
+    public void tickStamina() {
+        ensureStamina();
+        SkirmishConfig.Common config = SkirmishConfig.common();
+        if (regenDelay > 0) {
+            regenDelay--;
+        } else if (stamina < maxStamina()) {
+            stamina = Math.min(maxStamina(), stamina + config.regenPerSecond.get().floatValue() / 20f);
+            dirty = true;
+        }
+        if (exhausted && stamina >= Math.min(config.exhaustedRecover.get().floatValue(), maxStamina())) {
+            exhausted = false;
+            dirty = true;
+        }
+    }
+}

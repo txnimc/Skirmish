@@ -1,0 +1,411 @@
+package ol1v3.skirmish.combat;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import ol1v3.skirmish.Skirmish;
+import ol1v3.skirmish.config.SkirmishConfig;
+import ol1v3.skirmish.network.Network;
+import ol1v3.skirmish.network.Payloads;
+import ol1v3.skirmish.registry.ModSounds;
+import ol1v3.skirmish.registry.ModTags;
+import ol1v3.skirmish.weapon.AttackStats;
+import ol1v3.skirmish.weapon.WeaponClass;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** The server side of the combat: intents, the state machine, hit tracing, parries and mob attacks. */
+public final class ServerCombat {
+    private static final Identifier EXHAUSTED = Skirmish.id("exhausted");
+    /** Intents that arrive a little early (latency) wait this many ticks for their moment. */
+    private static final int QUEUE_TICKS = 4;
+    private static final AttackType[] MOB_ATTACKS = {AttackType.OVERHEAD, AttackType.LEFT, AttackType.RIGHT};
+
+    private ServerCombat() {
+    }
+
+    // --- intents -------------------------------------------------------------------------------------------------
+
+    public static void onIntent(ServerPlayer player, Payloads.Intent intent) {
+        CombatState s = CombatHolder.of(player);
+        if (!tryIntent(player, s, intent.kind(), AttackType.byId(intent.attackType()))) {
+            if (intent.kind() == Payloads.Intent.ATTACK || intent.kind() == Payloads.Intent.PARRY) {
+                s.queuedKind = intent.kind();
+                s.queuedType = AttackType.byId(intent.attackType());
+                s.queuedTicks = QUEUE_TICKS;
+            } else {
+                broadcast(player, s, true);
+            }
+        }
+    }
+
+    private static boolean tryIntent(ServerPlayer player, CombatState s, int kind, AttackType type) {
+        s.ensureStamina();
+        WeaponClass weapon = WeaponClasses.of(player.level(), player.getMainHandItem());
+        SkirmishConfig.Common config = SkirmishConfig.common();
+        switch (kind) {
+            case Payloads.Intent.ATTACK -> {
+                if (weapon == null || player.isSpectator()) return false;
+                AttackStats stats = weapon.stats(type);
+                if (s.canMorph(type) && s.weapon == weapon) {
+                    s.spend(stats.stamina() * config.morphExtraCost.get().floatValue());
+                    s.morph(type);
+                } else if (s.canStartAttack() && s.stamina > 0f) {
+                    s.spend(stats.stamina());
+                    s.startAttack(weapon, type);
+                } else {
+                    return false;
+                }
+                s.targetId = -1;
+                broadcast(player, s, false);
+                return true;
+            }
+            case Payloads.Intent.FEINT -> {
+                if (!s.canFeint()) return false;
+                s.spend(config.feintCost.get().floatValue());
+                s.feint();
+                play(player, ModSounds.FEINT, 0.6f, 1.2f);
+                broadcast(player, s, false);
+                return true;
+            }
+            case Payloads.Intent.PARRY -> {
+                if (weapon == null || !s.canParry()) return false;
+                if (s.phase == Phase.WINDUP) s.spend(config.feintCost.get().floatValue());
+                s.startParry(weapon);
+                broadcast(player, s, false);
+                return true;
+            }
+            case Payloads.Intent.DODGE -> {
+                if (!s.canDodge() || s.stamina < config.dodgeCost.get().floatValue()) return false;
+                s.spend(config.dodgeCost.get().floatValue());
+                s.iframes = config.dodgeIFrames.get();
+                s.dodgeCooldown = config.dodgeCooldown.get();
+                if (s.phase == Phase.WINDUP || s.phase == Phase.PARRY) s.reset();
+                play(player, ModSounds.DODGE, 0.5f, 1.0f);
+                broadcast(player, s, false);
+                return true;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    // --- ticking -------------------------------------------------------------------------------------------------
+
+    /** Every server tick of every living entity. */
+    public static void tick(LivingEntity entity) {
+        CombatState s = CombatHolder.of(entity);
+        if (entity instanceof ServerPlayer player) {
+            tickPlayer(player, s);
+        } else if (entity instanceof Mob mob) {
+            tickMob(mob, s);
+        } else {
+            s.tick();
+        }
+    }
+
+    private static void tickPlayer(ServerPlayer player, CombatState s) {
+        s.ensureStamina();
+        if (s.phase.isAttack() || s.phase == Phase.PARRY) {
+            WeaponClass held = WeaponClasses.of(player.level(), player.getMainHandItem());
+            if (held != s.weapon || !player.isAlive()) {
+                s.reset();
+                broadcast(player, s, true);
+            }
+        }
+        boolean changed = s.tick();
+        if (changed && s.phase == Phase.RELEASE) {
+            play(player, s.type == AttackType.STAB ? ModSounds.STAB : ModSounds.SWING, 0.8f, pitchFor(s.weapon));
+        }
+        if (s.phase == Phase.RELEASE) traceSwing(player, s);
+
+        if (s.queuedTicks > 0) {
+            s.queuedTicks--;
+            if (tryIntent(player, s, s.queuedKind, s.queuedType)) {
+                s.queuedTicks = 0;
+            } else if (s.queuedTicks == 0) {
+                broadcast(player, s, true);
+            }
+        }
+
+        tickBowDrain(player, s);
+        s.tickStamina();
+        applyExhaustion(player, s);
+        sendStamina(player, s);
+    }
+
+    private static float pitchFor(WeaponClass weapon) {
+        if (weapon == null) return 1f;
+        return weapon.twoHanded() ? 0.8f : 1.05f;
+    }
+
+    private static void tickBowDrain(ServerPlayer player, CombatState s) {
+        float perSecond = SkirmishConfig.common().bowDrainPerSecond.get().floatValue();
+        if (perSecond <= 0f || !player.isUsingItem() || !(player.getUseItem().getItem() instanceof BowItem) || player.isCreative()) return;
+        s.drainCarry += perSecond / 20f;
+        if (s.drainCarry >= 1f) {
+            float whole = (float) Math.floor(s.drainCarry);
+            s.drainCarry -= whole;
+            s.spend(whole);
+        }
+        if (s.exhausted) player.stopUsingItem();
+    }
+
+    private static void applyExhaustion(ServerPlayer player, CombatState s) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        boolean has = speed.hasModifier(EXHAUSTED);
+        if (s.exhausted && !has) {
+            speed.addTransientModifier(new AttributeModifier(EXHAUSTED, -SkirmishConfig.common().exhaustedSlowness.get().floatValue(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        } else if (!s.exhausted && has) {
+            speed.removeModifier(EXHAUSTED);
+        }
+    }
+
+    private static void sendStamina(ServerPlayer player, CombatState s) {
+        boolean changed = Math.abs(s.stamina - s.sentStamina) >= 0.5f || s.exhausted != s.sentExhausted
+            || (s.stamina >= s.maxStamina() && s.sentStamina < s.maxStamina()) || s.riposteTicks != s.sentRiposte;
+        if (!changed) return;
+        s.sentStamina = s.stamina;
+        s.sentExhausted = s.exhausted;
+        s.sentRiposte = s.riposteTicks;
+        Network.toPlayer(player, new Payloads.Stamina(s.stamina, s.maxStamina(), s.exhausted, s.riposteTicks, s.parryCooldown));
+    }
+
+    // --- the swing -----------------------------------------------------------------------------------------------
+
+    private record Hit(Entity entity, Vec3 point, double distance) {
+    }
+
+    private static void traceSwing(ServerPlayer player, CombatState s) {
+        WeaponClass weapon = s.weapon;
+        if (weapon == null || s.length <= 0) return;
+        float from = s.lastTraced;
+        float to = Math.min(1f, (s.tick + 1f) / s.length);
+        s.lastTraced = to;
+        ServerLevel level = player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getViewVector(1f);
+        float reach = weapon.reach();
+        List<Entity> candidates = level.getEntities(player, player.getBoundingBox().inflate(reach + 2.0), e -> canBeHit(player, e, s));
+        if (candidates.isEmpty()) return;
+
+        List<Hit> hits = new ArrayList<>();
+        int steps = 6;
+        for (int k = 0; k <= steps; k++) {
+            float t = from + (to - from) * k / steps;
+            float eased = Arc.ease(t);
+            float[] angles = Arc.at(s.type, eased);
+            Vec3 dir = Arc.direction(look, angles[0], angles[1]);
+            double tip;
+            double start;
+            if (s.type == AttackType.STAB) {
+                tip = reach * Arc.stabExtension(eased);
+                start = Math.max(0.3, tip - (reach - weapon.bladeStart()));
+            } else {
+                tip = reach;
+                start = weapon.bladeStart();
+            }
+            Vec3 a = eye.add(dir.scale(start));
+            Vec3 b = eye.add(dir.scale(tip));
+            for (Entity e : candidates) {
+                if (s.hit.contains(e.getId()) || hits.stream().anyMatch(h -> h.entity == e)) continue;
+                AABB box = e.getBoundingBox().inflate(e.getPickRadius() + 0.1);
+                Vec3 point = box.contains(a) ? a : box.clip(a, b).orElse(null);
+                if (point == null) continue;
+                if (blocked(player, eye, point)) continue;
+                hits.add(new Hit(e, point, eye.distanceTo(point)));
+            }
+        }
+        hits.sort(Comparator.comparingDouble(Hit::distance));
+        for (Hit hit : hits) {
+            s.hit.add(hit.entity.getId());
+            if (resolvePlayerHit(player, s, weapon, hit)) return;
+        }
+    }
+
+    private static boolean canBeHit(ServerPlayer player, Entity e, CombatState s) {
+        if (!e.isAlive() || !e.isPickable() || !e.isAttackable() || e.isSpectator()) return false;
+        if (e == player.getVehicle() || player.isPassengerOfSameVehicle(e) || player.isAlliedTo(e)) return false;
+        if (e instanceof OwnableEntity pet && pet.getOwner() == player) return false;
+        if (e instanceof ArmorStand stand && stand.isMarker()) return false;
+        return !s.hit.contains(e.getId());
+    }
+
+    private static boolean blocked(Entity attacker, Vec3 eye, Vec3 point) {
+        return attacker.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, attacker)).getType() != HitResult.Type.MISS;
+    }
+
+    /** Applies one hit of a player's swing. Returns true when the swing ends there (it was parried). */
+    private static boolean resolvePlayerHit(ServerPlayer player, CombatState s, WeaponClass weapon, Hit hit) {
+        if (hit.entity instanceof LivingEntity target) {
+            CombatState ts = CombatHolder.of(target);
+            if (ts.iframes > 0) return false;
+            if (ts.phase == Phase.PARRY && facing(target, player)) {
+                if (parry(target, ts, player, s, weapon.staminaDrain())) return true;
+            }
+            if (target instanceof Player && ts.phase == Phase.WINDUP && !ts.riposte) {
+                ts.stagger(SkirmishConfig.common().flinchStagger.get());
+                broadcast(target, ts, true);
+            }
+        }
+        float multiplier = weapon.stats(s.type).damage();
+        if (weapon.closeRange() > 0 && hit.distance < weapon.closeRange()) multiplier *= weapon.closeDamage();
+        SkirmishAttack.perform(player, hit.entity, multiplier);
+        return false;
+    }
+
+    /** Whether the defender faces the attacker closely enough for a parry to cover the attack. */
+    public static boolean facing(LivingEntity defender, Entity attacker) {
+        Vec3 look = defender.getViewVector(1f).multiply(1, 0, 1);
+        Vec3 toAttacker = attacker.position().subtract(defender.position()).multiply(1, 0, 1);
+        if (look.lengthSqr() < 1.0E-6 || toAttacker.lengthSqr() < 1.0E-6) return true;
+        double cos = look.normalize().dot(toAttacker.normalize());
+        return cos >= Math.cos(Math.toRadians(SkirmishConfig.common().parryAngle.get().floatValue()));
+    }
+
+    /**
+     * A parry meets an attack. Returns true when it holds; false when the defender had too little stamina left (the
+     * guard breaks: the hit lands and the defender is exhausted).
+     */
+    public static boolean parry(LivingEntity defender, CombatState ds, LivingEntity attacker, CombatState as, float drain) {
+        ds.ensureStamina();
+        if (ds.stamina < drain) {
+            ds.spend(drain);
+            ds.reset();
+            broadcast(defender, ds, true);
+            play(defender, ModSounds.GUARD_BREAK, 1f, 0.9f);
+            return false;
+        }
+        ds.spend(drain);
+        ds.refund(SkirmishConfig.common().parryRefund.get().floatValue());
+        ds.parried();
+        as.stagger(attacker instanceof Player ? SkirmishConfig.common().parriedStagger.get() : SkirmishConfig.common().mobStagger.get());
+        if (attacker instanceof Mob mob) {
+            Vec3 away = attacker.position().subtract(defender.position()).multiply(1, 0, 1);
+            if (away.lengthSqr() > 1.0E-6) {
+                away = away.normalize().scale(0.45);
+                mob.push(away.x, 0.12, away.z);
+                mob.syncVelocity = true;
+            }
+            mob.getNavigation().stop();
+        }
+        play(defender, ModSounds.PARRY, 1f, 0.9f + defender.getRandom().nextFloat() * 0.25f);
+        if (defender.level() instanceof ServerLevel level) {
+            Vec3 mid = defender.getEyePosition().add(attacker.getEyePosition()).scale(0.5);
+            level.sendParticles(ParticleTypes.CRIT, mid.x, mid.y - 0.2, mid.z, 8, 0.15, 0.15, 0.15, 0.25);
+        }
+        broadcast(defender, ds, true);
+        broadcast(attacker, as, true);
+        return true;
+    }
+
+    // --- mobs ----------------------------------------------------------------------------------------------------
+
+    /** Whether this mob's melee attacks are telegraphed and parryable. */
+    public static boolean telegraphs(Mob mob) {
+        return SkirmishConfig.common().enabled.get() && SkirmishConfig.common().mobTells.get() && mob.is(ModTags.TELEGRAPHED);
+    }
+
+    /** A mob (in the tag) begins its attack instead of hitting at once. */
+    public static void startMobAttack(Mob mob, LivingEntity target) {
+        CombatState s = CombatHolder.of(mob);
+        s.weapon = null;
+        s.riposte = false;
+        s.hit.clear();
+        s.type = MOB_ATTACKS[mob.getRandom().nextInt(MOB_ATTACKS.length)];
+        s.targetId = target.getId();
+        int windup = SkirmishConfig.common().mobWindup.get();
+        s.setPhase(Phase.WINDUP, windup);
+        play(mob, ModSounds.MOB_TELL, 0.7f, 0.8f + mob.getRandom().nextFloat() * 0.3f);
+        broadcast(mob, s, false);
+    }
+
+    private static void tickMob(Mob mob, CombatState s) {
+        boolean changed = s.tick();
+        if (s.phase == Phase.STAGGER) {
+            mob.getNavigation().stop();
+        }
+        Entity targetEntity = s.targetId >= 0 ? mob.level().getEntity(s.targetId) : null;
+        LivingEntity target = targetEntity instanceof LivingEntity living ? living : null;
+        if (s.phase == Phase.WINDUP && target != null) {
+            mob.getLookControl().setLookAt(target, 30f, 30f);
+        }
+        if (changed && s.phase == Phase.RELEASE) {
+            resolveMobHit(mob, s, target);
+        }
+        if (changed && s.phase == Phase.IDLE) {
+            s.targetId = -1;
+        }
+    }
+
+    private static void resolveMobHit(Mob mob, CombatState s, LivingEntity target) {
+        mob.swingForAttack(InteractionHand.MAIN_HAND);
+        if (target == null || !target.isAlive() || !(mob.level() instanceof ServerLevel level)) return;
+        if (!inMobReach(mob, target) || !mob.getSensing().hasLineOfSight(target)) {
+            play(mob, ModSounds.SWING, 0.6f, 0.8f);
+            return;
+        }
+        CombatState ts = CombatHolder.of(target);
+        if (ts.iframes > 0) return;
+        if (ts.phase == Phase.PARRY && facing(target, mob)) {
+            if (parry(target, ts, mob, s, SkirmishConfig.common().mobStaminaDrain.get().floatValue())) return;
+        }
+        if (target instanceof Player && ts.phase == Phase.WINDUP && !ts.riposte) {
+            ts.stagger(SkirmishConfig.common().flinchStagger.get());
+            broadcast(target, ts, true);
+        }
+        mob.doHurtTarget(level, target);
+    }
+
+    private static boolean inMobReach(Mob mob, LivingEntity target) {
+        if (mob.isWithinMeleeAttackRange(target)) return true;
+        double reach = mob.getBbWidth() * 0.5 + 0.83 + SkirmishConfig.common().mobReachBonus.get().floatValue();
+        AABB box = target.getBoundingBox();
+        double cx = Math.clamp(mob.getX(), box.minX, box.maxX);
+        double cz = Math.clamp(mob.getZ(), box.minZ, box.maxZ);
+        double dx = cx - mob.getX();
+        double dz = cz - mob.getZ();
+        boolean vertical = box.minY < mob.getBoundingBox().maxY + 0.5 && box.maxY > mob.getBoundingBox().minY - 0.5;
+        return vertical && dx * dx + dz * dz <= reach * reach;
+    }
+
+    // --- helpers -------------------------------------------------------------------------------------------------
+
+    public static void broadcast(LivingEntity entity, CombatState s, boolean forced) {
+        if (!(entity.level() instanceof ServerLevel)) return;
+        int flags = (forced ? Payloads.Sync.FORCED : 0) | (s.riposte ? Payloads.Sync.RIPOSTE : 0);
+        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.length, s.tick, s.targetId, flags);
+        Network.toTracking(entity, sync);
+        if (forced && entity instanceof ServerPlayer player) Network.toPlayer(player, sync);
+    }
+
+    private static void play(Entity at, SoundEvent sound, float volume, float pitch) {
+        at.level().playSound(null, at.getX(), at.getY(), at.getZ(), sound, at.getSoundSource(), volume, pitch);
+    }
+
+    static SoundSource source(Entity entity) {
+        return entity.getSoundSource();
+    }
+}

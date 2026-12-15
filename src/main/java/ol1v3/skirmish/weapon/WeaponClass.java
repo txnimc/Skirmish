@@ -1,0 +1,93 @@
+package ol1v3.skirmish.weapon;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.List;
+import java.util.Optional;
+import ol1v3.skirmish.combat.AttackType;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * A kind of melee weapon: how far it reaches, how fast and hard each attack is, how it parries. Loaded from data packs
+ * ({@code data/<namespace>/skirmish/weapon_class/<name>.json}) and matched to items by {@link #items}; the mod's own
+ * files cover swords, axes, spears, tridents, greatswords and halberds.
+ *
+ * @param items        item ids and item tags ({@code #namespace:tag}) this class applies to
+ * @param priority     when several classes match an item, the highest priority wins
+ * @param reach        how far the tip reaches, in blocks from the eyes
+ * @param bladeStart   where the hitting part starts, in blocks from the eyes (the grip and arm before it don't hit)
+ * @param twoHanded    two-handed: the off hand can't be used while it is held
+ * @param grip         how it is held in animations
+ * @param parryWindow  ticks a parry stays up
+ * @param parryCooldown ticks from a parry until the next one (a successful parry ends it at once)
+ * @param staminaDrain stamina an enemy loses when they parry this weapon
+ * @param slash        the side swings (and the overhead and underhand when they have no entry of their own)
+ * @param overhead     the overhead, when it differs from {@code slash}
+ * @param underhand    the underhand, when it differs from {@code slash}
+ * @param stab         the stab
+ * @param closeRange   hits closer than this many blocks (from the eyes) only do {@code closeDamage}: polearms hit with the shaft there
+ * @param closeDamage  damage multiplier for those close hits
+ */
+public record WeaponClass(
+    List<String> items,
+    int priority,
+    float reach,
+    float bladeStart,
+    boolean twoHanded,
+    Grip grip,
+    int parryWindow,
+    int parryCooldown,
+    float staminaDrain,
+    AttackStats slash,
+    Optional<AttackStats> overhead,
+    Optional<AttackStats> underhand,
+    AttackStats stab,
+    float closeRange,
+    float closeDamage
+) {
+    public static final Codec<WeaponClass> CODEC = RecordCodecBuilder.create(i -> i.group(
+        Codec.STRING.listOf().fieldOf("items").forGetter(WeaponClass::items),
+        Codec.INT.optionalFieldOf("priority", 0).forGetter(WeaponClass::priority),
+        Codec.floatRange(1f, 8f).fieldOf("reach").forGetter(WeaponClass::reach),
+        Codec.floatRange(0f, 8f).optionalFieldOf("blade_start", 1.2f).forGetter(WeaponClass::bladeStart),
+        Codec.BOOL.optionalFieldOf("two_handed", false).forGetter(WeaponClass::twoHanded),
+        Grip.CODEC.optionalFieldOf("grip", Grip.ONE_HANDED).forGetter(WeaponClass::grip),
+        Codec.intRange(1, 40).optionalFieldOf("parry_window", 7).forGetter(WeaponClass::parryWindow),
+        Codec.intRange(1, 100).optionalFieldOf("parry_cooldown", 14).forGetter(WeaponClass::parryCooldown),
+        Codec.floatRange(0f, 1000f).optionalFieldOf("stamina_drain", 12f).forGetter(WeaponClass::staminaDrain),
+        AttackStats.CODEC.fieldOf("slash").forGetter(WeaponClass::slash),
+        AttackStats.CODEC.optionalFieldOf("overhead").forGetter(WeaponClass::overhead),
+        AttackStats.CODEC.optionalFieldOf("underhand").forGetter(WeaponClass::underhand),
+        AttackStats.CODEC.fieldOf("stab").forGetter(WeaponClass::stab),
+        Codec.floatRange(0f, 8f).optionalFieldOf("close_range", 0f).forGetter(WeaponClass::closeRange),
+        Codec.floatRange(0f, 10f).optionalFieldOf("close_damage", 1f).forGetter(WeaponClass::closeDamage)
+    ).apply(i, WeaponClass::new));
+
+    public AttackStats stats(AttackType type) {
+        return switch (type) {
+            case STAB -> stab;
+            case OVERHEAD -> overhead.orElse(slash);
+            case UNDERHAND -> underhand.orElse(slash);
+            default -> slash;
+        };
+    }
+
+    /** How a weapon is held in the animations. */
+    public enum Grip implements StringRepresentable {
+        ONE_HANDED("one_handed"),
+        TWO_HANDED("two_handed"),
+        POLEARM("polearm");
+
+        public static final Codec<Grip> CODEC = StringRepresentable.fromEnum(Grip::values);
+        private final String name;
+
+        Grip(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+}

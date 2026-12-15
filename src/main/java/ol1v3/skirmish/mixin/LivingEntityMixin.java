@@ -1,0 +1,54 @@
+package ol1v3.skirmish.mixin;
+
+import ol1v3.skirmish.combat.CombatHolder;
+import ol1v3.skirmish.combat.CombatState;
+import ol1v3.skirmish.combat.ServerCombat;
+import ol1v3.skirmish.weapon.WeaponClass;
+import ol1v3.skirmish.weapon.WeaponClasses;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Gives every living entity its combat state, ticks it, and applies two-handed weapons and dodge i-frames. */
+@Mixin(LivingEntity.class)
+abstract class LivingEntityMixin implements CombatHolder {
+    @Unique
+    private final CombatState skirmish$state = new CombatState();
+
+    @Override
+    public CombatState skirmish$combat() {
+        return skirmish$state;
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void skirmish$tick(CallbackInfo ci) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self.level().isClientSide()) {
+            skirmish$state.tick();
+        } else {
+            ServerCombat.tick(self);
+        }
+    }
+
+    /** A two-handed weapon leaves no hand free: nothing in the off hand can be used (shields included). */
+    @Inject(method = "startUsingItem", at = @At("HEAD"), cancellable = true)
+    private void skirmish$twoHanded(InteractionHand hand, CallbackInfo ci) {
+        if (hand != InteractionHand.OFF_HAND) return;
+        LivingEntity self = (LivingEntity) (Object) this;
+        WeaponClass main = WeaponClasses.of(self.level(), self.getMainHandItem());
+        if (main != null && main.twoHanded()) ci.cancel();
+    }
+
+    /** Dodging: melee hits (dealt directly by a living attacker) miss for a few ticks. */
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void skirmish$dodge(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
+        if (skirmish$state.iframes > 0 && source.isDirect() && source.getEntity() instanceof LivingEntity) cir.setReturnValue(false);
+    }
+}

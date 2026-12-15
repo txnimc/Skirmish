@@ -4,6 +4,7 @@ import ol1v3.skirmish.combat.AttackType;
 import ol1v3.skirmish.combat.CombatHolder;
 import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.Phase;
+import ol1v3.skirmish.combat.Swing;
 import ol1v3.skirmish.config.SkirmishConfig;
 import ol1v3.skirmish.network.Payloads;
 import ol1v3.skirmish.weapon.WeaponClass;
@@ -56,7 +57,7 @@ public final class ClientCombat {
         WeaponClass weapon = heldWeapon(player);
         if (weapon == null || mc.gameMode == null) return false;
         if (wantsToMine(mc, player)) return false;
-        attack(player, weapon, DirectionTracker.current());
+        swing(player, weapon, AngleTracker.current());
         return true;
     }
 
@@ -114,7 +115,7 @@ public final class ClientCombat {
         if (weapon == null) return false;
         long now = System.currentTimeMillis();
         if (now - lastScrollStab > 150) {
-            attack(player, weapon, AttackType.STAB);
+            stab(player, weapon);
         }
         lastScrollStab = now;
         return true;
@@ -122,17 +123,29 @@ public final class ClientCombat {
 
     // --- actions -------------------------------------------------------------------------------------------------
 
-    public static void attack(LocalPlayer player, WeaponClass weapon, AttackType type) {
+    /** A swing from a clock angle (clamped to the ones a swing can have). */
+    public static void swing(LocalPlayer player, WeaponClass weapon, int angle) {
+        angle = Swing.clampAngle(angle);
+        attack(player, weapon, Swing.category(angle), angle);
+    }
+
+    public static void stab(LocalPlayer player, WeaponClass weapon) {
+        attack(player, weapon, AttackType.STAB, AngleTracker.stabLean());
+    }
+
+    public static void attack(LocalPlayer player, WeaponClass weapon, AttackType type, int angle) {
         CombatState s = CombatHolder.of(player);
         s.ensureStamina();
-        if (s.canMorph(type) && s.weapon == weapon) {
-            s.morph(type);
+        if (s.canMorph(type, angle) && s.weapon == weapon) {
+            s.morph(type, angle);
+        } else if (s.phase == Phase.WINDUP && s.weapon == weapon && !s.isDifferent(type, angle)) {
+            return;
         } else if (s.canStartAttack() && !exhausted && stamina > 0f) {
-            s.startAttack(weapon, type);
+            s.startAttack(weapon, type, angle);
         } else if (!(s.phase == Phase.RECOVERY || s.phase == Phase.WINDUP || s.phase == Phase.PARRY)) {
             return;
         }
-        send(Payloads.Intent.ATTACK, type);
+        send(Payloads.Intent.ATTACK, type, angle);
     }
 
     public static void parry(LocalPlayer player, WeaponClass weapon) {
@@ -140,14 +153,14 @@ public final class ClientCombat {
         if (s.canParry() && !exhausted) {
             s.startParry(weapon);
         }
-        send(Payloads.Intent.PARRY, AttackType.RIGHT);
+        send(Payloads.Intent.PARRY, AttackType.RIGHT, 0);
     }
 
     public static void feint(LocalPlayer player) {
         CombatState s = CombatHolder.of(player);
         if (!s.canFeint()) return;
         s.feint();
-        send(Payloads.Intent.FEINT, AttackType.RIGHT);
+        send(Payloads.Intent.FEINT, AttackType.RIGHT, 0);
     }
 
     public static void dodge(LocalPlayer player) {
@@ -167,24 +180,24 @@ public final class ClientCombat {
         player.setDeltaMovement(player.getDeltaMovement().add(dir.x, 0.18, dir.z));
         s.dodgeCooldown = config.dodgeCooldown.get();
         if (s.phase == Phase.WINDUP || s.phase == Phase.PARRY) s.reset();
-        send(Payloads.Intent.DODGE, AttackType.RIGHT);
+        send(Payloads.Intent.DODGE, AttackType.RIGHT, 0);
     }
 
-    private static void send(int kind, AttackType type) {
-        if (ClientPlayNetworking.canSend(Payloads.Intent.TYPE)) ClientPlayNetworking.send(new Payloads.Intent(kind, type.ordinal()));
+    private static void send(int kind, AttackType type, int angle) {
+        if (ClientPlayNetworking.canSend(Payloads.Intent.TYPE)) ClientPlayNetworking.send(new Payloads.Intent(kind, type.ordinal(), angle));
     }
 
     // --- ticking and packets -------------------------------------------------------------------------------------
 
     public static void tick(Minecraft mc) {
         LocalPlayer player = mc.player;
-        DirectionTracker.tick();
+        AngleTracker.tick();
         if (player == null) return;
         while (Keys.FEINT.consumeClick()) feint(player);
         while (Keys.DODGE.consumeClick()) dodge(player);
         while (Keys.STAB.consumeClick()) {
             WeaponClass weapon = heldWeapon(player);
-            if (weapon != null) attack(player, weapon, AttackType.STAB);
+            if (weapon != null) stab(player, weapon);
         }
         CombatState s = CombatHolder.of(player);
         // switching away from the weapon ends the attack (the server does the same)
@@ -204,6 +217,7 @@ public final class ClientCombat {
         Phase phase = Phase.byId(sync.phase());
         AttackType type = AttackType.byId(sync.attackType());
         s.type = type;
+        s.angle = sync.angle();
         s.riposte = (sync.flags() & Payloads.Sync.RIPOSTE) != 0;
         s.targetId = sync.targetId();
         s.weapon = WeaponClasses.client().get(living.getMainHandItem());

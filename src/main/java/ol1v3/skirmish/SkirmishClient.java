@@ -21,6 +21,7 @@ public final class SkirmishClient {
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Sync.TYPE, (payload, context) -> ClientCombat.onSync(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Stamina.TYPE, (payload, context) -> ClientCombat.onStamina(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Classes.TYPE, (payload, context) -> ClientCombat.onClasses(payload));
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Rules.TYPE, (payload, context) -> ol1v3.skirmish.combat.TurnCap.setClient(payload.rules()));
         ClientTickEvents.END_CLIENT_TICK.register(ClientCombat::tick);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Skirmish.id("combat"), CombatHud::extract);
         Skirmish.LOG.info("{} client ready", Skirmish.NAME);

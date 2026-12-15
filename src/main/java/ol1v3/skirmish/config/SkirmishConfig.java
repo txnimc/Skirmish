@@ -59,6 +59,15 @@ public final class SkirmishConfig {
         public final ConfigFloat dodgeStrength = f(0.75f, 0f, 3f, "Dodge Strength", "How far a dodge throws you.");
         public final ConfigFloat parryAngle = f(100f, 0f, 180f, "Parry Angle", "A parry covers attacks from this many degrees either side of where you look.");
 
+        public final ConfigGroup turning = group(0, "turning", "Turn caps and blades hitting blocks");
+        public final ConfigBool turnCaps = b(true, "Turn Caps", "How fast you can turn while winding up and swinging is limited, so a swing can't be spun around (drags and accelerations still work within the caps). The server's own caps decide.");
+        public final ConfigFloat windupYawCap = f(360f, 30f, 3600f, "Windup Yaw Cap", "Degrees a second you can turn left and right during a wind-up.");
+        public final ConfigFloat windupPitchCap = f(270f, 30f, 3600f, "Windup Pitch Cap", "Degrees a second you can look up and down during a wind-up.");
+        public final ConfigFloat releaseYawCap = f(220f, 30f, 3600f, "Release Yaw Cap", "Degrees a second you can turn left and right while the swing is cutting.");
+        public final ConfigFloat releasePitchCap = f(160f, 30f, 3600f, "Release Pitch Cap", "Degrees a second you can look up and down while the swing is cutting.");
+        public final ConfigBool bounceOffBlocks = b(true, "Bounce Off Blocks", "A blade that hits a solid block glances off with a clang and stops there: whatever is past the wall isn't hit. Blocks without collision (grass, flowers) and the #skirmish:swing_passes tag (leaves) let it through.");
+        public final ConfigInt bouncePenalty = i(6, 0, 60, "Bounce Penalty", "Extra recovery ticks after a blade glances off a block (no combo from a bounce).");
+
         public final ConfigGroup mobs = group(0, "mobs", "Mob attacks");
         public final ConfigBool mobTells = b(true, "Telegraphed Mob Attacks", "Melee mobs in the skirmish:telegraphed tag wind up before they hit, from a direction you can read, and can be parried.");
         public final ConfigInt mobWindup = i(12, 2, 60, "Mob Windup", "Ticks a mob winds up before its hit lands.");

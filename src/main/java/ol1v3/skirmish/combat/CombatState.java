@@ -16,9 +16,14 @@ public final class CombatState {
     public AttackType type = AttackType.RIGHT;
     /** The clock angle the attack comes from ({@link Swing}); for a stab, the small side lean it has. */
     public int angle = 90;
-    /** The look the release was locked to (yaw, pitch), set when the release starts. */
-    public float lockYaw, lockPitch;
-    public boolean locked;
+    /** Where the attack is aimed (yaw, pitch): the look, turn capped ({@link TurnCap}); a tick ago in prevAim. */
+    public float aimYaw, aimPitch, prevAimYaw, prevAimPitch;
+    public boolean aiming;
+    /** This recovery is a bounce off a block, which the release hit at {@code bounceAt} (0 to 1). */
+    public boolean bounced;
+    public float bounceAt;
+    /** Server: bounces so far (for playtests). */
+    public int bounces;
     /** Ticks spent in the current phase. */
     public int tick;
     /** Length of the current phase in ticks. */
@@ -73,7 +78,7 @@ public final class CombatState {
         this.length = Math.max(0, length);
         this.tick = 0;
         this.dirty = true;
-        this.locked = false;
+        this.bounced = false;
         if (phase == Phase.RELEASE) {
             lastTraced = 0f;
         }
@@ -120,7 +125,7 @@ public final class CombatState {
         if (!canAct()) return false;
         return switch (phase) {
             case IDLE -> true;
-            case RECOVERY -> tick >= length * SkirmishConfig.common().comboWindow.get().floatValue();
+            case RECOVERY -> !bounced && tick >= length * SkirmishConfig.common().comboWindow.get().floatValue();
             case PARRY -> riposteTicks > 0;
             default -> false;
         };
@@ -196,6 +201,14 @@ public final class CombatState {
         parryCooldown = 0;
         riposteTicks = SkirmishConfig.common().riposteWindow.get();
         setPhase(Phase.IDLE, 0);
+    }
+
+    /** The blade hit a solid block {@code at} of the way through the release: it glances off into a longer recovery. */
+    public void bounce(float at, int extraTicks) {
+        AttackStats stats = weapon != null ? weapon.stats(type) : null;
+        setPhase(Phase.RECOVERY, (stats != null ? stats.recovery() : 8) + Math.max(0, extraTicks));
+        bounced = true;
+        bounceAt = at;
     }
 
     public void stagger(int ticks) {

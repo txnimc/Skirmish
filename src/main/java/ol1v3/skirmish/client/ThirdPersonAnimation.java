@@ -5,6 +5,7 @@ import ol1v3.skirmish.combat.CombatHolder;
 import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.Phase;
 import ol1v3.skirmish.combat.Swing;
+import ol1v3.skirmish.combat.TurnCap;
 import ol1v3.skirmish.weapon.WeaponClass;
 import ol1v3.skirmish.weapon.WeaponClasses;
 import net.minecraft.client.Minecraft;
@@ -57,9 +58,13 @@ public final class ThirdPersonAnimation {
         float p = debug ? DebugPose.progress : s.progress(partialTick);
         HeldPose held;
         if (debug) {
-            held = HeldPose.of(phase, DebugPose.type, DebugPose.angle, p, REST, TP_REACH, null);
+            held = HeldPose.of(phase, DebugPose.type, DebugPose.angle, p, REST, TP_REACH, DebugPose.bounceAt);
         } else {
-            Matrix3d toView = s.locked ? HeldPose.between(s.lockYaw, s.lockPitch, entity.getViewYRot(partialTick), entity.getViewXRot(partialTick)) : null;
+            // others are drawn swinging where their attack is aimed (turn capped), which is where it hits; the local
+            // player along their own view, like in first person
+            Matrix3d toView = s.aiming && entity != Minecraft.getInstance().player
+                ? HeldPose.between(TurnCap.yaw(s, partialTick), TurnCap.pitch(s, partialTick), entity.getViewYRot(partialTick), entity.getViewXRot(partialTick))
+                : null;
             held = HeldPose.of(s, partialTick, REST, TP_REACH, toView);
         }
         if (held == null) return null;

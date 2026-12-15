@@ -3,6 +3,7 @@ package ol1v3.skirmish.mixin;
 import ol1v3.skirmish.combat.CombatHolder;
 import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.ServerCombat;
+import ol1v3.skirmish.combat.TurnCap;
 import ol1v3.skirmish.weapon.WeaponClass;
 import ol1v3.skirmish.weapon.WeaponClasses;
 import net.minecraft.server.level.ServerLevel;
@@ -32,10 +33,10 @@ abstract class LivingEntityMixin implements CombatHolder {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level().isClientSide()) {
             skirmish$state.tick();
+            TurnCap.step(self, skirmish$state);
         } else {
-            ServerCombat.tick(self);
+            ServerCombat.tick(self); // steps the aim itself, before tracing
         }
-        ServerCombat.lock(self, skirmish$state);
     }
 
     /** A two-handed weapon leaves no hand free: nothing in the off hand can be used (shields included). */

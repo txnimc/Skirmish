@@ -1,15 +1,19 @@
 package ol1v3.skirmish.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import ol1v3.skirmish.combat.AttackType;
+import ol1v3.skirmish.combat.Bounce;
 import ol1v3.skirmish.combat.CombatHolder;
 import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.Phase;
 import ol1v3.skirmish.combat.Swing;
+import ol1v3.skirmish.combat.TurnCap;
 import ol1v3.skirmish.weapon.WeaponClass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
-import org.joml.Matrix3d;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -69,7 +73,7 @@ public final class FirstPersonAnimation {
             armPolearm = weapon.grip() == WeaponClass.Grip.POLEARM;
             armInvert = invert;
             return new ItemAim.Target(fromPose(t.pose().hand(), invert), fromPose(t.pose().dir(), invert), fromPose(t.lead(), invert),
-                (float) t.flat(), new Vector3f(), (float) t.pose().length());
+                (float) t.flat(), new Vector3f(), (float) t.pose().length(), wallClip(player, t, invert, partialTick));
         });
         return true;
     }
@@ -133,11 +137,27 @@ public final class FirstPersonAnimation {
     private static HeldPose target(LocalPlayer player, WeaponClass weapon, HeldPose rest, float partial) {
         double reach = weapon.reach();
         if (DebugPose.phase != null) {
-            return HeldPose.of(DebugPose.phase, DebugPose.type, DebugPose.angle, DebugPose.progress, rest, reach, null);
+            return HeldPose.of(DebugPose.phase, DebugPose.type, DebugPose.angle, DebugPose.progress, rest, reach, DebugPose.bounceAt);
         }
-        CombatState s = CombatHolder.of(player);
-        Matrix3d toView = s.locked ? HeldPose.between(s.lockYaw, s.lockPitch, player.getViewYRot(partial), player.getViewXRot(partial)) : null;
-        return HeldPose.of(s, partial, rest, reach, toView);
+        // in the camera's own space: the swing turns with the view (which the turn caps keep with the server's aim)
+        return HeldPose.of(CombatHolder.of(player), partial, rest, reach, null);
+    }
+
+    /**
+     * How far from the hand the blade can be drawn before it meets a solid block (the same blocks the server bounces
+     * off), or infinity. The first-person weapon is drawn over the world, so without this it would pass through walls.
+     */
+    private static float wallClip(LocalPlayer player, HeldPose t, int invert, float partial) {
+        if (!TurnCap.rules(true).bounce()) return Float.POSITIVE_INFINITY;
+        AttackType type = DebugPose.phase != null ? DebugPose.type : CombatHolder.of(player).type;
+        var basis = Swing.basis(player.getViewYRot(partial), player.getViewXRot(partial));
+        Vec3 eye = player.getEyePosition(partial);
+        Vector3d hand = new Vector3d(t.pose().hand()).mul(invert, 1, 1);
+        Vector3d tip = new Vector3d(t.pose().tip()).mul(invert, 1, 1);
+        Vec3 a = Swing.toWorld(eye, basis, hand);
+        Vec3 b = Swing.toWorld(eye, basis, tip);
+        BlockHitResult hit = Bounce.clip(player.level(), player, a, b, Bounce.ignoresFloor(type));
+        return hit == null ? Float.POSITIVE_INFINITY : (float) a.distanceTo(hit.getLocation());
     }
 
     /** Camera space to the pose's (+z forward, right-handed weapon arm). */

@@ -20,6 +20,7 @@ public final class Network {
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Sync.TYPE, Payloads.Sync.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Stamina.TYPE, Payloads.Stamina.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Rules.TYPE, Payloads.Rules.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Payloads.Intent.TYPE, (payload, context) -> ServerCombat.onIntent(context.player(), payload));
     }
 
@@ -40,10 +41,10 @@ public final class Network {
 
     public static void sendClasses(ServerPlayer player) {
         toPlayer(player, new Payloads.Classes(WeaponClasses.server().toJson()));
+        toPlayer(player, new Payloads.Rules(ol1v3.skirmish.combat.TurnCap.fromConfig()));
     }
 
     public static void sendClassesToAll(MinecraftServer server) {
-        Payloads.Classes payload = new Payloads.Classes(WeaponClasses.server().toJson());
-        for (ServerPlayer player : PlayerLookup.all(server)) toPlayer(player, payload);
+        for (ServerPlayer player : PlayerLookup.all(server)) sendClasses(player);
     }
 }

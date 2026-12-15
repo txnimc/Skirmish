@@ -21,6 +21,7 @@ java weapon_class skirmish:iron_greatsword skirmish:greatsword
 java weapon_class skirmish:diamond_halberd skirmish:halberd
 java weapon_class minecraft:stick none
 java client_classes
+java angle_sectors
 
 # a swing traced through a dummy
 camera first
@@ -49,51 +50,116 @@ wait 30
 cmd kill @e[type=minecraft:cow]
 wait 30
 
+# the swing only hits where the blade goes: a dummy floating just above eye level is missed by a flat swing and hit
+# by an overhead (which comes down through it)
+look -90 0
+cmd summon minecraft:cow 2.3 -58.0 0.5 {NoAI:1b,NoGravity:1b,Rotation:[90f,0f]}
+wait 10
+java swing 90
+wait 20
+java hurt minecraft:cow no
+wait 10
+java swing overhead
+wait 20
+java hurt minecraft:cow yes
+cmd kill @e[type=minecraft:cow]
+wait 20
+
+# a stab doesn't reach a dummy standing off to the side
+cmd summon minecraft:cow 0.5 -60 2.6 {NoAI:1b,Rotation:[0f,0f]}
+wait 10
+java swing stab
+wait 20
+java hurt minecraft:cow no
+cmd kill @e[type=minecraft:cow]
+wait 20
+
+# the clock hand on the HUD: mouse up-right, flat right, low left, down (clamped to the lower edge), up (overhead)
+java mouse_angle 45
+wait 2
+shot hud_angle_45
+java mouse_angle 100
+wait 2
+shot hud_angle_100
+java mouse_angle 230
+wait 2
+shot hud_angle_230
+java mouse_angle 175
+wait 2
+shot hud_angle_175
+java mouse_angle 10
+wait 2
+shot hud_angle_10
+
+# the server's trace drawn as sparks during real swings, to compare with the blade on screen
+java debug_trace on
+cmd summon minecraft:armor_stand 2.6 -60 0.5 {NoGravity:1b,Rotation:[90f,0f],ShowArms:1b}
+wait 10
+java swing 45
+wait 8
+shot trace_45_a
+wait 1
+shot trace_45_b
+wait 1
+shot trace_45_c
+wait 20
+java swing 270
+wait 7
+shot trace_270_a
+wait 1
+shot trace_270_b
+wait 1
+shot trace_270_c
+wait 20
+java debug_trace off
+cmd kill @e[type=minecraft:armor_stand]
+wait 10
+
 # frozen sword poses, first person
 look -90 0
-java pose RIGHT WINDUP 1.0
+java pose 90 WINDUP 1.0
 wait 2
 shot fp_sword_right_windup
-java pose RIGHT RELEASE 0.45
+java pose 90 RELEASE 0.45
 wait 2
 shot fp_sword_right_release
-java pose LEFT WINDUP 1.0
+java pose 270 WINDUP 1.0
 wait 2
 shot fp_sword_left_windup
-java pose OVERHEAD WINDUP 1.0
+java pose overhead WINDUP 1.0
 wait 2
 shot fp_sword_overhead_windup
-java pose OVERHEAD RELEASE 0.5
+java pose overhead RELEASE 0.5
 wait 2
 shot fp_sword_overhead_release
-java pose UNDERHAND WINDUP 1.0
+java pose 150 WINDUP 1.0
 wait 2
 shot fp_sword_underhand_windup
-java pose STAB WINDUP 1.0
+java pose stab WINDUP 1.0
 wait 2
 shot fp_sword_stab_windup
-java pose STAB RELEASE 0.8
+java pose stab RELEASE 0.8
 wait 2
 shot fp_sword_stab_release
-java pose RIGHT PARRY 0.5
+java pose 90 PARRY 0.5
 wait 2
 shot fp_sword_parry
 
 # third person, seen from the front
 camera front
-java pose OVERHEAD WINDUP 1.0
+java pose overhead WINDUP 1.0
 wait 2
 shot tp_sword_overhead_windup
-java pose RIGHT WINDUP 1.0
+java pose 90 WINDUP 1.0
 wait 2
 shot tp_sword_right_windup
-java pose RIGHT RELEASE 0.6
+java pose 90 RELEASE 0.6
 wait 2
 shot tp_sword_right_release
-java pose STAB RELEASE 0.8
+java pose stab RELEASE 0.8
 wait 2
 shot tp_sword_stab_release
-java pose RIGHT PARRY 0.5
+java pose 90 PARRY 0.5
 wait 2
 shot tp_sword_parry
 java pose off
@@ -105,10 +171,10 @@ camera first
 cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
 wait 10
 shot fp_greatsword_idle
-java pose OVERHEAD WINDUP 1.0
+java pose overhead WINDUP 1.0
 wait 2
 shot fp_greatsword_overhead_windup
-java pose RIGHT RELEASE 0.45
+java pose 90 RELEASE 0.45
 wait 2
 shot fp_greatsword_right_release
 camera front
@@ -126,10 +192,10 @@ camera first
 cmd item replace entity @p weapon.mainhand with skirmish:diamond_halberd
 wait 10
 shot fp_halberd_idle
-java pose STAB RELEASE 0.8
+java pose stab RELEASE 0.8
 wait 2
 shot fp_halberd_stab_release
-java pose OVERHEAD WINDUP 1.0
+java pose overhead WINDUP 1.0
 wait 2
 shot fp_halberd_overhead_windup
 camera front

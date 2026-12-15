@@ -2,5 +2,7 @@
 
 ## 0.1.0
 
-- First version: directional swings, stab, parry with riposte, feint, morph, dodge, stamina, weapon classes,
+- First version: swings from any angle, stab, parry with riposte, feint, morph, dodge, stamina, weapon classes,
   telegraphed mob attacks, greatswords and halberds.
+- Swings follow one arc on screen and for hits; first person shows real swings with the arms (both on two-handers),
+  third person turns the body into the swing.

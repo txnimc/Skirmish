@@ -18,7 +18,7 @@
     "fabricloader": ">=${fabric_loader}",
     "minecraft": "${mc_range}",
     "java": ">=${java}",
-    "fabric-api": "*",
+    "fabric-api": "@FABRIC_API@",
     "txnilib": ">=2.0.0"
   }
 }

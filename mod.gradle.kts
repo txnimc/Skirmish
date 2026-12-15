@@ -13,3 +13,12 @@ if (t.loader == "fabric") {
         "compileOnly"("net.fabricmc.fabric-api:fabric-api:${t.prop("deps.fabric_api")}")
     }
 }
+
+if (t.loader == "fabric") {
+    // fabric.mod.json: the lowest Fabric API this target accepts (deps.fabric_api_min, per target)
+    val fabricApiMin = t.optional("deps.fabric_api_min") ?: "*"
+    tasks.named<ProcessResources>("processResources") {
+        inputs.property("fabricApiMin", fabricApiMin)
+        filesMatching("fabric.mod.json") { filter { it.replace("@FABRIC_API@", if (fabricApiMin == "*") "*" else ">=$fabricApiMin") } }
+    }
+}

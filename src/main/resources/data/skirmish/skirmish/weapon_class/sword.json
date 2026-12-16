@@ -12,27 +12,31 @@
     "release": 4,
     "recovery": 7,
     "damage": 1.0,
-    "stamina": 10
+    "stamina": 10,
+    "damage_kind": "slash"
   },
   "overhead": {
     "windup": 8,
     "release": 4,
     "recovery": 8,
     "damage": 1.1,
-    "stamina": 12
+    "stamina": 12,
+    "damage_kind": "slash"
   },
   "underhand": {
     "windup": 7,
     "release": 4,
     "recovery": 7,
     "damage": 0.95,
-    "stamina": 10
+    "stamina": 10,
+    "damage_kind": "slash"
   },
   "stab": {
     "windup": 6,
     "release": 3,
     "recovery": 7,
     "damage": 0.9,
-    "stamina": 8
+    "stamina": 8,
+    "damage_kind": "pierce"
   }
 }

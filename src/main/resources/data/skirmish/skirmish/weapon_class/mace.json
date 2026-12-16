@@ -1,0 +1,47 @@
+{
+  "items": [
+    "#skirmish:maces"
+  ],
+  "priority": 10,
+  "reach": 3.3,
+  "blade_start": 2.3,
+  "two_handed": true,
+  "grip": "two_handed",
+  "stops_on_hit": true,
+  "head": 0.34,
+  "parry_window": 7,
+  "parry_cooldown": 18,
+  "stamina_drain": 22,
+  "slash": {
+    "windup": 12,
+    "release": 5,
+    "recovery": 12,
+    "damage": 1.0,
+    "stamina": 20,
+    "damage_kind": "blunt"
+  },
+  "overhead": {
+    "windup": 13,
+    "release": 5,
+    "recovery": 13,
+    "damage": 1.2,
+    "stamina": 22,
+    "damage_kind": "blunt"
+  },
+  "underhand": {
+    "windup": 12,
+    "release": 5,
+    "recovery": 12,
+    "damage": 0.9,
+    "stamina": 19,
+    "damage_kind": "blunt"
+  },
+  "stab": {
+    "windup": 8,
+    "release": 3,
+    "recovery": 10,
+    "damage": 0.5,
+    "stamina": 12,
+    "damage_kind": "blunt"
+  }
+}

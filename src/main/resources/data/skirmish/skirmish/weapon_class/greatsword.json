@@ -15,20 +15,23 @@
     "release": 5,
     "recovery": 10,
     "damage": 1.0,
-    "stamina": 16
+    "stamina": 16,
+    "damage_kind": "slash"
   },
   "overhead": {
     "windup": 12,
     "release": 5,
     "recovery": 11,
     "damage": 1.15,
-    "stamina": 18
+    "stamina": 18,
+    "damage_kind": "slash"
   },
   "stab": {
     "windup": 9,
     "release": 4,
     "recovery": 9,
     "damage": 0.85,
-    "stamina": 13
+    "stamina": 13,
+    "damage_kind": "pierce"
   }
 }

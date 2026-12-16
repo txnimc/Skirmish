@@ -14,14 +14,16 @@
     "release": 4,
     "recovery": 9,
     "damage": 0.65,
-    "stamina": 11
+    "stamina": 11,
+    "damage_kind": "slash"
   },
   "stab": {
     "windup": 5,
     "release": 3,
     "recovery": 6,
     "damage": 1.05,
-    "stamina": 7
+    "stamina": 7,
+    "damage_kind": "pierce"
   },
   "close_range": 1.8,
   "close_damage": 0.6

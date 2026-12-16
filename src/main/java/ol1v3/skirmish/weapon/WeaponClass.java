@@ -24,9 +24,8 @@ import net.minecraft.util.StringRepresentable;
  * @param slash        the side swings (and the overhead and underhand when they have no entry of their own)
  * @param overhead     the overhead, when it differs from {@code slash}
  * @param underhand    the underhand, when it differs from {@code slash}
- * @param stab         the stab
- * @param closeRange   hits closer than this many blocks (from the eyes) only do {@code closeDamage}: polearms hit with the shaft there
- * @param closeDamage  damage multiplier for those close hits
+ * @param stab         the stab; none for weapons that can't stab (axes)
+ * @param more         close-range damage, sinking into targets, the rigid head (see {@link More})
  */
 public record WeaponClass(
     List<String> items,
@@ -41,10 +40,25 @@ public record WeaponClass(
     AttackStats slash,
     Optional<AttackStats> overhead,
     Optional<AttackStats> underhand,
-    AttackStats stab,
-    float closeRange,
-    float closeDamage
+    Optional<AttackStats> stab,
+    More more
 ) {
+    /**
+     * @param closeRange  hits closer than this many blocks (from the eyes) only do {@code closeDamage}: polearms hit with the shaft there
+     * @param closeDamage damage multiplier for those close hits
+     * @param stopsOnHit  the swing stops in the first target it hits (axes, maces) instead of cutting on through
+     * @param head        the part of the item, from the tip, that keeps its shape when the drawn weapon is lengthened
+     *                    (a mace's head), as a fraction of its length
+     */
+    public record More(float closeRange, float closeDamage, boolean stopsOnHit, float head) {
+        public static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            Codec.floatRange(0f, 8f).optionalFieldOf("close_range", 0f).forGetter(More::closeRange),
+            Codec.floatRange(0f, 10f).optionalFieldOf("close_damage", 1f).forGetter(More::closeDamage),
+            Codec.BOOL.optionalFieldOf("stops_on_hit", false).forGetter(More::stopsOnHit),
+            Codec.floatRange(0f, 0.8f).optionalFieldOf("head", 0f).forGetter(More::head)
+        ).apply(i, More::new));
+    }
+
     public static final Codec<WeaponClass> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.STRING.listOf().fieldOf("items").forGetter(WeaponClass::items),
         Codec.INT.optionalFieldOf("priority", 0).forGetter(WeaponClass::priority),
@@ -58,14 +72,39 @@ public record WeaponClass(
         AttackStats.CODEC.fieldOf("slash").forGetter(WeaponClass::slash),
         AttackStats.CODEC.optionalFieldOf("overhead").forGetter(WeaponClass::overhead),
         AttackStats.CODEC.optionalFieldOf("underhand").forGetter(WeaponClass::underhand),
-        AttackStats.CODEC.fieldOf("stab").forGetter(WeaponClass::stab),
-        Codec.floatRange(0f, 8f).optionalFieldOf("close_range", 0f).forGetter(WeaponClass::closeRange),
-        Codec.floatRange(0f, 10f).optionalFieldOf("close_damage", 1f).forGetter(WeaponClass::closeDamage)
+        AttackStats.CODEC.optionalFieldOf("stab").forGetter(WeaponClass::stab),
+        More.CODEC.forGetter(WeaponClass::more)
     ).apply(i, WeaponClass::new));
 
+    public float closeRange() {
+        return more.closeRange();
+    }
+
+    public float closeDamage() {
+        return more.closeDamage();
+    }
+
+    public boolean stopsOnHit() {
+        return more.stopsOnHit();
+    }
+
+    public float head() {
+        return more.head();
+    }
+
+    public boolean canStab() {
+        return stab.isPresent();
+    }
+
+    /** What kind of damage an attack does: its own {@code damage_kind}, or pierce for a stab and slash otherwise. */
+    public DamageKind damageKind(AttackType type) {
+        return stats(type).damageKind().orElse(type == AttackType.STAB ? DamageKind.PIERCE : DamageKind.SLASH);
+    }
+
+    /** The attack's stats (a weapon that can't stab gives its slash's, but never starts a stab). */
     public AttackStats stats(AttackType type) {
         return switch (type) {
-            case STAB -> stab;
+            case STAB -> stab.orElse(slash);
             case OVERHEAD -> overhead.orElse(slash);
             case UNDERHAND -> underhand.orElse(slash);
             default -> slash;

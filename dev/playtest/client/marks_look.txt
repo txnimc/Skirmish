@@ -1,0 +1,44 @@
+# Skirmish: how impact marks look on stone and a log, by day and by night (run it with and without shaders).
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd fill -3 -60 -4 8 -50 5 minecraft:air
+cmd gamemode survival @a
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd fill 2 -60 -2 2 -57 0 minecraft:stone
+cmd fill 2 -60 1 2 -57 1 minecraft:oak_log
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 40
+java mod_loaded
+camera first
+hud off
+cmd item replace entity @p weapon.mainhand with skirmish:netherite_mace
+wait 5
+look -105 0
+java swing 270
+wait 40
+look -100 10
+java swing 90
+wait 40
+look -75 5
+java swing 270
+wait 40
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -105 -5
+java swing 0
+wait 30
+look -78 -5
+java swing 90
+wait 30
+java marks 4
+cmd item replace entity @p weapon.mainhand with minecraft:air
+cmd tp @a 0.6 -59.6 0.5 -90 0
+look -90 5
+wait 20
+shot marks_day
+cmd time set 18000
+wait 40
+shot marks_night
+cmd time set 6000

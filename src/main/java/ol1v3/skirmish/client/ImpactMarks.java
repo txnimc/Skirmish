@@ -17,8 +17,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Small scuffs where blades hit blocks: a square of 3 to 5 texels on the block's own 16x16 grid, darker in the middle
- * with a lighter pixel or two at the edge, drawn with vanilla's block-breaking overlay blend (it darkens or lightens
- * what is under it, so it reads on any block). A mark lasts a minute, fades out in its last 10 seconds, and goes when
+ * with a lighter pixel or two at the edge, drawn as translucent entity geometry (black for the dent, white for
+ * the scrapes), which shader packs (Iris) draw too: the block-breaking overlay blend reads better but shader packs skip it. A mark lasts a minute, fades out in its last 10 seconds, and goes when
  * the block changes. At most {@link #MAX} at once, the oldest dropped first.
  */
 public final class ImpactMarks {
@@ -85,7 +85,7 @@ public final class ImpactMarks {
         if (MARKS.isEmpty() || mc.level == null) return;
         Vec3 cam = context.levelState().cameraRenderState.pos;
         long now = mc.level.getGameTime();
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.crumbling(WHITE), (pose, buffer) -> {
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(WHITE), (pose, buffer) -> {
             for (Mark m : MARKS) {
                 if (m.pos.distToCenterSqr(cam) > 64 * 64) continue;
                 float fade = Math.clamp((LIFE - (now - m.born)) / (float) FADE, 0f, 1f);
@@ -94,19 +94,20 @@ public final class ImpactMarks {
                 // the face's plane, a hair outside the block
                 Vec3 n = Vec3.atLowerCornerOf(f.getUnitVec3i());
                 Vec3[] axes = axes(f);
-                Vec3 origin = Vec3.atLowerCornerOf(m.pos).add(0.5, 0.5, 0.5).add(n.scale(0.5 + 0.0015)).subtract(cam);
+                Vec3 origin = Vec3.atLowerCornerOf(m.pos).add(0.5, 0.5, 0.5).add(n.scale(0.5 + 0.002)).subtract(cam);
                 for (int j = 0; j < m.size; j++) {
                     for (int i = 0; i < m.size; i++) {
                         float v = m.shade[j * m.size + i];
                         if (v < 0) continue;
-                        v = 0.5f + (v - 0.5f) * fade;
-                        int g = Math.round(v * 255);
+                        // darker than half: black, lighter: white, the further from half the more opaque
+                        int g = v < 0.5f ? 0 : 255;
+                        int alpha = Math.round(Math.min(1f, Math.abs(v - 0.5f) * 2.2f) * fade * 255);
                         double a0 = (m.u0 + i) / 16.0 - 0.5, a1 = (m.u0 + i + 1) / 16.0 - 0.5;
                         double b0 = (m.v0 + j) / 16.0 - 0.5, b1 = (m.v0 + j + 1) / 16.0 - 0.5;
-                        vertex(buffer, pose, origin, axes, n, a0, b0, g, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b0, g, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b1, g, light);
-                        vertex(buffer, pose, origin, axes, n, a0, b1, g, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b0, g, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b0, g, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b1, g, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b1, g, alpha, light);
                     }
                 }
             }
@@ -114,11 +115,11 @@ public final class ImpactMarks {
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
-                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int g, int light) {
+                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int g, int alpha, int light) {
         Vec3 p = origin.add(axes[0].scale(a)).add(axes[1].scale(b));
         // every element a block-like format can have: shader mods (Iris) swap in formats with overlay and normal, and a
         // vertex missing one of them is a crash. Elements the format hasn't got are skipped by the buffer.
-        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, 255).setUv(0.5f, 0.5f)
+        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, alpha).setUv(0.5f, 0.5f)
             .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light)
             .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
     }

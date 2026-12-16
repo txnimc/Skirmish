@@ -52,14 +52,19 @@ public final class ImpactMarks {
                 boolean corner = (i == 0 || i == size - 1) && (j == 0 || j == size - 1);
                 float v;
                 if (corner) v = random.nextFloat() < 0.6f ? -1f : 0.44f;           // mostly left out: a rounder mark
-                else if (d < 0.5) v = 0.26f + random.nextFloat() * 0.05f;          // the dent
-                else if (random.nextFloat() < 0.22f) v = 0.6f;                     // a bright scrape at the rim
-                else v = 0.36f + random.nextFloat() * 0.06f;
+                else if (d < 0.5) v = 0.2f + random.nextFloat() * 0.05f;           // the dent
+                else if (random.nextFloat() < 0.3f) v = 0.78f;                     // a bright scrape at the rim
+                else v = 0.32f + random.nextFloat() * 0.06f;
                 shade[j * size + i] = v;
             }
         }
         MARKS.addLast(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, shade, mc.level.getGameTime()));
         while (MARKS.size() > MAX) MARKS.removeFirst();
+    }
+
+    /** For playtests: the marks shown now, as "x y z face size" lines. */
+    public static java.util.List<String> describe() {
+        return MARKS.stream().map(m -> m.pos.toShortString() + " " + m.face + " " + m.size).toList();
     }
 
     /** Once a tick: old marks and marks on changed blocks go. */
@@ -98,10 +103,10 @@ public final class ImpactMarks {
                         int g = Math.round(v * 255);
                         double a0 = (m.u0 + i) / 16.0 - 0.5, a1 = (m.u0 + i + 1) / 16.0 - 0.5;
                         double b0 = (m.v0 + j) / 16.0 - 0.5, b1 = (m.v0 + j + 1) / 16.0 - 0.5;
-                        vertex(buffer, pose, origin, axes, a0, b0, g, light);
-                        vertex(buffer, pose, origin, axes, a1, b0, g, light);
-                        vertex(buffer, pose, origin, axes, a1, b1, g, light);
-                        vertex(buffer, pose, origin, axes, a0, b1, g, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b0, g, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b0, g, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b1, g, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b1, g, light);
                     }
                 }
             }
@@ -109,9 +114,13 @@ public final class ImpactMarks {
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
-                               Vec3 origin, Vec3[] axes, double a, double b, int g, int light) {
+                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int g, int light) {
         Vec3 p = origin.add(axes[0].scale(a)).add(axes[1].scale(b));
-        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, 255).setUv(0.5f, 0.5f).setLight(light);
+        // every element a block-like format can have: shader mods (Iris) swap in formats with overlay and normal, and a
+        // vertex missing one of them is a crash. Elements the format hasn't got are skipped by the buffer.
+        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, 255).setUv(0.5f, 0.5f)
+            .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light)
+            .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
     }
 
     /** The face's in-plane axes (u, v), with u x v pointing out of the face, so the quads face outwards. */

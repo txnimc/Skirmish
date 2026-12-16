@@ -164,6 +164,12 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(swung == want, (swung ? "swung" : "left to vanilla") + " at " + mc.hitResult);
         });
 
+        // java marks <n>: at least n impact marks are shown on the client
+        ol1v3.comparator.api.Checks.registerWithArgument("marks", arg -> {
+            java.util.List<String> marks = ol1v3.skirmish.client.ImpactMarks.describe();
+            return ol1v3.comparator.api.Checks.result(marks.size() >= Integer.parseInt(arg.trim()), marks.size() + " marks: " + marks);
+        });
+
         // java no_stab: the held weapon can't stab (the stab key does nothing, the scroll wheel stays the hotbar's)
         ol1v3.comparator.api.Checks.register("no_stab", () -> {
             Minecraft mc = Minecraft.getInstance();

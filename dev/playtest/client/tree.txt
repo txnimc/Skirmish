@@ -1,0 +1,67 @@
+# Skirmish: hitting a tree with every weapon kind (logs catch the blade, leaves are cut through) leaves marks that
+# render. Run it with shader mods too: their vertex formats are stricter (a mark once crashed the game under Iris).
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd fill -3 -60 -4 8 -50 5 minecraft:air
+cmd gamemode survival @a
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd fill 2 -60 0 2 -55 0 minecraft:oak_log
+cmd fill 1 -56 -2 3 -54 2 minecraft:oak_leaves[persistent=true] keep
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 40
+java mod_loaded
+camera first
+hud off
+java sunk reset
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -90 0
+java swing 90
+wait 30
+java swing 270
+wait 30
+java swing stab
+wait 30
+java sunk yes
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 5
+java sunk reset
+look -90 20
+java swing 90
+wait 40
+java sunk yes
+cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
+wait 5
+look -90 -20
+java swing 0
+wait 40
+cmd item replace entity @p weapon.mainhand with skirmish:iron_mace
+wait 5
+look -90 10
+java swing 270
+wait 40
+cmd item replace entity @p weapon.mainhand with minecraft:mace
+wait 5
+look -90 5
+java swing 90
+wait 40
+cmd item replace entity @p weapon.mainhand with skirmish:iron_halberd
+wait 5
+look -90 0
+java swing 90
+wait 40
+look -90 15
+wait 10
+shot tree_marks
+java marks 4
+cmd tp @a 0.5 -60 0.5 -90 0
+# the log breaks with marks on it: they go with it
+cmd setblock 2 -59 0 minecraft:air
+wait 10
+shot tree_broken
+java state
+cmd fill 2 -60 0 2 -55 0 minecraft:oak_log
+wait 5

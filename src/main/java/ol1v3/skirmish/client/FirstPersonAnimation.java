@@ -159,7 +159,7 @@ public final class FirstPersonAnimation {
         Vec3 eye = player.getEyePosition(partial);
         Vector3d hand = new Vector3d(t.pose().hand()).mul(invert, 1, 1);
         Vector3d tip = new Vector3d(t.pose().tip()).mul(invert, 1, 1);
-        BlockHitResult hit = Bounce.clipInRoom(player.level(), player, eye, basis, hand, tip, Bounce.ignoresFloor(type));
+        BlockHitResult hit = Bounce.clipInRoom(player.level(), player, eye, basis, hand, tip, Bounce.ignoresFloor(player.getViewXRot(partial)));
         return hit == null ? Float.POSITIVE_INFINITY : (float) Swing.toWorld(eye, basis, hand).distanceTo(hit.getLocation());
     }
 

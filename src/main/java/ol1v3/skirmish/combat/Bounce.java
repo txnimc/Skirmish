@@ -82,8 +82,11 @@ public final class Bounce {
         return state.is(SINKS);
     }
 
-    /** Whether a swing of this kind ignores the floor under the attacker (everything but overheads and stabs). */
-    public static boolean ignoresFloor(AttackType type) {
-        return type != AttackType.OVERHEAD && type != AttackType.STAB;
+    /** Degrees below the horizon from which the ground in front of you stops a blade. */
+    public static final float LOOK_DOWN = 30f;
+
+    /** Whether the ground under the attacker is ignored: unless they are looking down (pitch, down positive). */
+    public static boolean ignoresFloor(float pitch) {
+        return pitch < LOOK_DOWN;
     }
 }

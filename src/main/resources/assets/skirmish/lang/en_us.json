@@ -18,5 +18,10 @@
   "item.skirmish.diamond_greatsword": "Diamond Greatsword",
   "item.skirmish.diamond_halberd": "Diamond Halberd",
   "item.skirmish.netherite_greatsword": "Netherite Greatsword",
-  "item.skirmish.netherite_halberd": "Netherite Halberd"
+  "item.skirmish.netherite_halberd": "Netherite Halberd",
+  "item.skirmish.copper_mace": "Copper Mace",
+  "item.skirmish.iron_mace": "Iron Mace",
+  "item.skirmish.diamond_mace": "Diamond Mace",
+  "item.skirmish.netherite_mace": "Netherite Mace",
+  "subtitles.skirmish.weapon.sink": "Blade bites into wood"
 }

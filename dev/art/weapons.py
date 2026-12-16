@@ -1,4 +1,4 @@
-"""Draws the greatsword and halberd textures (16x16 icons, 32x32 in-hand) for every tier.
+"""Draws the halberd textures (16x16 icons, 32x32 in-hand) for every tier.
 
 The weapons are described as shapes along the diagonal (A: 0 at the bottom-left corner to 30 at the top-right, B:
 across it, negative towards the upper left), rasterised on the pixel grid and shaded like vanilla tools: a dark
@@ -100,7 +100,7 @@ def draw(shape, tier, n):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, shape in (('greatsword', greatsword), ('halberd', halberd)):
+    for name, shape in (('halberd', halberd),):  # the greatsword is drawn by vanilla_weapons.py
         for tier in TIERS:
             draw(shape, tier, 16).save(os.path.join(OUT, f'{tier}_{name}.png'))
             draw(shape, tier, 32).save(os.path.join(OUT, f'{tier}_{name}_in_hand.png'))

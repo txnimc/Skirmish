@@ -1,0 +1,6 @@
+{
+  "parent": "skirmish:item/mace_in_hand",
+  "textures": {
+    "layer0": "skirmish:item/netherite_mace_in_hand"
+  }
+}

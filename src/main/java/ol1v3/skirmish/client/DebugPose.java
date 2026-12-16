@@ -11,6 +11,8 @@ public final class DebugPose {
     public static float progress;
     /** A bounce's recovery: where the release hit the block (0 to 1), or negative for none. */
     public static float bounceAt = -1;
+    /** CombatState.IMPACT_BOUNCE or IMPACT_SINK, and the recovery's length in ticks. */
+    public static int impact = 1, impactLength = 13;
 
     private DebugPose() {
     }
@@ -21,6 +23,11 @@ public final class DebugPose {
         DebugPose.angle = angle;
         DebugPose.progress = progress;
         DebugPose.bounceAt = -1;
+        DebugPose.impact = 1;
+    }
+
+    public static ol1v3.skirmish.client.HeldPose.Impact impact() {
+        return bounceAt < 0 ? null : new HeldPose.Impact(impact, bounceAt, impactLength);
     }
 
     public static void off() {

@@ -39,6 +39,9 @@ public final class ItemAim {
     /** Clip limit along the axis from {@code stretchGrip}, in the item frame (before the stretch), or infinity. */
     private static float stretchClip = Float.POSITIVE_INFINITY;
     private static boolean failed;
+    /** The part of the item at its tip (a fraction of its length) that keeps its shape when it is lengthened. */
+    private static float head;
+    private static float stretchRigid = Float.POSITIVE_INFINITY;
 
     private ItemAim() {
     }
@@ -54,6 +57,12 @@ public final class ItemAim {
         correction = null;
         failed = false;
         stretchItem = null;
+        head = 0f;
+    }
+
+    /** A head at the tip that isn't lengthened with the rest (a mace's), as a fraction of the item's length. */
+    public static void head(float fraction) {
+        head = Math.clamp(fraction, 0f, 0.8f);
     }
 
     /** Sets where the hand holds the item, when it is only known after {@link #request}. */
@@ -176,7 +185,9 @@ public final class ItemAim {
         stretchGrip = new Vector3f(axis).mul(bladeFrom - along).add(grip);
         stretchAxis = axis;
         float fixedPart = bladeFrom - along;
-        stretchK = Math.max(1f, (t.length() / kp - fixedPart) / Math.max(1.0E-3f, full - bladeFrom));
+        float headLen = Math.min(head * full, Math.max(0f, full - bladeFrom) * 0.9f);
+        stretchRigid = headLen > 0 ? full - headLen - bladeFrom : Float.POSITIVE_INFINITY;
+        stretchK = Math.max(1f, (t.length() / kp - fixedPart - headLen) / Math.max(1.0E-3f, full - bladeFrom - headLen));
         stretchClip = Float.isFinite(t.clip()) ? t.clip() / kp - fixedPart : Float.POSITIVE_INFINITY;
         Matrix3f stretch = new Matrix3f().scaling(kp);
         if (!quadsKnown) {
@@ -215,7 +226,7 @@ public final class ItemAim {
     /** The item's quads with the blade lengthened, while a correction is active. */
     public static net.minecraft.client.resources.model.geometry.ItemQuads quads(net.minecraft.client.resources.model.geometry.ItemQuads quads) {
         if (!active() || failed || correction == null || stretchItem == null) return quads;
-        return BladeStretch.stretch(quads, stretchItem, stretchGrip, stretchAxis, stretchK, stretchClip);
+        return BladeStretch.stretch(quads, stretchItem, stretchGrip, stretchAxis, stretchK, stretchClip, stretchRigid);
     }
 
     private static Vector3f perpendicular(Vector3f v) {

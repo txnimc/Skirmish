@@ -35,12 +35,20 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
      */
     public static HeldPose of(CombatState s, float partialTick, HeldPose rest, double reach, Matrix3d toView) {
         if (s == null || s.phase == Phase.IDLE) return null;
-        HeldPose pose = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach, s.bounced ? s.bounceAt : -1f);
+        HeldPose pose = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach,
+            s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length));
         return pose == null || toView == null || !(s.phase == Phase.WINDUP || s.phase == Phase.RELEASE) ? pose : pose.transform(toView);
     }
 
-    /** {@code bounceAt}: a recovery after the blade glanced off a block at that point of the release (negative: none). */
-    public static HeldPose of(Phase phase, AttackType type, int angle, float p, HeldPose rest, double reach, float bounceAt) {
+    /**
+     * How a recovery began: the blade met something {@code at} (0 to 1) of the way through the release and glanced off
+     * or stuck ({@code kind}, CombatState.IMPACT_*); {@code length}: the recovery's ticks.
+     */
+    public record Impact(int kind, float at, int length) {
+    }
+
+    /** {@code impact}: the recovery after the blade met a block or a target (null: a normal one). */
+    public static HeldPose of(Phase phase, AttackType type, int angle, float p, HeldPose rest, double reach, Impact impact) {
         switch (phase) {
             case WINDUP -> {
                 // drawn back and up to the start side, slowing into the cocked position
@@ -51,7 +59,11 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
                 return release(type, angle, p, reach);
             }
             case RECOVERY -> {
-                if (bounceAt >= 0) return bounced(type, angle, p, bounceAt, rest, reach);
+                if (impact != null) {
+                    float ticks = p * Math.max(1, impact.length());
+                    return impact.kind() == CombatState.IMPACT_SINK ? sunk(type, angle, ticks, impact, rest, reach)
+                        : bounced(type, angle, ticks, impact, rest, reach);
+                }
                 HeldPose end;
                 if (type == AttackType.STAB) {
                     end = release(type, angle, 1f, reach);
@@ -98,27 +110,55 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
         }
     }
 
+    /** Ticks the blade rests against what it hit before it moves away. */
+    static final float HOLD = 2.5f;
+
     /**
-     * Glancing off a block: a fast kick back along the way the blade came (a stab springs back towards its wind-up),
-     * a short shudder, then the long way home to rest.
+     * Glancing off a block: the blade rests on the spot it hit for a moment, shivering, then is thrown back along the
+     * way it came (a stab springs back towards its wind-up) and goes home to rest. {@code ticks} into the recovery.
      */
-    static HeldPose bounced(AttackType type, int angle, float p, float at, HeldPose rest, double reach) {
-        HeldPose contact = release(type, angle, at, reach);
+    static HeldPose bounced(AttackType type, int angle, float ticks, Impact impact, HeldPose rest, double reach) {
+        HeldPose contact = release(type, angle, impact.at(), reach);
         HeldPose back = type == AttackType.STAB
-            ? contact.blend(cocked(type, angle, reach), 0.5)
-            : release(type, angle, Math.max(0f, at - 0.32f), reach).blend(cocked(type, angle, reach), 0.25);
-        if (p < 0.18f) return contact.blend(back, easeOutCubic(p / 0.18f));
-        if (p < 0.34f) {
-            // the weapon shudders from the impact
-            double q = (p - 0.18f) / 0.16f;
-            double shake = Math.sin(q * Math.PI * 3) * (1 - q) * 0.12;
-            return back.blend(contact, Math.max(0, shake));
+            ? contact.blend(cocked(type, angle, reach), 0.55)
+            : release(type, angle, Math.max(0f, impact.at() - 0.38f), reach).blend(cocked(type, angle, reach), 0.3);
+        float recoil = 5f;
+        if (ticks < HOLD) {
+            // the impact shivers through the blade
+            double shake = Math.sin(ticks / HOLD * Math.PI * 4) * (1 - ticks / HOLD) * 0.025;
+            return contact.blend(back, Math.max(0, shake));
         }
-        // home by way of a short pose (pulled back for a stab, low for a swing), as in a normal recovery
+        if (ticks < HOLD + recoil) return contact.blend(back, easeOutCubic((ticks - HOLD) / recoil));
+        return home(type, back, rest, ticks - HOLD - recoil, impact.length() - HOLD - recoil);
+    }
+
+    /**
+     * Stuck in a target or in wood: pushed in a little, held, worked loose back along the way it came, then home.
+     */
+    static HeldPose sunk(AttackType type, int angle, float ticks, Impact impact, HeldPose rest, double reach) {
+        HeldPose contact = release(type, angle, impact.at(), reach);
+        HeldPose deep = release(type, angle, Math.min(1f, impact.at() + 0.035f), reach);
+        HeldPose out = type == AttackType.STAB
+            ? contact.blend(cocked(type, angle, reach), 0.3)
+            : release(type, angle, Math.max(0f, impact.at() - 0.2f), reach);
+        float hold = HOLD + 0.5f, pull = 4f;
+        if (ticks < 1f) return contact.blend(deep, easeOutCubic(ticks));
+        if (ticks < hold) {
+            // a little tug against what holds it
+            double tug = Math.sin((ticks - 1f) / (hold - 1f) * Math.PI * 2) * 0.04;
+            return deep.blend(out, Math.max(0, tug));
+        }
+        if (ticks < hold + pull) return deep.blend(out, easeInOut((ticks - hold) / pull));
+        return home(type, out, rest, ticks - hold - pull, impact.length() - hold - pull);
+    }
+
+    /** The way home after an impact, by a short pose (pulled back for a stab, low for a swing), over {@code span} ticks. */
+    private static HeldPose home(AttackType type, HeldPose from, HeldPose rest, float ticks, float span) {
+        double q = Math.clamp(ticks / Math.max(1f, span), 0, 1);
         HeldPose via = type == AttackType.STAB ? pulledBack(rest)
-            : new HeldPose(Swing.low(back.pose.length() * 0.85), new Vector3d(0, 0, 1), 0.3);
-        if (p < 0.62f) return back.blend(via, Swing.smooth((p - 0.34f) / 0.28f));
-        return via.blend(rest, Swing.smooth((p - 0.62f) / 0.38f));
+            : new HeldPose(Swing.low(from.pose.length() * 0.85), new Vector3d(0, 0, 1), 0.3);
+        if (q < 0.45) return from.blend(via, Swing.smooth(q / 0.45));
+        return via.blend(rest, Swing.smooth((q - 0.45) / 0.55));
     }
 
     /** A stab drawn back in: the hand near the body, the blade its resting length, pointing ahead. */

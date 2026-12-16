@@ -17,6 +17,7 @@ public final class ModSounds {
     /** A blade glancing off a block: a sharp metal impact, and a ring layered on it. */
     public static final SoundEvent BOUNCE = create("weapon.bounce");
     public static final SoundEvent BOUNCE_RING = create("weapon.bounce_ring");
+    public static final SoundEvent SINK = create("weapon.sink");
 
     private ModSounds() {
     }
@@ -26,7 +27,7 @@ public final class ModSounds {
     }
 
     public static void register() {
-        for (SoundEvent sound : new SoundEvent[] {SWING, STAB, PARRY, GUARD_BREAK, FEINT, DODGE, MOB_TELL, BOUNCE, BOUNCE_RING}) {
+        for (SoundEvent sound : new SoundEvent[] {SWING, STAB, PARRY, GUARD_BREAK, FEINT, DODGE, MOB_TELL, BOUNCE, BOUNCE_RING, SINK}) {
             Registry.register(BuiltInRegistries.SOUND_EVENT, sound.location(), sound);
         }
     }

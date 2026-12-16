@@ -209,5 +209,30 @@
         "pitch": 1.9
       }
     ]
+  },
+  "weapon.sink": {
+    "subtitle": "subtitles.skirmish.weapon.sink",
+    "sounds": [
+      {
+        "name": "mob/zombie/wood1",
+        "volume": 0.45,
+        "pitch": 1.15
+      },
+      {
+        "name": "mob/zombie/wood2",
+        "volume": 0.45,
+        "pitch": 1.15
+      },
+      {
+        "name": "mob/zombie/wood3",
+        "volume": 0.45,
+        "pitch": 1.15
+      },
+      {
+        "name": "mob/zombie/wood4",
+        "volume": 0.45,
+        "pitch": 1.15
+      }
+    ]
   }
 }

@@ -58,7 +58,7 @@ public final class ThirdPersonAnimation {
         float p = debug ? DebugPose.progress : s.progress(partialTick);
         HeldPose held;
         if (debug) {
-            held = HeldPose.of(phase, DebugPose.type, DebugPose.angle, p, REST, TP_REACH, DebugPose.bounceAt);
+            held = HeldPose.of(phase, DebugPose.type, DebugPose.angle, p, REST, TP_REACH, DebugPose.impact());
         } else {
             // others are drawn swinging where their attack is aimed (turn capped), which is where it hits; the local
             // player along their own view, like in first person

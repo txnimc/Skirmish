@@ -112,7 +112,7 @@ public final class ClientCombat {
         if (!SkirmishConfig.client().scrollStab.get() || amount == 0) return false;
         LocalPlayer player = mc.player;
         WeaponClass weapon = heldWeapon(player);
-        if (weapon == null) return false;
+        if (weapon == null || !weapon.canStab()) return false; // an axe: the scroll wheel stays the hotbar's
         long now = System.currentTimeMillis();
         if (now - lastScrollStab > 150) {
             stab(player, weapon);
@@ -130,6 +130,7 @@ public final class ClientCombat {
     }
 
     public static void stab(LocalPlayer player, WeaponClass weapon) {
+        if (!weapon.canStab()) return;
         attack(player, weapon, AttackType.STAB, AngleTracker.stabLean());
     }
 
@@ -223,10 +224,10 @@ public final class ClientCombat {
         s.weapon = WeaponClasses.client().get(living.getMainHandItem());
         s.setPhase(phase, sync.length());
         s.tick = sync.tick();
-        if ((sync.flags() & Payloads.Sync.BOUNCED) != 0) {
-            s.bounced = true;
-            s.bounceAt = sync.bounceAt();
-        }
+        s.bounced = (sync.flags() & Payloads.Sync.BOUNCED) != 0;
+        s.impact = (sync.flags() & Payloads.Sync.SINK_POSE) != 0 ? CombatState.IMPACT_SINK
+            : (sync.flags() & Payloads.Sync.BOUNCE_POSE) != 0 ? CombatState.IMPACT_BOUNCE : CombatState.IMPACT_NONE;
+        s.bounceAt = sync.bounceAt();
         if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
     }
 

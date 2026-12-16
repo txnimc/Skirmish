@@ -33,7 +33,7 @@ public final class Payloads {
      * the server changed it on its own ({@code forced}: parried, flinched, refused).
      */
     public record Sync(int entityId, int phase, int attackType, int angle, int length, int tick, int targetId, int flags, float bounceAt) implements CustomPacketPayload {
-        public static final int FORCED = 1, RIPOSTE = 2, BOUNCED = 4;
+        public static final int FORCED = 1, RIPOSTE = 2, BOUNCED = 4, BOUNCE_POSE = 8, SINK_POSE = 16;
         public static final Type<Sync> TYPE = new Type<>(Skirmish.id("sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(
             (p, buf) -> {

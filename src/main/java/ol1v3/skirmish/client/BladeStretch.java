@@ -27,8 +27,9 @@ final class BladeStretch {
      * @param item  model space to the frame {@code grip} and {@code axis} are in
      * @param k     how many times longer the part past the grip becomes
      * @param clip  pieces wholly farther than this past {@code grip} after the stretch are left out (infinity: none)
+     * @param rigid past this distance from {@code grip} the item only moves out, keeping its shape (a mace's head)
      */
-    static ItemQuads stretch(ItemQuads quads, Matrix4f item, Vector3f grip, Vector3f axis, float k, float clip) {
+    static ItemQuads stretch(ItemQuads quads, Matrix4f item, Vector3f grip, Vector3f axis, float k, float clip, float rigid) {
         if (quads.isEmpty() || (Math.abs(k - 1f) < 0.01f && !Float.isFinite(clip))) return quads;
         List<BakedQuad> cut = CUT.computeIfAbsent(quads, q -> cut(q.all()));
         Vector3f model = new Matrix4f(item).invert().transformDirection(new Vector3f(axis));
@@ -41,8 +42,9 @@ final class BladeStretch {
                 Vector3fc m = q.position(i);
                 item.transformPosition(m, p);
                 float s = p.sub(grip).dot(axis);
-                v[i] = s > 0 ? new Vector3f(model).mul((k - 1f) * s).add(m) : m;
-                nearest = Math.min(nearest, s > 0 ? s * k : s);
+                float moved = (k - 1f) * Math.min(s, rigid);
+                v[i] = s > 0 ? new Vector3f(model).mul(moved).add(m) : m;
+                nearest = Math.min(nearest, s > 0 ? s + moved : s);
             }
             if (nearest > clip) continue; // past the wall
             out.add(new BakedQuad(v[0], v[1], v[2], v[3], q.packedUV0(), q.packedUV1(), q.packedUV2(), q.packedUV3(), q.direction(), q.materialInfo()));

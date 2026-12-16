@@ -75,6 +75,7 @@ public final class FirstPersonAnimation {
             return new ItemAim.Target(fromPose(t.pose().hand(), invert), fromPose(t.pose().dir(), invert), fromPose(t.lead(), invert),
                 (float) t.flat(), new Vector3f(), (float) t.pose().length(), wallClip(player, t, invert, partialTick));
         });
+        ItemAim.head(weapon.head());
         return true;
     }
 
@@ -137,7 +138,7 @@ public final class FirstPersonAnimation {
     private static HeldPose target(LocalPlayer player, WeaponClass weapon, HeldPose rest, float partial) {
         double reach = weapon.reach();
         if (DebugPose.phase != null) {
-            return HeldPose.of(DebugPose.phase, DebugPose.type, DebugPose.angle, DebugPose.progress, rest, reach, DebugPose.bounceAt);
+            return HeldPose.of(DebugPose.phase, DebugPose.type, DebugPose.angle, DebugPose.progress, rest, reach, DebugPose.impact());
         }
         // in the camera's own space: the swing turns with the view (which the turn caps keep with the server's aim)
         return HeldPose.of(CombatHolder.of(player), partial, rest, reach, null);
@@ -149,15 +150,17 @@ public final class FirstPersonAnimation {
      */
     private static float wallClip(LocalPlayer player, HeldPose t, int invert, float partial) {
         if (!TurnCap.rules(true).bounce()) return Float.POSITIVE_INFINITY;
-        AttackType type = DebugPose.phase != null ? DebugPose.type : CombatHolder.of(player).type;
+        CombatState s = CombatHolder.of(player);
+        Phase phase = DebugPose.phase != null ? DebugPose.phase : s.phase;
+        // only the cut and what follows it: a blade drawn back in the wind-up isn't stopped by the room around you
+        if (phase != Phase.RELEASE && phase != Phase.RECOVERY) return Float.POSITIVE_INFINITY;
+        AttackType type = DebugPose.phase != null ? DebugPose.type : s.type;
         var basis = Swing.basis(player.getViewYRot(partial), player.getViewXRot(partial));
         Vec3 eye = player.getEyePosition(partial);
         Vector3d hand = new Vector3d(t.pose().hand()).mul(invert, 1, 1);
         Vector3d tip = new Vector3d(t.pose().tip()).mul(invert, 1, 1);
-        Vec3 a = Swing.toWorld(eye, basis, hand);
-        Vec3 b = Swing.toWorld(eye, basis, tip);
-        BlockHitResult hit = Bounce.clip(player.level(), player, a, b, Bounce.ignoresFloor(type));
-        return hit == null ? Float.POSITIVE_INFINITY : (float) a.distanceTo(hit.getLocation());
+        BlockHitResult hit = Bounce.clipInRoom(player.level(), player, eye, basis, hand, tip, Bounce.ignoresFloor(type));
+        return hit == null ? Float.POSITIVE_INFINITY : (float) Swing.toWorld(eye, basis, hand).distanceTo(hit.getLocation());
     }
 
     /** Camera space to the pose's (+z forward, right-handed weapon arm). */

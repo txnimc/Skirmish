@@ -19,11 +19,19 @@ public final class CombatState {
     /** Where the attack is aimed (yaw, pitch): the look, turn capped ({@link TurnCap}); a tick ago in prevAim. */
     public float aimYaw, aimPitch, prevAimYaw, prevAimPitch;
     public boolean aiming;
-    /** This recovery is a bounce off a block, which the release hit at {@code bounceAt} (0 to 1). */
+    /** This recovery follows the blade meeting something at {@code bounceAt} (0 to 1) of the release: see IMPACT_*. */
+    public int impact;
+    public static final int IMPACT_NONE = 0, IMPACT_BOUNCE = 1, IMPACT_SINK = 2;
+    /** The recovery after hitting a block: no combo out of it. */
     public boolean bounced;
     public float bounceAt;
     /** Server: bounces so far (for playtests). */
     public int bounces;
+    /** Server: times the blade stuck in a target or in wood (for playtests). */
+    public int sinks;
+    /** The last impact's recovery length (for playtests). */
+    public int impactLength, lastImpact;
+    public float lastImpactAt;
     /** Ticks spent in the current phase. */
     public int tick;
     /** Length of the current phase in ticks. */
@@ -79,6 +87,7 @@ public final class CombatState {
         this.tick = 0;
         this.dirty = true;
         this.bounced = false;
+        this.impact = IMPACT_NONE;
         if (phase == Phase.RELEASE) {
             lastTraced = 0f;
         }
@@ -205,9 +214,21 @@ public final class CombatState {
 
     /** The blade hit a solid block {@code at} of the way through the release: it glances off into a longer recovery. */
     public void bounce(float at, int extraTicks) {
+        impact(IMPACT_BOUNCE, at, extraTicks, true);
+    }
+
+    /**
+     * The blade stopped {@code at} of the way through the release: {@code kind} says how it is drawn (glancing off or
+     * stuck for a moment); {@code block}: it hit a block (no combo out of it).
+     */
+    public void impact(int kind, float at, int extraTicks, boolean block) {
         AttackStats stats = weapon != null ? weapon.stats(type) : null;
         setPhase(Phase.RECOVERY, (stats != null ? stats.recovery() : 8) + Math.max(0, extraTicks));
-        bounced = true;
+        impact = kind;
+        impactLength = this.length;
+        lastImpact = kind;
+        lastImpactAt = at;
+        bounced = block;
         bounceAt = at;
     }
 

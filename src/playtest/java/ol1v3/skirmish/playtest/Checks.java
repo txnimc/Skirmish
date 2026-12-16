@@ -30,7 +30,7 @@ import net.minecraft.world.item.ItemStack;
  * Skirmish's playtest checks, run from dev/playtest/client/*.txt with `java <name> [argument]`.
  */
 public final class Checks implements CheckSet {
-    private static final String[] ITEMS = {"greatsword", "halberd"};
+    private static final String[] ITEMS = {"greatsword", "halberd", "mace"};
     private static final String[] TIERS = {"copper", "iron", "diamond", "netherite"};
 
     @Override
@@ -135,7 +135,59 @@ public final class Checks implements CheckSet {
             int n = s.bounces;
             s.bounces = 0;
             boolean want = arg.trim().equals("yes");
-            return ol1v3.comparator.api.Checks.result((n > 0) == want, n + " bounces");
+            return ol1v3.comparator.api.Checks.result(arg.trim().equals("reset") || (n > 0) == want, n + " bounces");
+        });
+
+        // java sunk yes|no: whether the player's swings stuck in a target or in wood since the last check (server)
+        ol1v3.comparator.api.Checks.registerWithArgument("sunk", arg -> {
+            CombatState s = CombatHolder.of(serverPlayer());
+            int n = s.sinks;
+            s.sinks = 0;
+            boolean want = arg.trim().equals("yes");
+            return ol1v3.comparator.api.Checks.result(arg.trim().equals("reset") || (n > 0) == want, n + " sinks");
+        });
+
+        // java hurt_count minecraft:cow 1: how many of those near the player lost health
+        ol1v3.comparator.api.Checks.registerWithArgument("hurt_count", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            LivingEntity player = serverPlayer();
+            long n = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(16),
+                e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals(parts[0]) && e.getHealth() < e.getMaxHealth()).size();
+            return ol1v3.comparator.api.Checks.result(n == Integer.parseInt(parts[1]), n + " hurt");
+        });
+
+        // java no_stab: the held weapon can't stab (the stab key does nothing, the scroll wheel stays the hotbar's)
+        ol1v3.comparator.api.Checks.register("no_stab", () -> {
+            Minecraft mc = Minecraft.getInstance();
+            WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+            if (weapon == null) return ol1v3.comparator.api.Checks.result(false, "no weapon");
+            ClientCombat.stab(mc.player, weapon);
+            boolean scrollTaken = ClientCombat.onScroll(mc, 1.0);
+            CombatState s = CombatHolder.of(mc.player);
+            return ol1v3.comparator.api.Checks.result(s.phase == Phase.IDLE && !scrollTaken && !weapon.canStab(),
+                "phase " + s.phase + ", scroll taken " + scrollTaken);
+        });
+
+        // java impact_frame <n>: poses the local player's weapon as frame n of the server's last impact, one frame a
+        // tick: 4 frames of the release up to the contact, then the recovery tick by tick
+        ol1v3.comparator.api.Checks.registerWithArgument("impact_frame", arg -> {
+            CombatState sv = CombatHolder.of(serverPlayer());
+            int n = Integer.parseInt(arg.trim());
+            if (sv.lastImpact == CombatState.IMPACT_NONE) return ol1v3.comparator.api.Checks.result(false, "no impact yet");
+            if (n == 0) {
+                lastImpact = new int[] {sv.type.ordinal(), sv.angle, sv.lastImpact, sv.impactLength};
+                lastImpactAt = sv.lastImpactAt;
+            }
+            AttackType type = AttackType.values()[lastImpact[0]];
+            if (n < 4) {
+                DebugPose.set(Phase.RELEASE, type, lastImpact[1], lastImpactAt * (n + 1) / 4f);
+            } else {
+                DebugPose.set(Phase.RECOVERY, type, lastImpact[1], (n - 4) / (float) lastImpact[3]);
+                DebugPose.bounceAt = lastImpactAt;
+                DebugPose.impact = lastImpact[2];
+                DebugPose.impactLength = lastImpact[3];
+            }
+            return ol1v3.comparator.api.Checks.result(true, "impact " + lastImpact[2] + " at " + lastImpactAt + " frame " + n);
         });
 
         // java debug_trace on|off: the server's spark trace of every swing
@@ -193,9 +245,14 @@ public final class Checks implements CheckSet {
             }
             // a fourth argument: a bounce's recovery, the release having hit a block at that point
             if (parts.length > 3) DebugPose.bounceAt = Float.parseFloat(parts[3]);
+            // a fifth: "sink" for a blade stuck in what it hit
+            if (parts.length > 4) DebugPose.impact = parts[4].equals("sink") ? CombatState.IMPACT_SINK : CombatState.IMPACT_BOUNCE;
             return ol1v3.comparator.api.Checks.result(true, "pose " + arg.trim());
         });
     }
+
+    private static int[] lastImpact = {0, 90, 1, 13};
+    private static float lastImpactAt = -1;
 
     private static int angleOf(String a) {
         return switch (a) {

@@ -23,8 +23,11 @@ Other versions and loaders are switched off for now (the version folders are kep
   Shields keep their normal held block. Sneak + right click still uses the item (trident throw, spear charge).
 - While winding up and swinging you can only turn so fast (turn caps, configurable): drags and accelerations work
   within them, spinning a swing around doesn't. The weapon turns with your view.
-- A blade that hits a solid block glances off with a clang and a short recoil; nothing past the wall is hit. Grass,
-  flowers and leaves (the `skirmish:swing_passes` block tag) don't stop it.
+- A blade that hits a solid block touches it, rests there a moment and glances off with a clang and the block's own
+  breaking sound; nothing past the wall is hit. Wood (`skirmish:blade_sinks`) catches the blade for a moment instead.
+  Grass, flowers and leaves (`skirmish:swing_passes`) don't stop it, and neither do walls beside you or a ceiling
+  above you, so you can fight in a 3 by 3 tunnel.
+- Axes and maces sink into the first thing they hit; blades cut on through. Axes can't stab.
 - **Z** feints a wind-up, **Left Alt** dodges. Picking another angle early in a wind-up morphs the attack.
 - Attacks, parries, feints, dodges and drawn bows use stamina; empty stamina means no attacks or parries and slower
   movement until it refills.
@@ -32,7 +35,9 @@ Other versions and loaders are switched off for now (the version folders are kep
   crosshair showing the angle the hit comes from, and can be parried.
 - Weapon classes (reach, timings, damage, stamina, parry window, two-handed) are data:
   `data/<namespace>/skirmish/weapon_class/*.json`. Swords, axes, spears and tridents are covered; new items: the
-  two-handed greatsword and halberd in copper, iron, diamond and netherite.
+  two-handed greatsword, halberd and mace (a war hammer) in copper, iron, diamond and netherite. Vanilla's mace swings
+  one-handed with the mace class and keeps its smash attack. Every attack has a `damage_kind` (slash, pierce, blunt),
+  not used yet.
 
 ![The new weapons](docs/items.png)
 

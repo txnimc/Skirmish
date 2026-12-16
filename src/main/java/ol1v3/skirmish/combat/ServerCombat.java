@@ -223,7 +223,7 @@ public final class ServerCombat {
         float reach = weapon.reach();
         boolean debug = SkirmishConfig.common().debugTrace.get();
         boolean bounce = SkirmishConfig.common().bounceOffBlocks.get();
-        boolean ignoreFloor = Bounce.ignoresFloor(s.type);
+        boolean ignoreFloor = Bounce.ignoresFloor(s.aimPitch);
         boolean sinks = weapon.stopsOnHit();
         List<Entity> candidates = level.getEntities(player, player.getBoundingBox().inflate(reach + 2.0), e -> canBeHit(player, e, s));
 
@@ -325,6 +325,7 @@ public final class ServerCombat {
         Vec3 out = Vec3.atLowerCornerOf(wall.getDirection().getUnitVec3i()).scale(0.05);
         level.sendParticles(ParticleTypes.CRIT, p.x + out.x, p.y + out.y, p.z + out.z, 7, 0.05, 0.05, 0.05, 0.35);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 6, 0.05, 0.05, 0.05, 0.1);
+        mark(player, s, wall);
         broadcast(player, s, true);
     }
 
@@ -341,7 +342,17 @@ public final class ServerCombat {
         blockSound(level, p, state, player, 1.0f);
         Vec3 out = Vec3.atLowerCornerOf(wall.getDirection().getUnitVec3i()).scale(0.05);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 10, 0.06, 0.06, 0.06, 0.12);
+        mark(player, s, wall);
         broadcast(player, s, true);
+    }
+
+    /** A small scuff where the blade hit, 3 to 5 texels across by the attack's damage, shown for a minute. */
+    private static void mark(ServerPlayer player, CombatState s, BlockHitResult wall) {
+        float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE) * (s.weapon != null ? s.weapon.stats(s.type).damage() : 1f);
+        int size = damage < 7f ? 3 : damage < 10f ? 4 : 5;
+        Vec3 p = wall.getLocation();
+        Network.toTracking(player.level(), wall.getBlockPos(),
+            new Payloads.Mark(wall.getBlockPos(), wall.getDirection().ordinal(), (float) p.x, (float) p.y, (float) p.z, size));
     }
 
     /** The block's own breaking sound (so stone, wood, dirt and metal each sound like themselves). */

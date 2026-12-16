@@ -22,6 +22,9 @@
     "minecraft:hay_block",
     "minecraft:pumpkin",
     "minecraft:carved_pumpkin",
-    "minecraft:melon"
+    "minecraft:melon",
+    "minecraft:mushroom_stem",
+    "minecraft:brown_mushroom_block",
+    "minecraft:red_mushroom_block"
   ]
 }

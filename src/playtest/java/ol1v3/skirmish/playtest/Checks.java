@@ -156,6 +156,14 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(n == Integer.parseInt(parts[1]), n + " hurt");
         });
 
+        // java attack_click swing|mine: a left click at what the crosshair is on swings (taken by the combat) or mines
+        ol1v3.comparator.api.Checks.registerWithArgument("attack_click", arg -> {
+            Minecraft mc = Minecraft.getInstance();
+            boolean swung = ClientCombat.onAttackClick(mc);
+            boolean want = arg.trim().equals("swing");
+            return ol1v3.comparator.api.Checks.result(swung == want, (swung ? "swung" : "left to vanilla") + " at " + mc.hitResult);
+        });
+
         // java no_stab: the held weapon can't stab (the stab key does nothing, the scroll wheel stays the hotbar's)
         ol1v3.comparator.api.Checks.register("no_stab", () -> {
             Minecraft mc = Minecraft.getInstance();

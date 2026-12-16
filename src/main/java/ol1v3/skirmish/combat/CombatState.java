@@ -19,6 +19,9 @@ public final class CombatState {
     /** Where the attack is aimed (yaw, pitch): the look, turn capped ({@link TurnCap}); a tick ago in prevAim. */
     public float aimYaw, aimPitch, prevAimYaw, prevAimPitch;
     public boolean aiming;
+    /** After a capped phase: the cap eases off over {@code easeTotal} ticks ({@code easeTick} so far) from these caps. */
+    public int easeTick, easeTotal;
+    public float easeYaw = -1, easePitch = -1;
     /** This recovery follows the blade meeting something at {@code bounceAt} (0 to 1) of the release: see IMPACT_*. */
     public int impact;
     public static final int IMPACT_NONE = 0, IMPACT_BOUNCE = 1, IMPACT_SINK = 2;

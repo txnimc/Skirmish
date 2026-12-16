@@ -87,6 +87,26 @@ public final class Payloads {
         }
     }
 
+    /** Server to client: a weapon left a mark where it hit a block (face, contact point, size in texels). */
+    public record Mark(net.minecraft.core.BlockPos pos, int face, float x, float y, float z, int size) implements CustomPacketPayload {
+        public static final Type<Mark> TYPE = new Type<>(Skirmish.id("mark"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Mark> CODEC = CustomPacketPayload.codec(
+            (p, buf) -> {
+                buf.writeBlockPos(p.pos);
+                buf.writeByte(p.face);
+                buf.writeFloat(p.x);
+                buf.writeFloat(p.y);
+                buf.writeFloat(p.z);
+                buf.writeByte(p.size);
+            },
+            buf -> new Mark(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readByte()));
+
+        @Override
+        public Type<Mark> type() {
+            return TYPE;
+        }
+    }
+
     /** Server to client: the weapon classes (JSON), on join and after a reload. */
     public record Classes(String json) implements CustomPacketPayload {
         public static final Type<Classes> TYPE = new Type<>(Skirmish.id("classes"));

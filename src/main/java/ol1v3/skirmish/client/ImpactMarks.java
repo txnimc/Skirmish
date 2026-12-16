@@ -1,0 +1,131 @@
+package ol1v3.skirmish.client;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Iterator;
+import ol1v3.skirmish.Skirmish;
+import ol1v3.skirmish.network.Payloads;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Small scuffs where blades hit blocks: a square of 3 to 5 texels on the block's own 16x16 grid, darker in the middle
+ * with a lighter pixel or two at the edge, drawn with vanilla's block-breaking overlay blend (it darkens or lightens
+ * what is under it, so it reads on any block). A mark lasts a minute, fades out in its last 10 seconds, and goes when
+ * the block changes. At most {@link #MAX} at once, the oldest dropped first.
+ */
+public final class ImpactMarks {
+    private static final int MAX = 256;
+    private static final int LIFE = 1200, FADE = 200;
+    /** A white texture: the vertex colour is the shade (0.5 leaves the block as it is). */
+    private static final Identifier WHITE = Skirmish.id("textures/misc/mark.png");
+    private static final Deque<Mark> MARKS = new ArrayDeque<>();
+
+    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, float[] shade, long born) {
+    }
+
+    private ImpactMarks() {
+    }
+
+    public static void add(Payloads.Mark m) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Direction face = Direction.from3DDataValue(m.face());
+        int size = Math.clamp(m.size(), 2, 8);
+        // the contact point on the face's texel grid, the square centred on it and kept on the face
+        double[] uv = faceUv(m.pos(), face, new Vec3(m.x(), m.y(), m.z()));
+        int u0 = Math.clamp((int) Math.floor(uv[0] * 16) - size / 2, 0, 16 - size);
+        int v0 = Math.clamp((int) Math.floor(uv[1] * 16) - size / 2, 0, 16 - size);
+        RandomSource random = RandomSource.create(m.pos().asLong() * 31 + u0 * 17L + v0);
+        float[] shade = new float[size * size];
+        double c = (size - 1) / 2.0;
+        for (int j = 0; j < size; j++) {
+            for (int i = 0; i < size; i++) {
+                double d = Math.max(Math.abs(i - c), Math.abs(j - c)) / Math.max(1.0, c);
+                boolean corner = (i == 0 || i == size - 1) && (j == 0 || j == size - 1);
+                float v;
+                if (corner) v = random.nextFloat() < 0.6f ? -1f : 0.44f;           // mostly left out: a rounder mark
+                else if (d < 0.5) v = 0.26f + random.nextFloat() * 0.05f;          // the dent
+                else if (random.nextFloat() < 0.22f) v = 0.6f;                     // a bright scrape at the rim
+                else v = 0.36f + random.nextFloat() * 0.06f;
+                shade[j * size + i] = v;
+            }
+        }
+        MARKS.addLast(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, shade, mc.level.getGameTime()));
+        while (MARKS.size() > MAX) MARKS.removeFirst();
+    }
+
+    /** Once a tick: old marks and marks on changed blocks go. */
+    public static void tick(Minecraft mc) {
+        if (mc.level == null) {
+            MARKS.clear();
+            return;
+        }
+        long now = mc.level.getGameTime();
+        for (Iterator<Mark> it = MARKS.iterator(); it.hasNext(); ) {
+            Mark m = it.next();
+            if (now - m.born >= LIFE || now < m.born || mc.level.getBlockState(m.pos) != m.state) it.remove();
+        }
+    }
+
+    public static void submit(LevelSubmitContext context) {
+        Minecraft mc = Minecraft.getInstance();
+        if (MARKS.isEmpty() || mc.level == null) return;
+        Vec3 cam = context.levelState().cameraRenderState.pos;
+        long now = mc.level.getGameTime();
+        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.crumbling(WHITE), (pose, buffer) -> {
+            for (Mark m : MARKS) {
+                if (m.pos.distToCenterSqr(cam) > 64 * 64) continue;
+                float fade = Math.clamp((LIFE - (now - m.born)) / (float) FADE, 0f, 1f);
+                int light = net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, m.pos.relative(m.face));
+                Direction f = m.face;
+                // the face's plane, a hair outside the block
+                Vec3 n = Vec3.atLowerCornerOf(f.getUnitVec3i());
+                Vec3[] axes = axes(f);
+                Vec3 origin = Vec3.atLowerCornerOf(m.pos).add(0.5, 0.5, 0.5).add(n.scale(0.5 + 0.0015)).subtract(cam);
+                for (int j = 0; j < m.size; j++) {
+                    for (int i = 0; i < m.size; i++) {
+                        float v = m.shade[j * m.size + i];
+                        if (v < 0) continue;
+                        v = 0.5f + (v - 0.5f) * fade;
+                        int g = Math.round(v * 255);
+                        double a0 = (m.u0 + i) / 16.0 - 0.5, a1 = (m.u0 + i + 1) / 16.0 - 0.5;
+                        double b0 = (m.v0 + j) / 16.0 - 0.5, b1 = (m.v0 + j + 1) / 16.0 - 0.5;
+                        vertex(buffer, pose, origin, axes, a0, b0, g, light);
+                        vertex(buffer, pose, origin, axes, a1, b0, g, light);
+                        vertex(buffer, pose, origin, axes, a1, b1, g, light);
+                        vertex(buffer, pose, origin, axes, a0, b1, g, light);
+                    }
+                }
+            }
+        });
+    }
+
+    private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
+                               Vec3 origin, Vec3[] axes, double a, double b, int g, int light) {
+        Vec3 p = origin.add(axes[0].scale(a)).add(axes[1].scale(b));
+        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, 255).setUv(0.5f, 0.5f).setLight(light);
+    }
+
+    /** The face's in-plane axes (u, v), with u x v pointing out of the face, so the quads face outwards. */
+    private static Vec3[] axes(Direction face) {
+        Vec3 n = Vec3.atLowerCornerOf(face.getUnitVec3i());
+        Vec3 u = face.getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).cross(n);
+        Vec3 v = n.cross(u);
+        return new Vec3[] {u, v};
+    }
+
+    /** Where a point on a block face is in the face's (u, v), each 0 to 1 (the same axes as {@link #axes}). */
+    private static double[] faceUv(BlockPos pos, Direction face, Vec3 point) {
+        Vec3[] axes = axes(face);
+        Vec3 local = point.subtract(Vec3.atLowerCornerOf(pos).add(0.5, 0.5, 0.5));
+        return new double[] {Math.clamp(local.dot(axes[0]) + 0.5, 0.0, 0.999), Math.clamp(local.dot(axes[1]) + 0.5, 0.0, 0.999)};
+    }
+}

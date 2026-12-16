@@ -74,7 +74,10 @@ public final class ClientCombat {
         BlockState state = player.level().getBlockState(pos);
         if (state.isAir()) return false;
         ItemStack stack = player.getMainHandItem();
-        return stack.getDestroySpeed(state) > 1.0f;
+        if (stack.getDestroySpeed(state) <= 1.0f) return false;
+        // a block the weapon breaks at once (mushroom stems for an axe) would vanish under every swing: it is hit,
+        // and only mined while sneaking
+        return player.isShiftKeyDown() || state.getDestroyProgress(player, player.level(), pos) < 1.0f;
     }
 
     /** Right click. True when the combat took it: a parry. */

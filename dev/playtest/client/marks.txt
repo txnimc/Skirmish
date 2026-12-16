@@ -1,0 +1,134 @@
+# Skirmish: the ground only stops a blade when looking down, impact marks, mushroom stems, the turn cap easing off.
+cmd time set 6000
+cmd weather clear
+cmd fill -3 -60 -4 8 -55 5 minecraft:air
+cmd gamerule advance_time false
+cmd gamemode survival @a
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+hud off
+look -90 0
+wait 5
+java bounced reset
+# looking ahead, an overhead and a stab pass over flat ground; looking down, the ground stops them
+java swing overhead
+wait 30
+java bounced no
+java swing stab
+wait 30
+java bounced no
+look -90 50
+wait 3
+java swing overhead
+wait 30
+java bounced yes
+look -90 0
+wait 5
+# the turn cap eases off after the attack: still held early in the recovery, free a second after it
+java swing 90
+wait 9
+java turn 40 capped
+wait 50
+java turn 30 free
+look -90 0
+wait 5
+cmd fill 2 -60 -3 2 -57 4 minecraft:stone
+wait 5
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -90 0
+java swing 90
+wait 30
+look -90 10
+java swing 0
+wait 30
+cmd item replace entity @p weapon.mainhand with skirmish:netherite_mace
+wait 5
+look -100 -10
+java swing 90
+wait 40
+look -80 5
+java swing 270
+wait 40
+look -90 0
+wait 5
+cmd tp @a 0.3 -59.4 0.5 -90 0
+wait 5
+shot marks_stone
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+cmd fill 2 -60 -3 2 -57 4 minecraft:dirt
+wait 5
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -90 0
+java swing 90
+wait 30
+look -90 10
+java swing 0
+wait 30
+cmd item replace entity @p weapon.mainhand with skirmish:netherite_mace
+wait 5
+look -100 -10
+java swing 90
+wait 40
+look -80 5
+java swing 270
+wait 40
+look -90 0
+wait 5
+cmd tp @a 0.3 -59.4 0.5 -90 0
+wait 5
+shot marks_dirt
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+cmd fill 2 -60 -3 2 -57 4 minecraft:oak_planks
+wait 5
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -90 0
+java swing 90
+wait 30
+look -90 10
+java swing 0
+wait 30
+cmd item replace entity @p weapon.mainhand with skirmish:netherite_mace
+wait 5
+look -100 -10
+java swing 90
+wait 40
+look -80 5
+java swing 270
+wait 40
+look -90 0
+wait 5
+cmd tp @a 0.3 -59.4 0.5 -90 0
+wait 5
+shot marks_wood
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+# marks go when the block changes
+cmd fill 2 -60 -3 2 -57 4 minecraft:air
+wait 5
+shot marks_gone
+# mushroom stems: an axe swings at them (it would break them at once) and bites in like wood
+cmd fill 2 -60 -3 2 -57 4 minecraft:mushroom_stem
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 10
+look -90 0
+wait 5
+java attack_click swing
+wait 30
+java sunk yes
+check stem_still_there execute if block 2 -59 0 minecraft:mushroom_stem
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+java attack_click swing
+wait 30
+java sunk yes

@@ -21,6 +21,7 @@ public final class Network {
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Stamina.TYPE, Payloads.Stamina.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Rules.TYPE, Payloads.Rules.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Mark.TYPE, Payloads.Mark.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Payloads.Intent.TYPE, (payload, context) -> ServerCombat.onIntent(context.player(), payload));
     }
 
@@ -37,6 +38,11 @@ public final class Network {
         for (ServerPlayer player : PlayerLookup.tracking(entity)) {
             if (player != entity) toPlayer(player, payload);
         }
+    }
+
+    /** To every player who can see this block. */
+    public static void toTracking(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, CustomPacketPayload payload) {
+        for (ServerPlayer player : PlayerLookup.tracking(level, pos)) toPlayer(player, payload);
     }
 
     public static void sendClasses(ServerPlayer player) {

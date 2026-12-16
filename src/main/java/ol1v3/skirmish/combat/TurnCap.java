@@ -14,7 +14,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class TurnCap {
     /** The rules the client needs to know, sent by the server on join (its config decides). */
-    public record Rules(boolean caps, float windupYaw, float windupPitch, float releaseYaw, float releasePitch, boolean bounce) {
+    public record Rules(boolean caps, float windupYaw, float windupPitch, float releaseYaw, float releasePitch, boolean bounce, float easeOut) {
         public void write(RegistryFriendlyByteBuf buf) {
             buf.writeBoolean(caps);
             buf.writeFloat(windupYaw);
@@ -22,10 +22,11 @@ public final class TurnCap {
             buf.writeFloat(releaseYaw);
             buf.writeFloat(releasePitch);
             buf.writeBoolean(bounce);
+            buf.writeFloat(easeOut);
         }
 
         public static Rules read(RegistryFriendlyByteBuf buf) {
-            return new Rules(buf.readBoolean(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean());
+            return new Rules(buf.readBoolean(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean(), buf.readFloat());
         }
 
         /** Degrees a second the yaw may turn in this phase, or a negative number when it isn't capped. */
@@ -51,7 +52,8 @@ public final class TurnCap {
     public static Rules fromConfig() {
         SkirmishConfig.Common c = SkirmishConfig.common();
         return new Rules(c.turnCaps.get(), c.windupYawCap.get().floatValue(), c.windupPitchCap.get().floatValue(),
-            c.releaseYawCap.get().floatValue(), c.releasePitchCap.get().floatValue(), c.bounceOffBlocks.get());
+            c.releaseYawCap.get().floatValue(), c.releasePitchCap.get().floatValue(), c.bounceOffBlocks.get(),
+            c.turnEaseOut.get().floatValue());
     }
 
     /** The rules in effect: the server's config, or on a client what the server sent. */
@@ -68,12 +70,44 @@ public final class TurnCap {
         return phase == Phase.WINDUP || phase == Phase.RELEASE;
     }
 
+    /**
+     * The cap on this state's yaw (degrees a second), or negative for none: the phase's own, or after an attack the
+     * last one eased off through the recovery and {@link Rules#easeOut} seconds more (it grows as 1 / (1 - q)^2).
+     */
+    public static float yawCap(Rules r, CombatState s) {
+        float c = r.yawCap(s.phase);
+        return c >= 0 || !r.caps() ? c : eased(s, s.easeYaw);
+    }
+
+    public static float pitchCap(Rules r, CombatState s) {
+        float c = r.pitchCap(s.phase);
+        return c >= 0 || !r.caps() ? c : eased(s, s.easePitch);
+    }
+
+    private static float eased(CombatState s, float from) {
+        if (from < 0 || s.easeTotal <= 0 || s.easeTick >= s.easeTotal) return -1;
+        float k = 1f - s.easeTick / (float) s.easeTotal;
+        return k < 0.1f ? -1 : from / (k * k);
+    }
+
     /** Once a tick, after the state ticked: the aim follows the entity's look, capped for players. */
     public static void step(LivingEntity entity, CombatState s) {
         if (!capped(s.phase)) {
+            if (s.aiming) {
+                // the attack is over: the caps ease off through what is left of the recovery and a little more
+                Rules r = rules(entity.level().isClientSide());
+                s.easeTick = 0;
+                s.easeTotal = (s.phase == Phase.RECOVERY ? Math.max(0, s.length - s.tick) : 0) + Math.round(r.easeOut() * 20f);
+            } else if (s.easeTick < s.easeTotal) {
+                s.easeTick++;
+            }
             s.aiming = false;
             return;
         }
+        Rules capRules = rules(entity.level().isClientSide());
+        s.easeYaw = capRules.yawCap(s.phase);
+        s.easePitch = capRules.pitchCap(s.phase);
+        s.easeTotal = 0;
         float yaw = entity.getYRot();
         float pitch = entity.getXRot();
         if (!s.aiming) {

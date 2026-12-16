@@ -12,3 +12,7 @@
 - Axes and maces sink into what they hit; axes can't stab.
 - Maces: two-handed war hammers in four tiers. Vanilla's mace uses the mace class one-handed.
 - Damage kinds (slash, pierce, blunt) in the weapon classes, for later.
+- The ground only stops a blade when you look down at it.
+- Hits on blocks leave a small pixel-aligned scuff for a minute, bigger for harder hits.
+- Turn caps ease off for half a second after an attack instead of letting go at once (configurable).
+- Mushroom stems and caps catch blades like wood; an axe swings at them instead of breaking them at once.

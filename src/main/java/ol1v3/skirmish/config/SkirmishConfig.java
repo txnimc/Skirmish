@@ -61,6 +61,7 @@ public final class SkirmishConfig {
 
         public final ConfigGroup turning = group(0, "turning", "Turn caps and blades hitting blocks");
         public final ConfigBool turnCaps = b(true, "Turn Caps", "How fast you can turn while winding up and swinging is limited, so a swing can't be spun around (drags and accelerations still work within the caps). The server's own caps decide.");
+        public final ConfigFloat turnEaseOut = f(0.5f, 0f, 5f, "Turn Ease Out", "Seconds after the weapon is back in hand over which the turn cap eases off (it eases through the recovery too), so spinning the mouse during an attack doesn't send you spinning after it. 0 lets go at once.");
         public final ConfigFloat windupYawCap = f(120f, 15f, 3600f, "Windup Yaw Cap", "Degrees a second you can turn left and right during a wind-up.");
         public final ConfigFloat windupPitchCap = f(90f, 15f, 3600f, "Windup Pitch Cap", "Degrees a second you can look up and down during a wind-up.");
         public final ConfigFloat releaseYawCap = f(75f, 15f, 3600f, "Release Yaw Cap", "Degrees a second you can turn left and right while the swing is cutting.");

@@ -202,11 +202,6 @@
         "name": "random/anvil_land",
         "volume": 0.28,
         "pitch": 2.0
-      },
-      {
-        "name": "random/anvil_use",
-        "volume": 0.3,
-        "pitch": 1.9
       }
     ]
   },

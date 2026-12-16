@@ -26,7 +26,7 @@ public final class TurnLimiter {
         last = now;
         CombatState s = CombatHolder.of(player);
         TurnCap.Rules rules = TurnCap.rules(true);
-        float yc = rules.yawCap(s.phase), pc = rules.pitchCap(s.phase);
+        float yc = TurnCap.yawCap(rules, s), pc = TurnCap.pitchCap(rules, s);
         if (DebugPose.phase != null || (yc < 0 && pc < 0)) {
             active = false;
             return null;

@@ -1,0 +1,105 @@
+# Skirmish: blood, flinching, severed heads and limbs, crushed skulls (screenshots: look at them, with and without shaders).
+cmd time set 18000
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd setblock 8 -52 5 minecraft:stone
+cmd fill -3 -60 -4 8 -52 5 minecraft:air
+cmd setblock 8 -61 5 minecraft:grass_block
+cmd fill -3 -61 -4 8 -61 5 minecraft:stone
+cmd setblock 11 -51 8 minecraft:barrier
+cmd fill -6 -51 -7 11 -51 8 minecraft:air
+cmd difficulty easy
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+# a wounded zombie loses its head to a cut at the neck
+cmd summon minecraft:zombie 2.6 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:2f}
+wait 10
+java strike reset
+look -90 -2
+wait 3
+java swing 90
+wait 9
+shot behead_spray
+wait 15
+java strike minecraft:zombie head
+java gibs 1
+shot behead_after
+wait 30
+java splats 3
+camera back
+look -60 25
+wait 3
+shot behead_third_person
+camera first
+cmd execute as @e[type=minecraft:zombie] run kill @s
+wait 25
+# a heavy cut takes an arm off a living zombie; it fights on without it
+cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],attributes:[{id:"minecraft:max_health",base:12d}],Health:12f,HandItems:[{id:"minecraft:iron_sword",count:1},{}]}
+wait 10
+java strike reset
+look -90 12
+wait 3
+java swing 90
+wait 30
+java strike minecraft:zombie arm
+java severed minecraft:zombie arm
+camera back
+look -30 15
+wait 3
+shot arm_off
+camera first
+cmd execute as @e[type=minecraft:zombie] run kill @s
+wait 25
+# a low cut takes a leg
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],attributes:[{id:"minecraft:max_health",base:12d}],Health:12f}
+wait 10
+java strike reset
+look -90 34
+wait 3
+java swing 270
+wait 30
+java strike minecraft:zombie leg
+java severed minecraft:zombie leg
+camera back
+look -30 15
+wait 3
+shot leg_off
+camera first
+cmd execute as @e[type=minecraft:zombie] run kill @s
+wait 25
+# a mace caves a skull in
+cmd item replace entity @p weapon.mainhand with skirmish:iron_mace
+cmd summon minecraft:skeleton 2.8 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:2f}
+wait 10
+java strike reset
+look -90 0
+wait 3
+java swing overhead
+wait 22
+shot crushed
+wait 5
+java strike minecraft:skeleton head
+java severed minecraft:skeleton crushed
+wait 20
+# a flinch: a healthy zombie leans away from a blow
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],attributes:[{id:"minecraft:max_health",base:200d}],Health:200f}
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 10
+camera back
+look 0 10
+wait 3
+java swing 90
+wait 9
+shot flinch
+wait 20

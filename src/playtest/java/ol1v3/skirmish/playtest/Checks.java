@@ -1,5 +1,6 @@
 package ol1v3.skirmish.playtest;
 
+import ol1v3.skirmish.combat.Strikes;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -250,6 +251,39 @@ public final class Checks implements CheckSet {
                 net.minecraft.world.item.TooltipFlag.NORMAL, lines);
             String text = lines.size() > 1 ? lines.get(1).getString() : "(none)";
             return ol1v3.comparator.api.Checks.result(text.contains(parts[1]), parts[0] + ": " + text);
+        });
+
+        // java severed <entity id> <head|crushed|right_arm|left_arm|right_leg|left_leg|arm|leg|none>: what the nearest such
+        // entity has lost, on the server and as the client draws it
+        ol1v3.comparator.api.Checks.registerWithArgument("severed", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            LivingEntity target = nearest(parts[0]);
+            if (target == null) return ol1v3.comparator.api.Checks.result(false, "no " + parts[0] + " near the player");
+            int server = CombatHolder.of(target).severed;
+            int client = ol1v3.skirmish.client.Wounds.severed(target.getId());
+            int want = switch (parts[1]) {
+                case "head" -> ol1v3.skirmish.body.Severing.HEAD;
+                case "crushed" -> ol1v3.skirmish.body.Severing.HEAD_CRUSHED;
+                case "right_arm" -> ol1v3.skirmish.body.Severing.RIGHT_ARM;
+                case "left_arm" -> ol1v3.skirmish.body.Severing.LEFT_ARM;
+                case "right_leg" -> ol1v3.skirmish.body.Severing.RIGHT_LEG;
+                case "left_leg" -> ol1v3.skirmish.body.Severing.LEFT_LEG;
+                case "arm" -> ol1v3.skirmish.body.Severing.RIGHT_ARM | ol1v3.skirmish.body.Severing.LEFT_ARM;
+                case "leg" -> ol1v3.skirmish.body.Severing.LEGS;
+                default -> 0;
+            };
+            boolean ok = want == 0 ? server == 0 && client == 0 : (server & want) != 0 && (client & want) != 0;
+            return ol1v3.comparator.api.Checks.result(ok, "server " + server + ", client " + client + " (" + Strikes.last + ")");
+        });
+
+        // java gibs <n>: at least n severed parts lie about; java splats <n>: at least n blood splashes on blocks
+        ol1v3.comparator.api.Checks.registerWithArgument("gibs", arg -> {
+            int n = ol1v3.skirmish.client.Gibs.count();
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(arg.trim()), n + " severed parts");
+        });
+        ol1v3.comparator.api.Checks.registerWithArgument("splats", arg -> {
+            int n = ol1v3.skirmish.client.ImpactMarks.splats();
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(arg.trim()), n + " blood splashes, " + ol1v3.skirmish.client.Wounds.hits + " hits seen");
         });
 
         // java hurt <entity id> <yes|no>: whether the nearest such entity to the player lost health

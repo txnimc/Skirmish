@@ -22,6 +22,14 @@ public final class Network {
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Rules.TYPE, Payloads.Rules.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Mark.TYPE, Payloads.Mark.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Hit.TYPE, Payloads.Hit.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Severed.TYPE, Payloads.Severed.CODEC);
+        net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                int mask = ol1v3.skirmish.combat.CombatHolder.of(living).severed;
+                if (mask != 0) toPlayer(player, new Payloads.Severed(entity.getId(), mask));
+            }
+        });
         ServerPlayNetworking.registerGlobalReceiver(Payloads.Intent.TYPE, (payload, context) -> ServerCombat.onIntent(context.player(), payload));
     }
 
@@ -38,6 +46,12 @@ public final class Network {
         for (ServerPlayer player : PlayerLookup.tracking(entity)) {
             if (player != entity) toPlayer(player, payload);
         }
+    }
+
+    /** To every player who can see the entity, and the entity itself when it is a player. */
+    public static void toTrackingAndSelf(Entity entity, CustomPacketPayload payload) {
+        toTracking(entity, payload);
+        if (entity instanceof ServerPlayer self) toPlayer(self, payload);
     }
 
     /** To every player who can see this block. */

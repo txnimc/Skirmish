@@ -5,4 +5,8 @@ public interface PoseCarrier {
     ThirdPersonAnimation.Pose skirmish$pose();
 
     void skirmish$setPose(ThirdPersonAnimation.Pose pose);
+
+    WoundLook skirmish$wounds();
+
+    void skirmish$setWounds(WoundLook wounds);
 }

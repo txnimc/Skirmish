@@ -26,6 +26,11 @@ public final class SkirmishClient {
         ClientTickEvents.END_CLIENT_TICK.register(ClientCombat::tick);
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(ol1v3.skirmish.client.Tooltips::append);
         ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.ImpactMarks::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.Wounds::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.Gibs::tick);
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Hit.TYPE, (payload, context) -> ol1v3.skirmish.client.Wounds.onHit(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Severed.TYPE, (payload, context) -> ol1v3.skirmish.client.Wounds.onSevered(payload));
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(ol1v3.skirmish.client.Gibs::submit);
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(ol1v3.skirmish.client.ImpactMarks::submit);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Skirmish.id("combat"), CombatHud::extract);
         Skirmish.LOG.info("{} client ready", Skirmish.NAME);

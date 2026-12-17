@@ -120,4 +120,55 @@ public final class Payloads {
             return TYPE;
         }
     }
+
+    /**
+     * Server to client: a blow landed. Where and which way the blade went, the body part, the damage kind, how much of
+     * the target's health it took (0 to 1), what it bleeds and what came of it (killed, a part severed or crushed).
+     */
+    public record Hit(int entityId, int attackerId, float x, float y, float z, float cx, float cy, float cz, int kind, int part, int blood,
+                      float share, int flags, int severed) implements CustomPacketPayload {
+        public static final int KILLED = 1, SEVERED = 2, CRUSHED = 4, STAB = 8, THROWN = 16;
+        public static final Type<Hit> TYPE = new Type<>(Skirmish.id("hit"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hit> CODEC = CustomPacketPayload.codec(
+            (p, buf) -> {
+                buf.writeVarInt(p.entityId);
+                buf.writeVarInt(p.attackerId + 1);
+                buf.writeFloat(p.x);
+                buf.writeFloat(p.y);
+                buf.writeFloat(p.z);
+                buf.writeByte(Math.round(Math.clamp(p.cx, -1f, 1f) * 127));
+                buf.writeByte(Math.round(Math.clamp(p.cy, -1f, 1f) * 127));
+                buf.writeByte(Math.round(Math.clamp(p.cz, -1f, 1f) * 127));
+                buf.writeByte(p.kind);
+                buf.writeByte(p.part);
+                buf.writeByte(p.blood);
+                buf.writeByte(Math.round(Math.clamp(p.share, 0f, 1f) * 100));
+                buf.writeByte(p.flags);
+                buf.writeByte(p.severed);
+            },
+            buf -> new Hit(buf.readVarInt(), buf.readVarInt() - 1, buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                buf.readByte() / 127f, buf.readByte() / 127f, buf.readByte() / 127f, buf.readByte(), buf.readByte(), buf.readByte(),
+                buf.readByte() / 100f, buf.readByte(), buf.readByte()));
+
+        @Override
+        public Type<Hit> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: the parts an entity has lost (sent when a player starts seeing it). */
+    public record Severed(int entityId, int mask) implements CustomPacketPayload {
+        public static final Type<Severed> TYPE = new Type<>(Skirmish.id("severed"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Severed> CODEC = CustomPacketPayload.codec(
+            (p, buf) -> {
+                buf.writeVarInt(p.entityId);
+                buf.writeByte(p.mask);
+            },
+            buf -> new Severed(buf.readVarInt(), buf.readByte()));
+
+        @Override
+        public Type<Severed> type() {
+            return TYPE;
+        }
+    }
 }

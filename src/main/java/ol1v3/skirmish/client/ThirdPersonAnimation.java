@@ -47,6 +47,7 @@ public final class ThirdPersonAnimation {
     public static void extract(LivingEntity entity, LivingEntityRenderState state, float partialTick) {
         if (!(state instanceof PoseCarrier carrier)) return;
         carrier.skirmish$setPose(poseFor(entity, partialTick));
+        carrier.skirmish$setWounds(WoundLook.of(entity, partialTick));
     }
 
     private static Pose poseFor(LivingEntity entity, float partialTick) {
@@ -86,6 +87,9 @@ public final class ThirdPersonAnimation {
     /** After the model's own setupAnim. */
     public static void apply(Model<?> model, Object state) {
         if (!(model instanceof HumanoidModel<?> humanoid) || !(state instanceof PoseCarrier carrier)) return;
+        WoundLook wounds = carrier.skirmish$wounds();
+        if (wounds != null) wounds.hide(humanoid);
+        else WoundLook.restore();
         Pose pose = carrier.skirmish$pose();
         if (pose == null || pose.weight <= 0f || !(state instanceof LivingEntityRenderState living)) return;
         HumanoidArm mainArm = state instanceof ArmedEntityRenderState armed ? armed.mainArm : HumanoidArm.RIGHT;

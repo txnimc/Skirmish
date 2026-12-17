@@ -5,6 +5,11 @@ cmd time set 6000
 cmd weather clear
 cmd gamerule advance_time false
 cmd gamemode survival @a
+cmd gamerule spawn_mobs false
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -3 -60 -4 8 -55 5 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
 cmd effect give @a minecraft:luck 1 0 true
 cmd effect clear @a
 cmd effect give @a minecraft:resistance infinite 4 true

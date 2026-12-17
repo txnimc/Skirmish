@@ -37,6 +37,8 @@ public final class CombatState {
     public float lastImpactAt;
     /** Ticks the current phase stands still: the blade held in what it just cut (hitstop). */
     public int hold;
+    /** Parts this body has lost ({@link ol1v3.skirmish.body.Severing} bits). */
+    public int severed;
     /** A mob's resistance to being flinched out of a wind-up by light blows (0: none). */
     public int poise;
     /** Ticks spent in the current phase. */

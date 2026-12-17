@@ -16,4 +16,10 @@ abstract class ModelFeatureRendererMixin {
         Model<? super S> model = submit.model();
         ThirdPersonAnimation.apply(model, submit.state());
     }
+
+    /** Parts hidden for a wound are shown again once that model is drawn (models are shared between entities). */
+    @Inject(method = "prepareModel", at = @At("TAIL"))
+    private <S> void skirmish$unhide(ModelFeatureRenderer.Submit<S> submit, CallbackInfo ci) {
+        ol1v3.skirmish.client.WoundLook.restore();
+    }
 }

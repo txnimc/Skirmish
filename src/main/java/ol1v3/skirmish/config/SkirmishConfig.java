@@ -75,6 +75,10 @@ public final class SkirmishConfig {
         public final ConfigFloat mobStaminaDrain = f(10f, 0f, 1000f, "Mob Stamina Drain", "Stamina a player loses when parrying a mob.");
         public final ConfigFloat mobReachBonus = f(0.6f, 0f, 3f, "Mob Reach Leeway", "Extra reach a mob's hit has when its wind-up ends (step back to make it miss).");
 
+        public final ConfigGroup gore = group(0, "gore", "Wounds");
+        public final ConfigBool dismemberment = b(true, "Dismemberment", "Killing blows with a blade can take heads and limbs off humanoid mobs (#skirmish body files with severable: true), and a heavy cut can take a limb off a living one: without an arm it fights on, without a leg it limps. Players are never dismembered. Off: wounds bleed but nothing comes off.");
+        public final ConfigFloat severShare = f(0.45f, 0.05f, 5f, "Sever Share", "A cut to an arm or leg that does at least this share of the mob's max health takes the limb off without killing it.");
+
         public final ConfigGroup debug = group(0, "debug", "Debugging");
         public final ConfigBool debugTrace = b(false, "Show Swing Trace", "Sparks along the part of the weapon that can hit, every tick of every player's swing: what the server checks for hits.");
 
@@ -91,6 +95,14 @@ public final class SkirmishConfig {
         public final ConfigInt directionMemory = i(12, 1, 200, "Angle Memory", "Ticks the last mouse angle is kept before swings go back to the default angle.");
         public final ConfigInt defaultAngle = i(90, 0, 355, "Default Angle", "The angle swings come from when the mouse hasn't moved lately, as on a clock face in degrees: 0 overhead, 90 from the right, 270 from the left, 135 low right.");
         public final ConfigBool sneakUsesItem = b(true, "Sneak Uses Item", "Sneak + right click uses the weapon the vanilla way (throw a trident, charge a spear) instead of parrying.");
+
+        public final ConfigGroup gore = group(0, "gore", "Blood and wounds (what you see; the server decides what comes off)");
+        public final ConfigBool blood = b(true, "Blood", "Blood sprays from cuts, drips from wounds and weapons and splashes the ground. Off: no blood at all (severed parts still fall).");
+        public final ConfigFloat bloodAmount = f(1f, 0f, 4f, "Blood Amount", "How much blood: 0.5 is half as many drops, 2 twice as many.");
+        public final ConfigInt bloodSeconds = i(45, 1, 600, "Blood Stays", "Seconds a splash of blood stays on the ground (it fades out over the last few).");
+        public final ConfigInt partSeconds = i(30, 1, 600, "Severed Parts Stay", "Seconds a severed head or limb lies on the ground.");
+        public final ConfigBool flinch = b(true, "Flinch", "Struck creatures recoil away from the blow (also with Fresh Animations models).");
+        public final ConfigFloat hitFeedback = f(1f, 0f, 2f, "Hit Feedback", "How much your view kicks when your blow lands: 0 none, 1 a little, 2 a lot.");
 
         public final ConfigGroup hud = group(0, "hud", "Display");
         public final ConfigBool showIndicator = b(true, "Direction Indicator", "A small clock hand by the crosshair pointing where your swing comes from, and red ones for attacks coming at you.");

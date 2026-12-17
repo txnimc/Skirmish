@@ -72,7 +72,7 @@ public final class Anatomy {
         switch (body.shape()) {
             case HUMANOID -> {
                 // the neck counts: a blow aimed at the face that drops a little still takes the head
-                if (y >= entity.getEyeHeight() - headR * 1.3) return BodyPart.HEAD;
+                if (y >= entity.getEyeHeight() - headR * 1.5) return BodyPart.HEAD;
                 if (y < h * body.shape().legs()) return BodyPart.LEG;
                 double lateral = Math.abs(lateral(entity, point));
                 return lateral > w * 0.34 ? BodyPart.ARM : BodyPart.TORSO;

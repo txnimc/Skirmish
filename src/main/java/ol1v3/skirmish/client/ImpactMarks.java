@@ -1,5 +1,6 @@
 package ol1v3.skirmish.client;
 
+import ol1v3.skirmish.config.SkirmishConfig;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
@@ -22,13 +23,14 @@ import net.minecraft.world.phys.Vec3;
  * the block changes. At most {@link #MAX} at once, the oldest dropped first.
  */
 public final class ImpactMarks {
-    private static final int MAX = 256;
+    private static final int MAX = 600;
     private static final int LIFE = 1200, FADE = 200;
     /** A white texture: the vertex colour is the shade (0.5 leaves the block as it is). */
     private static final Identifier WHITE = Skirmish.id("textures/misc/mark.png");
     private static final Deque<Mark> MARKS = new ArrayDeque<>();
 
-    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, float[] shade, long born) {
+    /** {@code argb}: a colour per texel of the size x size square, 0 where nothing is drawn. */
+    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, int[] argb, long born, int life) {
     }
 
     private ImpactMarks() {
@@ -44,7 +46,7 @@ public final class ImpactMarks {
         int u0 = Math.clamp((int) Math.floor(uv[0] * 16) - size / 2, 0, 16 - size);
         int v0 = Math.clamp((int) Math.floor(uv[1] * 16) - size / 2, 0, 16 - size);
         RandomSource random = RandomSource.create(m.pos().asLong() * 31 + u0 * 17L + v0);
-        float[] shade = new float[size * size];
+        int[] argb = new int[size * size];
         double c = (size - 1) / 2.0;
         for (int j = 0; j < size; j++) {
             for (int i = 0; i < size; i++) {
@@ -55,16 +57,73 @@ public final class ImpactMarks {
                 else if (d < 0.5) v = 0.2f + random.nextFloat() * 0.05f;           // the dent
                 else if (random.nextFloat() < 0.3f) v = 0.78f;                     // a bright scrape at the rim
                 else v = 0.32f + random.nextFloat() * 0.06f;
-                shade[j * size + i] = v;
+                if (v < 0) continue;
+                // darker than half: black, lighter: white, the further from half the more opaque
+                int g = v < 0.5f ? 0 : 255;
+                int alpha = Math.round(Math.min(1f, Math.abs(v - 0.5f) * 2.2f) * 255);
+                argb[j * size + i] = alpha << 24 | g << 16 | g << 8 | g;
             }
         }
-        MARKS.addLast(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, shade, mc.level.getGameTime()));
+        add(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, argb, mc.level.getGameTime(), LIFE));
+    }
+
+    private static void add(Mark mark) {
+        MARKS.addLast(mark);
         while (MARKS.size() > MAX) MARKS.removeFirst();
     }
 
+    /**
+     * A splash of blood on a block face: a ragged blot of about {@code size} texels across around the point, darker
+     * in the middle, with a drop or two beside it. Stays for the client's "Blood Stays" seconds.
+     */
+    public static void splat(BlockPos pos, Direction face, Vec3 point, int color, int size) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || size <= 0) return;
+        size = Math.clamp(size, 1, 7);
+        int box = size + 2;
+        double[] uv = faceUv(pos, face, point);
+        int cu = (int) Math.floor(uv[0] * 16), cv = (int) Math.floor(uv[1] * 16);
+        int u0 = Math.clamp(cu - box / 2, 0, 16 - box), v0 = Math.clamp(cv - box / 2, 0, 16 - box);
+        RandomSource random = RandomSource.create();
+        int[] argb = new int[box * box];
+        double c = (box - 1) / 2.0, r = size / 2.0 + 0.3;
+        int rgb = color & 0xFFFFFF;
+        int dark = darker(rgb, 0.7f);
+        for (int j = 0; j < box; j++) {
+            for (int i = 0; i < box; i++) {
+                double d = Math.hypot(i - c, j - c);
+                if (d > r * (0.7 + random.nextFloat() * 0.5)) continue;
+                boolean core = d < r * 0.5;
+                int alpha = core ? 225 : 170 + random.nextInt(40);
+                argb[j * box + i] = alpha << 24 | (core ? dark : rgb);
+            }
+        }
+        // a stray drop beside the blot
+        if (size >= 2 && random.nextFloat() < 0.7f) {
+            int i = random.nextBoolean() ? 0 : box - 1, j = random.nextInt(box);
+            if (random.nextBoolean()) {
+                int t = i;
+                i = j;
+                j = t;
+            }
+            argb[j * box + i] = 190 << 24 | rgb;
+        }
+        int life = SkirmishConfig.client().bloodSeconds.get() * 20;
+        add(new Mark(pos, mc.level.getBlockState(pos), face, u0, v0, box, argb, mc.level.getGameTime(), life));
+    }
+
+    private static int darker(int rgb, float f) {
+        int r = Math.round((rgb >> 16 & 0xFF) * f), g = Math.round((rgb >> 8 & 0xFF) * f), b = Math.round((rgb & 0xFF) * f);
+        return r << 16 | g << 8 | b;
+    }
+
     /** For playtests: the marks shown now, as "x y z face size" lines. */
+    public static int splats() {
+        return (int) MARKS.stream().filter(m -> m.life != LIFE).count();
+    }
+
     public static java.util.List<String> describe() {
-        return MARKS.stream().map(m -> m.pos.toShortString() + " " + m.face + " " + m.size).toList();
+        return MARKS.stream().filter(m -> m.life == LIFE).map(m -> m.pos.toShortString() + " " + m.face + " " + m.size).toList();
     }
 
     /** Once a tick: old marks and marks on changed blocks go. */
@@ -76,7 +135,7 @@ public final class ImpactMarks {
         long now = mc.level.getGameTime();
         for (Iterator<Mark> it = MARKS.iterator(); it.hasNext(); ) {
             Mark m = it.next();
-            if (now - m.born >= LIFE || now < m.born || mc.level.getBlockState(m.pos) != m.state) it.remove();
+            if (now - m.born >= m.life || now < m.born || mc.level.getBlockState(m.pos) != m.state) it.remove();
         }
     }
 
@@ -88,7 +147,7 @@ public final class ImpactMarks {
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(WHITE), (pose, buffer) -> {
             for (Mark m : MARKS) {
                 if (m.pos.distToCenterSqr(cam) > 64 * 64) continue;
-                float fade = Math.clamp((LIFE - (now - m.born)) / (float) FADE, 0f, 1f);
+                float fade = Math.clamp((m.life - (now - m.born)) / (float) Math.min(FADE, m.life / 4), 0f, 1f);
                 int light = net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, m.pos.relative(m.face));
                 Direction f = m.face;
                 // the face's plane, a hair outside the block
@@ -97,17 +156,17 @@ public final class ImpactMarks {
                 Vec3 origin = Vec3.atLowerCornerOf(m.pos).add(0.5, 0.5, 0.5).add(n.scale(0.5 + 0.002)).subtract(cam);
                 for (int j = 0; j < m.size; j++) {
                     for (int i = 0; i < m.size; i++) {
-                        float v = m.shade[j * m.size + i];
-                        if (v < 0) continue;
-                        // darker than half: black, lighter: white, the further from half the more opaque
-                        int g = v < 0.5f ? 0 : 255;
-                        int alpha = Math.round(Math.min(1f, Math.abs(v - 0.5f) * 2.2f) * fade * 255);
+                        int c = m.argb[j * m.size + i];
+                        if (c == 0) continue;
+                        int alpha = Math.round((c >>> 24) * fade);
+                        if (alpha <= 0) continue;
+                        int rgb = c & 0xFFFFFF;
                         double a0 = (m.u0 + i) / 16.0 - 0.5, a1 = (m.u0 + i + 1) / 16.0 - 0.5;
                         double b0 = (m.v0 + j) / 16.0 - 0.5, b1 = (m.v0 + j + 1) / 16.0 - 0.5;
-                        vertex(buffer, pose, origin, axes, n, a0, b0, g, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b0, g, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b1, g, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a0, b1, g, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b0, rgb, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b0, rgb, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a1, b1, rgb, alpha, light);
+                        vertex(buffer, pose, origin, axes, n, a0, b1, rgb, alpha, light);
                     }
                 }
             }
@@ -115,11 +174,11 @@ public final class ImpactMarks {
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
-                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int g, int alpha, int light) {
+                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int rgb, int alpha, int light) {
         Vec3 p = origin.add(axes[0].scale(a)).add(axes[1].scale(b));
         // every element a block-like format can have: shader mods (Iris) swap in formats with overlay and normal, and a
         // vertex missing one of them is a crash. Elements the format hasn't got are skipped by the buffer.
-        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(g, g, g, alpha).setUv(0.5f, 0.5f)
+        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, alpha).setUv(0.5f, 0.5f)
             .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light)
             .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
     }

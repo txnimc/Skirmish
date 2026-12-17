@@ -24,6 +24,7 @@ abstract class FirstPersonRendererMixin {
                                 InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack,
                                 SubmitNodeCollector collector, int lightCoords, CallbackInfo ci) {
         FirstPersonAnimation.begin(poseStack, hand);
+        ol1v3.skirmish.client.Moves.firstPerson(poseStack, hand, partialTicks);
     }
 
     @Inject(method = "submitArmWithItem", at = @At("TAIL"))

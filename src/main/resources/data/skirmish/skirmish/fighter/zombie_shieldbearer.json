@@ -1,0 +1,25 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 14,
+  "tier": "trained",
+  "role": "shield",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:iron_sword",
+      "minecraft:stone_axe"
+    ],
+    "offhand": [
+      "minecraft:shield"
+    ],
+    "head": [
+      "minecraft:leather_helmet",
+      ""
+    ]
+  }
+}

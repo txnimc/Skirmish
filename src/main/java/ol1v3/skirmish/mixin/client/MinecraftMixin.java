@@ -23,9 +23,18 @@ abstract class MinecraftMixin {
         if (down && self.player != null && ClientCombat.blocksContinuedAttack(self)) ci.cancel();
     }
 
+    @Inject(method = "handleKeybinds", at = @At("HEAD"))
+    private void skirmish$attackFromShield(CallbackInfo ci) {
+        ClientCombat.attackFromShield((Minecraft) (Object) this);
+    }
+
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void skirmish$parry(CallbackInfo ci) {
         Minecraft self = (Minecraft) (Object) this;
+        if (ClientCombat.holdsShieldDown(self)) {
+            ci.cancel();
+            return;
+        }
         if (self.player != null && self.gameMode != null && !self.gameMode.isDestroying() && !self.player.isHandsBusy()
             && ClientCombat.onUseClick(self)) {
             ci.cancel();

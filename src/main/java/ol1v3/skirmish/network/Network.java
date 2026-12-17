@@ -19,6 +19,7 @@ public final class Network {
         PayloadTypeRegistry.serverboundPlay().register(Payloads.Intent.TYPE, Payloads.Intent.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Sync.TYPE, Payloads.Sync.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Stamina.TYPE, Payloads.Stamina.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Move.TYPE, Payloads.Move.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Rules.TYPE, Payloads.Rules.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Mark.TYPE, Payloads.Mark.CODEC);

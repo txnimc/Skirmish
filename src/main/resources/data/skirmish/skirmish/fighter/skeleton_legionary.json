@@ -1,0 +1,24 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:parched"
+  ],
+  "weight": 6,
+  "tier": "veteran",
+  "role": "shield",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_sword",
+      "minecraft:stone_sword"
+    ],
+    "offhand": [
+      "minecraft:shield"
+    ],
+    "head": [
+      "minecraft:iron_helmet",
+      "minecraft:chainmail_helmet"
+    ]
+  },
+  "min_difficulty": 1.0
+}

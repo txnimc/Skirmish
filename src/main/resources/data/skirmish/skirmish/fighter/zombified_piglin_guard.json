@@ -1,0 +1,20 @@
+{
+  "entities": [
+    "minecraft:zombified_piglin"
+  ],
+  "weight": 15,
+  "tier": "trained",
+  "role": "shield",
+  "loadout": {
+    "mainhand": [
+      "minecraft:golden_sword"
+    ],
+    "offhand": [
+      "minecraft:shield"
+    ],
+    "head": [
+      "minecraft:golden_helmet",
+      ""
+    ]
+  }
+}

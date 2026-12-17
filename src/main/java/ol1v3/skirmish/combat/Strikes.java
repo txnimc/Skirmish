@@ -43,6 +43,7 @@ public final class Strikes {
                 if (ServerCombat.parry(living, ts, attacker, as, weapon.staminaDrain())) return Outcome.STOPPED;
             }
             part = Anatomy.locate(living, hit.core());
+            if (Shields.block(living, ts, attacker, as, weapon, part, hit.point(), hit.t()) == Shields.Result.BLOCKED) return Outcome.STOPPED;
         }
         AttackStats stats = weapon.stats(as.type);
         DamageKind kind = weapon.damageKind(as.type);

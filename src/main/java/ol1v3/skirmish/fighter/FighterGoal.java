@@ -8,6 +8,8 @@ import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.MobCombat;
 import ol1v3.skirmish.combat.Phase;
 import ol1v3.skirmish.combat.ServerCombat;
+import ol1v3.skirmish.combat.Shields;
+import ol1v3.skirmish.combat.Kicks;
 import ol1v3.skirmish.combat.Swing;
 import ol1v3.skirmish.config.SkirmishConfig;
 import ol1v3.skirmish.registry.ModSounds;
@@ -70,6 +72,12 @@ public final class FighterGoal extends Goal {
     private int repath;
     private int lastHurtTime;
     private String doing = "";
+    /** A shield-bearer's guard: up from {@code guardFrom} to {@code guardUntil} (game time) to take a blow it saw coming. */
+    private long guardFrom = -1, guardUntil = -1;
+    /** The target is turtling behind a guard: step in close enough to kick it open. */
+    private boolean closeToKick;
+    /** A shield-bearer's patience: ticks it has waited behind its shield for an opening. */
+    private int patience;
     private boolean named;
 
     public FighterGoal(Mob mob) {
@@ -196,7 +204,9 @@ public final class FighterGoal extends Goal {
         moods(s);
         noteOutcome(s);
         defend(s, w, now);
+        kickIfTurtling(s);
         attack(s, w);
+        shieldWork(s, now);
         move(s);
         mob.getLookControl().setLookAt(target, 30f, 30f);
         debugName(s);
@@ -295,6 +305,23 @@ public final class FighterGoal extends Goal {
         if (w == null) parry = 0f;
         int remaining = ts.length - ts.tick;
         float r = random.nextFloat();
+        if (shield() && s.shieldDown <= 0) {
+            // a shield is easier than a parry: most see it coming in time; the best raise it at the last moment
+            // (a perfect block that throws you off balance), the rest as soon as they see it
+            float guard = Math.min(0.95f, parry + 0.4f * Math.min(1f, skill));
+            if (r < guard) {
+                int delay = 5;
+                int lead = switch (tier()) {
+                    case ELITE -> delay + 1 + random.nextInt(2);
+                    case VETERAN -> delay + 2 + random.nextInt(4);
+                    default -> remaining;
+                };
+                guardFrom = now + Math.max(0, remaining - lead);
+                guardUntil = now + remaining + 8;
+                parriesSeen++;
+                return;
+            }
+        }
         if (r < parry && s.stamina > tw.staminaDrain() * 0.5f) {
             int window = w.parryWindow();
             // the trained raise their guard as soon as they see it coming (a feint takes them); the best wait for it
@@ -309,6 +336,46 @@ public final class FighterGoal extends Goal {
             parriesSeen++;
         } else if (r < parry + dodge && s.canDodge() && s.stamina >= SkirmishConfig.common().dodgeCost.get().floatValue() * 0.6f) {
             dodge(s);
+        }
+    }
+
+    private boolean shield() {
+        return Shields.enabled() && Shields.hasShield(mob);
+    }
+
+    /**
+     * The shield: up while a blow it read is coming, while it waits its turn in the ring (a shield wall), and against a
+     * drawn bow; down for its own swings and kicks and while the guard is broken.
+     */
+    private void shieldWork(CombatState s, long now) {
+        if (!shield()) return;
+        boolean want = now >= guardFrom && now <= guardUntil;
+        // the guard is its stance: up whenever it isn't swinging, once the target is near
+        if (s.isIdle() && mob.distanceTo(target) < 6.0) want = true;
+        if (target.isUsingItem() && (target.getUseItem().getItem() instanceof net.minecraft.world.item.BowItem
+            || target.getUseItem().getItem() instanceof net.minecraft.world.item.CrossbowItem)) want = true;
+        if (s.phase.isAttack() || s.phase == Phase.FEINT || s.phase == Phase.STAGGER || (s.kick >= 0 && !s.bash) || s.shieldDown > 0 || s.exhausted) want = false;
+        if (s.kick >= 0 && s.bash && s.shieldDown <= 0) want = true; // a bash is the shield driven forward: it stays up
+        if (want) Shields.raise(mob);
+        else if (Shields.raising(mob)) mob.stopUsingItem();
+    }
+
+    /** Against someone hiding behind a shield (or parrying over and over): the trained step in and kick or bash it open. */
+    private void kickIfTurtling(CombatState s) {
+        closeToKick = false;
+        if (tier() == Tier.FODDER || s.kick >= 0 || !s.isIdle() || s.exhausted || falter > 0) return;
+        CombatState ts = CombatHolder.of(target);
+        boolean turtling = (Shields.raising(target) && target.getTicksUsingItem() > 12) || ts.phase == Phase.PARRY;
+        if (!turtling) return;
+        closeToKick = member != null && member.token;
+        double gap = mob.distanceTo(target) - target.getBbWidth() * 0.5;
+        if (gap > 1.3) return;
+        float chance = (tier() == Tier.ELITE ? 0.18f : tier() == Tier.VETERAN ? 0.12f : 0.06f) * skill();
+        if (mob.getRandom().nextFloat() >= chance) return;
+        if (Kicks.start(mob, s)) {
+            mob.getNavigation().stop();
+            ServerCombat.broadcast(mob, s, false);
+            FighterStats.kicks++;
         }
     }
 
@@ -377,12 +444,14 @@ public final class FighterGoal extends Goal {
         }
         if (!s.canStartAttack() || s.stamina <= 0f || member == null) return;
         boolean riposte = s.riposteTicks > 0 && s.phase != Phase.RECOVERY;
+        long time = mob.level().getGameTime();
+        if (!riposte && time >= guardFrom && time <= guardUntil) return; // behind the shield, waiting for the blow
         boolean combo = s.phase == Phase.RECOVERY && chainLeft > 0 && !s.bounced;
         boolean after = followUp && s.phase == Phase.IDLE;
         double gap = mob.distanceTo(target) - target.getBbWidth() * 0.5;
         boolean inReach = gap <= w.reach() * 0.95;
         if (riposte) {
-            float chance = (0.35f + tier().combo + skills().combo()) * skill();
+            float chance = (0.35f + tier().combo + skills().combo() + (shield() ? 0.3f : 0f)) * skill();
             if (!inReach || mob.getRandom().nextFloat() >= chance) {
                 s.riposteTicks = 0;
                 return;
@@ -400,6 +469,10 @@ public final class FighterGoal extends Goal {
             boolean opening = (ts.phase == Phase.RECOVERY && ts.bounced) || ts.phase == Phase.STAGGER || (ts.exhausted && tier() != Tier.FODDER);
             if (attackDelay > 0 && !(opening && tier().ordinal() >= Tier.TRAINED.ordinal())) return;
             if (s.phase != Phase.IDLE) return;
+            // behind a shield it waits for you to open up (a whiff, a stagger, a block it can answer); only a
+            // long stand-off draws it out
+            if (shield() && !opening && patience++ < 45 + mob.getRandom().nextInt(30)) return;
+            patience = 0;
         }
         int angle = nextAngle(w, false);
         AttackType type = angle < 0 ? AttackType.STAB : Swing.category(angle);
@@ -550,6 +623,12 @@ public final class FighterGoal extends Goal {
                 }
             }
             doing = falter > 0 ? "falter" : "back off";
+            return;
+        }
+        if (closeToKick) {
+            mob.getNavigation().stop();
+            mob.getMoveControl().setWantedPosition(target.getX(), target.getY(), target.getZ(), speed);
+            doing = "kick";
             return;
         }
         Vec3 spot = squad.spot(member);

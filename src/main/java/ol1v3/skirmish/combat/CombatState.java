@@ -88,6 +88,14 @@ public final class CombatState {
     /** Client: the max stamina the server uses. */
     public float knownMax = -1;
 
+    /** A kick or shield bash under way: ticks since it began, or -1. */
+    public int kick = -1;
+    public boolean bash;
+    /** Ticks this entity's shield can't be raised (broken). */
+    public int shieldDown;
+    /** Server: game time the shield came up (to tell a perfect block), or -1. */
+    public long shieldUpAt = -1;
+
     public boolean isIdle() {
         return phase == Phase.IDLE;
     }
@@ -141,7 +149,7 @@ public final class CombatState {
     }
 
     public boolean canAct() {
-        return !exhausted;
+        return !exhausted && kick < 0;
     }
 
     // --- what is allowed now -------------------------------------------------------------------------------------

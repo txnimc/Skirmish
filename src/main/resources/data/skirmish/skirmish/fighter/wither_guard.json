@@ -1,0 +1,17 @@
+{
+  "entities": [
+    "minecraft:wither_skeleton"
+  ],
+  "weight": 15,
+  "tier": "veteran",
+  "role": "shield",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:iron_axe"
+    ],
+    "offhand": [
+      "minecraft:shield"
+    ]
+  }
+}

@@ -169,6 +169,40 @@ public final class ClientCombat {
         send(Payloads.Intent.FEINT, AttackType.RIGHT, 0);
     }
 
+    /** The kick key: a kick, or with a shield up a shield bash. */
+    public static void kick(LocalPlayer player) {
+        if (player.isSpectator() || player.isPassenger()) return;
+        CombatState s = CombatHolder.of(player);
+        if (!ol1v3.skirmish.combat.Kicks.canKick(player, s) || exhausted || stamina <= 0f) return;
+        if (s.phase != Phase.IDLE) s.reset();
+        s.kick = 0;
+        s.bash = ol1v3.skirmish.combat.Shields.raising(player);
+        send(Payloads.Intent.KICK, AttackType.RIGHT, 0);
+    }
+
+    /**
+     * Left click while a shield is up (vanilla would swallow it): the shield drops and the swing goes, a riposte
+     * when it follows a block. True when it was taken.
+     */
+    public static boolean attackFromShield(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || mc.gameMode == null || !ol1v3.skirmish.combat.Shields.raising(player)) return false;
+        if (heldWeapon(player) == null || !mc.options.keyAttack.consumeClick()) return false;
+        while (mc.options.keyAttack.consumeClick()) {
+        }
+        mc.gameMode.releaseUsingItem(player);
+        onAttackClick(mc);
+        return true;
+    }
+
+    /** While your own swing or kick is under way, a held right click doesn't bring the shield back up. */
+    public static boolean holdsShieldDown(Minecraft mc) {
+        LocalPlayer player = mc.player;
+        if (player == null || !isShield(player.getOffhandItem()) || heldWeapon(player) == null) return false;
+        CombatState s = CombatHolder.of(player);
+        return s.kick >= 0 || s.phase == Phase.WINDUP || s.phase == Phase.RELEASE || (s.phase == Phase.RECOVERY && s.tick < s.length / 2);
+    }
+
     public static void dodge(LocalPlayer player) {
         CombatState s = CombatHolder.of(player);
         SkirmishConfig.Common config = SkirmishConfig.common();
@@ -201,6 +235,7 @@ public final class ClientCombat {
         if (player == null) return;
         while (Keys.FEINT.consumeClick()) feint(player);
         while (Keys.DODGE.consumeClick()) dodge(player);
+        while (Keys.KICK.consumeClick()) kick(player);
         while (Keys.STAB.consumeClick()) {
             WeaponClass weapon = heldWeapon(player);
             if (weapon != null) stab(player, weapon);

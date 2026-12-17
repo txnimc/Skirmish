@@ -9,4 +9,8 @@ public interface PoseCarrier {
     WoundLook skirmish$wounds();
 
     void skirmish$setWounds(WoundLook wounds);
+
+    Moves.Look skirmish$moves();
+
+    void skirmish$setMoves(Moves.Look moves);
 }

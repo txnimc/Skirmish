@@ -31,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
  * Skirmish's playtest checks, run from dev/playtest/client/*.txt with `java <name> [argument]`.
  */
 public final class Checks implements CheckSet {
+    private static boolean attackOnBlock, attackHook;
     private static final String[] ITEMS = {"greatsword", "halberd", "mace"};
     private static final String[] TIERS = {"copper", "iron", "diamond", "netherite"};
 
@@ -336,6 +337,88 @@ public final class Checks implements CheckSet {
             double moved = anchorMark == null ? -1 : tip.distanceTo(anchorMark);
             boolean ok = p[0].equals("same") ? moved >= 0 && moved <= Double.parseDouble(p[1]) : moved > Double.parseDouble(p.length > 1 ? p[1] : "0.2");
             return ol1v3.comparator.api.Checks.result(ok, String.format(Locale.ROOT, "tip moved %.3f", moved));
+        });
+
+        // java shields reset | <stat> <min>: what shields, kicks and bashes did (blocks perfect breaks kicks bashes landed)
+        ol1v3.comparator.api.Checks.registerWithArgument("shields", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            String all = ol1v3.skirmish.combat.Shields.describe();
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.combat.Shields.resetStats();
+                return ol1v3.comparator.api.Checks.result(true, all);
+            }
+            int n = switch (p[0]) {
+                case "blocks" -> ol1v3.skirmish.combat.Shields.blocks;
+                case "perfect" -> ol1v3.skirmish.combat.Shields.perfects;
+                case "breaks" -> ol1v3.skirmish.combat.Shields.breaks;
+                case "kicks" -> ol1v3.skirmish.combat.Shields.kicks;
+                case "bashes" -> ol1v3.skirmish.combat.Shields.bashes;
+                case "landed" -> ol1v3.skirmish.combat.Shields.kickHits;
+                case "ripostes" -> ol1v3.skirmish.combat.Shields.ripostes;
+                default -> -1;
+            };
+            boolean ok = p.length > 2 && p[2].equals("max") ? n <= Integer.parseInt(p[1]) : n >= Integer.parseInt(p[1]);
+            return ol1v3.comparator.api.Checks.result(ok, all);
+        });
+        // java raise_shield <entity id> [lower]: the nearest such mob raises (or lowers) its shield
+        ol1v3.comparator.api.Checks.registerWithArgument("raise_shield", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = nearest(p[0]);
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            if (p.length > 1) {
+                e.stopUsingItem();
+                return ol1v3.comparator.api.Checks.result(true, "lowered");
+            }
+            boolean ok = ol1v3.skirmish.combat.Shields.raise(e);
+            return ol1v3.comparator.api.Checks.result(ok, "raising " + ol1v3.skirmish.combat.Shields.raising(e));
+        });
+        // java shield_state <entity id|player> <raised|down|broken|up>: the shield of the nearest such entity (or the player)
+        ol1v3.comparator.api.Checks.registerWithArgument("shield_state", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = p[0].equals("player") ? serverPlayer() : nearest(p[0]);
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            CombatState cs = ol1v3.skirmish.combat.CombatHolder.of(e);
+            boolean raised = ol1v3.skirmish.combat.Shields.raising(e);
+            boolean ok = switch (p[1]) {
+                case "raised" -> raised;
+                case "down" -> !raised;
+                case "broken" -> cs.shieldDown > 0;
+                default -> cs.shieldDown <= 0;
+            };
+            return ol1v3.comparator.api.Checks.result(ok, "raising " + raised + " broken for " + cs.shieldDown + " stamina " + Math.round(cs.stamina)
+                + " riposte " + cs.riposteTicks + " phase " + cs.phase + (cs.riposte ? " (riposte)" : ""));
+        });
+        // java attack_on_block: the next time a block opens the riposte window (shield still up), click attack once
+        ol1v3.comparator.api.Checks.register("attack_on_block", () -> {
+            attackOnBlock = true;
+            if (!attackHook) {
+                attackHook = true;
+                net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+                    if (!attackOnBlock || mc.player == null) return;
+                    CombatState cs = ol1v3.skirmish.combat.CombatHolder.of(mc.player);
+                    if (cs.riposteTicks > 0 && ol1v3.skirmish.combat.Shields.raising(mc.player)) {
+                        attackOnBlock = false;
+                        net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(mc.options.keyAttack.saveString()));
+                    }
+                });
+            }
+            return ol1v3.comparator.api.Checks.result(true, "armed");
+        });
+        // java move_pose kick|bash <lift 0-1> | off: every mob drawn frozen in a kick or a shield bash
+        ol1v3.comparator.api.Checks.registerWithArgument("move_pose", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            if (p[0].equals("off")) {
+                ol1v3.skirmish.client.Moves.debugLift = null;
+            } else {
+                ol1v3.skirmish.client.Moves.debugBash = p[0].equals("bash");
+                ol1v3.skirmish.client.Moves.debugLift = p.length > 1 ? Float.parseFloat(p[1]) : 1f;
+            }
+            return ol1v3.comparator.api.Checks.result(true, arg.trim());
+        });
+        // java riposting: the player's current attack is a riposte
+        ol1v3.comparator.api.Checks.register("riposting", () -> {
+            CombatState cs = ol1v3.skirmish.combat.CombatHolder.of(serverPlayer());
+            return ol1v3.comparator.api.Checks.result(cs.riposte && cs.phase.isAttack(), cs.phase + " riposte " + cs.riposte + " window " + cs.riposteTicks);
         });
 
         // java fighter_class <entity id> <class path>: the nearest such entity is a fighter of that class

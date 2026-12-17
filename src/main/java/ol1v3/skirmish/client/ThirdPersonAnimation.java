@@ -48,6 +48,7 @@ public final class ThirdPersonAnimation {
         if (!(state instanceof PoseCarrier carrier)) return;
         carrier.skirmish$setPose(poseFor(entity, partialTick));
         carrier.skirmish$setWounds(WoundLook.of(entity, partialTick));
+        carrier.skirmish$setMoves(Moves.look(entity, partialTick));
     }
 
     private static Pose poseFor(LivingEntity entity, float partialTick) {
@@ -91,7 +92,10 @@ public final class ThirdPersonAnimation {
         if (wounds != null) wounds.hide(humanoid);
         else WoundLook.restore();
         Pose pose = carrier.skirmish$pose();
-        if (pose == null || pose.weight <= 0f || !(state instanceof LivingEntityRenderState living)) return;
+        if (pose == null || pose.weight <= 0f || !(state instanceof LivingEntityRenderState living)) {
+            Moves.apply(humanoid, state, carrier.skirmish$moves());
+            return;
+        }
         HumanoidArm mainArm = state instanceof ArmedEntityRenderState armed ? armed.mainArm : HumanoidArm.RIGHT;
         float side = mainArm == HumanoidArm.RIGHT ? 1f : -1f;
         ModelPart arm = side > 0 ? humanoid.rightArm : humanoid.leftArm;
@@ -129,6 +133,7 @@ public final class ThirdPersonAnimation {
             Vector3f toSecond = second.sub(otherShoulder);
             if (toSecond.lengthSquared() > 1.0E-4f) aim(other, toSecond.normalize(), w);
         }
+        Moves.apply(humanoid, state, carrier.skirmish$moves());
     }
 
     /** Points a hanging arm (along +y) along {@code v}. */

@@ -70,6 +70,18 @@ public final class SkirmishConfig {
         public final ConfigBool bounceOffBlocks = b(true, "Bounce Off Blocks", "A blade that hits a solid block glances off with a clang and stops there: whatever is past the wall isn't hit; wood (#skirmish:blade_sinks) catches it for a moment instead. Blocks without collision (grass, flowers) and the #skirmish:swing_passes tag (leaves) let it through, and blocks beside you or above you (more than about a block away) don't stop it, so you can fight in a 3 by 3 tunnel.");
         public final ConfigInt bouncePenalty = i(6, 0, 60, "Bounce Penalty", "Extra recovery ticks after a blade glances off a block or bites into wood (no combo from those).");
 
+        public final ConfigGroup shieldGroup = group(0, "shields", "Shields, kicks and bashes");
+        public final ConfigBool shields = b(true, "Shield Overhaul", "A raised shield stops traced swings itself: it covers the front of your head, body and arms (a cut at the legs or a blow from the side gets past), each blocked hit costs stamina, and an empty bar breaks your guard. Off: shields block like vanilla.");
+        public final ConfigInt shieldCover = i(70, 20, 180, "Shield Cover", "Degrees to either side of where you look that a raised shield covers.");
+        public final ConfigFloat shieldDrain = f(1.0f, 0f, 5f, "Shield Stamina Drain", "Stamina a blocked swing costs, times the weapon's parry drain. Axes, maces and two-handed weapons cost 60% more; a perfect block costs half.");
+        public final ConfigFloat shieldDrainOther = f(2.5f, 0f, 20f, "Shield Drain From Other Hits", "Stamina per point of damage blocked from anything else (arrows, unarmed mobs).");
+        public final ConfigInt perfectBlock = i(4, 0, 20, "Perfect Block", "Ticks after a shield is up in which a block counts as a parry: the attacker is thrown off balance.");
+        public final ConfigInt shieldRiposte = i(8, 0, 40, "Shield Riposte", "Ticks after a block in which your next swing is a riposte (quicker, can't be flinched); swinging lowers the shield. A perfect block gives the full riposte window.");
+        public final ConfigInt guardBreak = i(50, 0, 200, "Guard Break", "Ticks a shield can't be raised after it was broken: stamina gone behind it, or a kick or bash.");
+        public final ConfigFloat kickCost = f(12f, 0f, 100f, "Kick Cost", "Stamina a kick costs (the kick key; with a shield up it is a shield bash).");
+        public final ConfigFloat bashCost = f(16f, 0f, 100f, "Bash Cost", "Stamina a shield bash costs.");
+        public final ConfigFloat kickDrain = f(15f, 0f, 100f, "Kick Stamina Damage", "Stamina a kick or bash takes from whoever it hits. It breaks a raised shield or a parry, and stops a wind-up.");
+
         public final ConfigGroup mobs = group(0, "mobs", "Mob attacks");
         public final ConfigBool mobTells = b(true, "Telegraphed Mob Attacks", "Melee mobs in the skirmish:telegraphed tag wind up before they hit, from a direction you can read, and can be parried.");
         public final ConfigInt mobWindup = i(12, 2, 60, "Mob Windup", "Ticks a mob winds up before its hit lands.");

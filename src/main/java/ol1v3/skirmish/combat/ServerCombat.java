@@ -86,6 +86,8 @@ public final class ServerCombat {
                 } else if (s.canStartAttack() && s.stamina > 0f) {
                     s.spend(stats.stamina());
                     s.startAttack(weapon, type, angle);
+                    if (Shields.raising(player)) player.stopUsingItem(); // the shield comes down for the swing
+                    if (s.riposte && Shields.hasShield(player)) Shields.ripostes++;
                 } else {
                     return false;
                 }
@@ -98,6 +100,12 @@ public final class ServerCombat {
                 s.spend(config.feintCost.get().floatValue());
                 s.feint();
                 play(player, ModSounds.FEINT, 0.6f, 1.2f);
+                broadcast(player, s, false);
+                return true;
+            }
+            case Payloads.Intent.KICK -> {
+                if (player.isSpectator() || player.isPassenger()) return false;
+                if (!Kicks.start(player, s)) return false;
                 broadcast(player, s, false);
                 return true;
             }
@@ -129,6 +137,8 @@ public final class ServerCombat {
     /** Every server tick of every living entity. */
     public static void tick(LivingEntity entity) {
         CombatState s = CombatHolder.of(entity);
+        Shields.tick(entity, s);
+        Kicks.tick(entity, s);
         if (entity instanceof ServerPlayer player) {
             tickPlayer(player, s);
         } else if (entity instanceof Mob mob) {

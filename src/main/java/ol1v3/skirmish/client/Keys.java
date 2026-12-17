@@ -11,6 +11,7 @@ public final class Keys {
     public static KeyMapping FEINT;
     public static KeyMapping DODGE;
     public static KeyMapping STAB;
+    public static KeyMapping KICK;
 
     private Keys() {
     }
@@ -18,6 +19,7 @@ public final class Keys {
     public static void register() {
         FEINT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.feint", InputConstants.KEY_Z, CATEGORY));
         DODGE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.dodge", InputConstants.KEY_LALT, CATEGORY));
+        KICK = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.kick", InputConstants.KEY_V, CATEGORY));
         STAB = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.stab", InputConstants.UNKNOWN.getValue(), CATEGORY));
     }
 }

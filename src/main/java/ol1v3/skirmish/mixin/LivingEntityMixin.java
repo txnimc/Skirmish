@@ -33,6 +33,7 @@ abstract class LivingEntityMixin implements CombatHolder {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level().isClientSide()) {
             skirmish$state.tick();
+            ol1v3.skirmish.combat.Kicks.clientTick(skirmish$state);
             TurnCap.step(self, skirmish$state);
         } else {
             ServerCombat.tick(self); // steps the aim itself, before tracing
@@ -53,6 +54,21 @@ abstract class LivingEntityMixin implements CombatHolder {
     private float skirmish$strike(float damage) {
         ol1v3.skirmish.combat.Strike strike = ol1v3.skirmish.combat.Strike.current();
         return strike != null && strike.target() == (Object) this ? damage * strike.multiplier() : damage;
+    }
+
+    /**
+     * With the shield overhaul, a traced swing meets the shield in {@link ol1v3.skirmish.combat.Shields} (which knows
+     * where it landed): vanilla's wide blocking leaves it alone. Anything else blocked costs stamina.
+     */
+    @Inject(method = "applyItemBlocking", at = @At("HEAD"), cancellable = true)
+    private void skirmish$shieldStrike(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<java.util.Optional<Float>> cir) {
+        if (ol1v3.skirmish.combat.Shields.enabled() && ol1v3.skirmish.combat.Strike.active()) cir.setReturnValue(java.util.Optional.empty());
+    }
+
+    @Inject(method = "applyItemBlocking", at = @At("RETURN"))
+    private void skirmish$shieldDrain(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<java.util.Optional<Float>> cir) {
+        java.util.Optional<Float> blocked = cir.getReturnValue();
+        if (blocked != null && blocked.isPresent()) ol1v3.skirmish.combat.Shields.blockedOther((LivingEntity) (Object) this, blocked.get());
     }
 
     /** Dodging: melee hits (dealt directly by a living attacker) miss for a few ticks. */

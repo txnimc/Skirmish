@@ -1,0 +1,322 @@
+# Skirmish: shields, kicks and bashes. A raised shield stops a fighter's swing (stamina, riposte out of it), covers
+# the front but not the legs or the side, a kick breaks a raised shield, a shield bash too, shield-bearer fighters
+# block your swings, and a veteran kicks open a player who turtles.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the undead don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -12 -60 -12 14 -52 12 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:shield
+wait 40
+java mod_loaded
+camera first
+look -90 0
+# 7. poses from the side: a zombie kicking (its right side), bashing and raising its shield (its left side)
+cmd summon minecraft:zombie 3.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[0f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+look -90 5
+wait 10
+java move_pose kick 1
+wait 2
+shot pose_kick
+java move_pose kick 0.5
+wait 2
+shot pose_kick_half
+java move_pose off
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd summon minecraft:zombie 3.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+wait 10
+java raise_shield minecraft:zombie
+wait 10
+shot pose_shield
+java move_pose bash 1
+wait 2
+shot pose_bash
+java move_pose off
+cmd tp @a 3.5 -60 -2.5 0 5
+wait 5
+shot pose_shield_front
+cmd tp @a 0.5 -60 0.5 -90 5
+cmd tp @a 6.5 -60 0.5 90 5
+wait 5
+shot pose_shield_back
+java raise_shield minecraft:zombie lower
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 20
+# 1. a trained zombie swings into your raised shield: blocked, stamina spent, a riposte out of the block
+cmd summon minecraft:zombie 3.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+java shields reset
+java attack_on_block
+hold key.use 160
+wait 10
+shot block_fp_00
+wait 10
+shot block_fp_01
+wait 10
+shot block_fp_02
+wait 10
+shot block_fp_03
+wait 10
+shot block_fp_04
+wait 10
+shot block_fp_05
+wait 10
+shot block_fp_06
+wait 10
+shot block_fp_07
+wait 10
+shot block_fp_08
+wait 10
+shot block_fp_09
+java shields blocks 1
+java shields ripostes 1
+camera back
+hold key.use 60
+wait 20
+shot block_tp_00
+wait 20
+shot block_tp_01
+camera first
+release key.use
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+# 2. a shield covers the front: a cut at the body is blocked, a cut at the legs and a blow from the side get past
+cmd summon minecraft:zombie 2.3 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+wait 12
+java shield_state minecraft:zombie raised
+java shields reset
+java swing 90
+wait 30
+java hurt minecraft:zombie no
+java shields blocks 1
+camera back
+look -90 20
+wait 2
+shot mob_shield_tp
+camera first
+look -90 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+cmd summon minecraft:zombie 2.6 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+wait 12
+java strike reset
+look -90 32
+wait 3
+java swing 270
+wait 30
+java strike minecraft:zombie leg
+java hurt minecraft:zombie yes
+look -90 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+cmd summon minecraft:zombie 2.3 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+wait 12
+java swing 90
+wait 30
+java hurt minecraft:zombie yes
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+# 3. a kick breaks a raised shield
+cmd summon minecraft:zombie 1.9 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+wait 12
+java shields reset
+press key.skirmish.kick
+shot kick_fp_00
+wait 1
+shot kick_fp_01
+wait 1
+shot kick_fp_02
+wait 1
+shot kick_fp_03
+wait 1
+shot kick_fp_04
+wait 1
+shot kick_fp_05
+wait 1
+shot kick_fp_06
+wait 1
+shot kick_fp_07
+wait 1
+wait 6
+java shields kicks 1
+java shields landed 1
+java shield_state minecraft:zombie broken
+java shield_state minecraft:zombie down
+wait 20
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+cmd summon minecraft:zombie 1.9 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+camera back
+look -40 10
+wait 12
+press key.skirmish.kick
+shot kick_tp_00
+wait 1
+shot kick_tp_01
+wait 1
+shot kick_tp_02
+wait 1
+shot kick_tp_03
+wait 1
+shot kick_tp_04
+wait 1
+shot kick_tp_05
+wait 1
+shot kick_tp_06
+wait 1
+shot kick_tp_07
+wait 1
+wait 6
+camera first
+look -90 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+# 4. a shield bash: the kick key with your shield up
+cmd summon minecraft:zombie 1.8 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+java raise_shield minecraft:zombie
+hold key.use 50
+wait 15
+java shields reset
+press key.skirmish.kick
+shot bash_fp_00
+wait 1
+shot bash_fp_01
+wait 1
+shot bash_fp_02
+wait 1
+shot bash_fp_03
+wait 1
+shot bash_fp_04
+wait 1
+shot bash_fp_05
+wait 1
+shot bash_fp_06
+wait 1
+wait 6
+java shields bashes 1
+java shield_state minecraft:zombie broken
+release key.use
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+cmd summon minecraft:zombie 1.8 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+camera back
+look -40 10
+hold key.use 50
+wait 15
+press key.skirmish.kick
+shot bash_tp_00
+wait 1
+shot bash_tp_01
+wait 1
+shot bash_tp_02
+wait 1
+shot bash_tp_03
+wait 1
+shot bash_tp_04
+wait 1
+shot bash_tp_05
+wait 1
+shot bash_tp_06
+wait 1
+release key.use
+camera first
+look -90 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+# 5. a shield-bearer blocks your swings, then answers
+cmd summon minecraft:zombie 3.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_shieldbearer"],Rotation:[90f,0f]}
+wait 5
+java fighter_class minecraft:zombie zombie_shieldbearer
+java shields reset
+java fighters reset
+look -90 0
+java swing 90
+wait 12
+wait 12
+look -90 0
+java swing 270
+wait 12
+camera back
+wait 1
+shot shieldbearer_tp
+camera first
+wait 12
+look -90 0
+java swing 0
+wait 12
+wait 12
+look -90 0
+java swing 90
+wait 12
+wait 12
+look -90 0
+java swing 270
+wait 12
+wait 12
+look -90 0
+java swing 0
+wait 12
+wait 12
+java shields blocks 2
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 30
+# 6. a veteran shield-bearer kicks open a player hiding behind a shield
+cmd summon minecraft:zombie 3.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_guard"],Rotation:[90f,0f]}
+java fighters reset
+hold key.use 300
+wait 300
+java fighters kicks 1
+java shields landed 1
+release key.use
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd item replace entity @p weapon.offhand with minecraft:air
+cmd difficulty easy

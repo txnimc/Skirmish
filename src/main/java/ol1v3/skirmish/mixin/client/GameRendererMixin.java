@@ -16,8 +16,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GameRendererMixin {
     @Inject(method = "bobHurt", at = @At("TAIL"))
     private void skirmish$hitKick(CameraRenderState cameraState, PoseStack poseStack, CallbackInfo ci) {
-        if (Wounds.kickTicks <= 0) return;
         float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        ol1v3.skirmish.client.Moves.view(poseStack, partial);
+        if (Wounds.kickTicks <= 0) return;
         float t = Math.max(0f, Wounds.kickTicks - partial) / 4f;
         float kick = Wounds.kickStrength * t * t;
         poseStack.rotateDegrees(Axis.XP, kick * 0.9f);

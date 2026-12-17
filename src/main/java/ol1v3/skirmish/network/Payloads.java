@@ -12,7 +12,7 @@ public final class Payloads {
 
     /** Client to server: what the player wants to do. */
     public record Intent(int kind, int attackType, int angle) implements CustomPacketPayload {
-        public static final int ATTACK = 0, FEINT = 1, PARRY = 2, DODGE = 3;
+        public static final int ATTACK = 0, FEINT = 1, PARRY = 2, DODGE = 3, KICK = 4;
         public static final Type<Intent> TYPE = new Type<>(Skirmish.id("intent"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Intent> CODEC = CustomPacketPayload.codec(
             (p, buf) -> {
@@ -57,6 +57,23 @@ public final class Payloads {
 
         @Override
         public Type<Sync> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server to client: an entity began a kick or a bash, or its shield was broken (for the animations). */
+    public record Move(int entityId, int kind) implements CustomPacketPayload {
+        public static final int KICK = 1, BASH = 2, GUARD_BROKEN = 3;
+        public static final Type<Move> TYPE = new Type<>(Skirmish.id("move"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Move> CODEC = CustomPacketPayload.codec(
+            (p, buf) -> {
+                buf.writeVarInt(p.entityId);
+                buf.writeByte(p.kind);
+            },
+            buf -> new Move(buf.readVarInt(), buf.readByte()));
+
+        @Override
+        public Type<Move> type() {
             return TYPE;
         }
     }

@@ -32,7 +32,8 @@ public final class Payloads {
      * Server to client: an entity's combat phase. Sent to everyone tracking it; to the player it is about only when
      * the server changed it on its own ({@code forced}: parried, flinched, refused).
      */
-    public record Sync(int entityId, int phase, int attackType, int angle, int length, int tick, int targetId, int flags, float bounceAt, int hold) implements CustomPacketPayload {
+    public record Sync(int entityId, int phase, int attackType, int angle, int length, int tick, int targetId, int flags, float bounceAt, int hold,
+                       float anchorYaw, float anchorPitch, int sinkHold) implements CustomPacketPayload {
         public static final int FORCED = 1, RIPOSTE = 2, BOUNCED = 4, BOUNCE_POSE = 8, SINK_POSE = 16;
         public static final Type<Sync> TYPE = new Type<>(Skirmish.id("sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(
@@ -47,8 +48,12 @@ public final class Payloads {
                 buf.writeByte(p.flags);
                 buf.writeByte(Math.round(Math.clamp(p.bounceAt, 0f, 1f) * 100));
                 buf.writeByte(Math.clamp(p.hold, 0, 127));
+                buf.writeFloat(p.anchorYaw);
+                buf.writeFloat(p.anchorPitch);
+                buf.writeByte(Math.clamp(p.sinkHold, 0, 127));
             },
-            buf -> new Sync(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readShort(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1, buf.readByte(), buf.readByte() / 100f, buf.readByte()));
+            buf -> new Sync(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readShort(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1, buf.readByte(), buf.readByte() / 100f, buf.readByte(),
+                buf.readFloat(), buf.readFloat(), buf.readByte()));
 
         @Override
         public Type<Sync> type() {
@@ -104,6 +109,37 @@ public final class Payloads {
 
         @Override
         public Type<Mark> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Server to client: a blade cut into wood. {@code cut}: the way the blade moved, which the gash follows;
+     * {@code count} of {@code needed}: the chop this was (a deeper, wider gash each time); {@code deep}: an axe's chop
+     * (a sword leaves a thin slash).
+     */
+    public record Gash(net.minecraft.core.BlockPos pos, int face, float x, float y, float z, float cx, float cy, float cz, int count, int needed,
+                       boolean deep) implements CustomPacketPayload {
+        public static final Type<Gash> TYPE = new Type<>(Skirmish.id("gash"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Gash> CODEC = CustomPacketPayload.codec(
+            (p, buf) -> {
+                buf.writeBlockPos(p.pos);
+                buf.writeByte(p.face);
+                buf.writeFloat(p.x);
+                buf.writeFloat(p.y);
+                buf.writeFloat(p.z);
+                buf.writeFloat(p.cx);
+                buf.writeFloat(p.cy);
+                buf.writeFloat(p.cz);
+                buf.writeByte(p.count);
+                buf.writeByte(p.needed);
+                buf.writeBoolean(p.deep);
+            },
+            buf -> new Gash(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
+                buf.readFloat(), buf.readByte(), buf.readByte(), buf.readBoolean()));
+
+        @Override
+        public Type<Gash> type() {
             return TYPE;
         }
     }

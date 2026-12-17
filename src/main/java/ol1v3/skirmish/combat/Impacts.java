@@ -4,7 +4,9 @@ import ol1v3.skirmish.config.SkirmishConfig;
 import ol1v3.skirmish.network.Network;
 import ol1v3.skirmish.network.Payloads;
 import ol1v3.skirmish.registry.ModSounds;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -35,21 +37,48 @@ public final class Impacts {
         ServerCombat.broadcast(attacker, s, true);
     }
 
-    /** The blade bites into wood: stuck for a moment with a dull thunk and the wood's breaking sound, then pulled out. */
-    static void bite(LivingEntity attacker, CombatState s, BlockHitResult wall, BlockState state, float at) {
-        s.impact(CombatState.IMPACT_SINK, at, SkirmishConfig.common().bouncePenalty.get(), true);
+    /**
+     * The blade bites into wood: stuck for a moment with a dull thunk and the wood's breaking sound, then pulled out.
+     * An axe in a log chops it ({@link Chopping}): held a little longer, a gash cut into the bark, and the last chop
+     * brings the block down. {@code cut}: the way the blade was moving.
+     */
+    static void bite(LivingEntity attacker, CombatState s, BlockHitResult wall, BlockState state, float at, Vec3 cut) {
+        ServerLevel level = (ServerLevel) attacker.level();
+        BlockPos pos = wall.getBlockPos();
+        Chopping.Result chop = attacker instanceof ServerPlayer player ? Chopping.chop(player, pos, state) : null;
+        if (chop != null) s.sinkHold = 6;
+        s.impact(CombatState.IMPACT_SINK, at, SkirmishConfig.common().bouncePenalty.get() + (chop != null ? 3 : 0), true);
         s.bounces++;
         s.sinks++;
-        ServerLevel level = (ServerLevel) attacker.level();
+        if (chop != null) s.chops++;
         Vec3 p = wall.getLocation();
         float pitch = 0.9f + attacker.getRandom().nextFloat() * 0.15f;
-        level.playSound(null, p.x, p.y, p.z, ModSounds.SINK, attacker.getSoundSource(), 1.0f, pitch);
-        level.playSound(null, p.x, p.y, p.z, ModSounds.BOUNCE, attacker.getSoundSource(), 0.25f, pitch * 0.8f);
-        blockSound(level, p, state, attacker, 1.0f);
         Vec3 out = Vec3.atLowerCornerOf(wall.getDirection().getUnitVec3i()).scale(0.05);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 10, 0.06, 0.06, 0.06, 0.12);
-        mark(attacker, s, wall);
+        if (chop != null) {
+            level.playSound(null, p.x, p.y, p.z, ModSounds.CHOP, attacker.getSoundSource(), 1.0f, pitch);
+            if (!chop.felled()) blockSound(level, p, state, attacker, 0.7f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 16, 0.08, 0.08, 0.08, 0.15);
+        } else {
+            level.playSound(null, p.x, p.y, p.z, ModSounds.SINK, attacker.getSoundSource(), 1.0f, pitch);
+            level.playSound(null, p.x, p.y, p.z, ModSounds.BOUNCE, attacker.getSoundSource(), 0.25f, pitch * 0.8f);
+            blockSound(level, p, state, attacker, 1.0f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 10, 0.06, 0.06, 0.06, 0.12);
+        }
+        if (chop != null && !chop.felled()) {
+            gash(level, wall, cut, chop.count(), chop.needed(), true);
+        } else if (chop == null && Chopping.choppable(state)) {
+            gash(level, wall, cut, 1, 0, false); // a sword in a log: a thin slash
+        } else if (chop == null) {
+            mark(attacker, s, wall);
+        }
         ServerCombat.broadcast(attacker, s, true);
+    }
+
+    /** A gash in the bark along the cut, sent to those who can see the block. */
+    static void gash(ServerLevel level, BlockHitResult wall, Vec3 cut, int count, int needed, boolean deep) {
+        Vec3 p = wall.getLocation();
+        Network.toTracking(level, wall.getBlockPos(), new Payloads.Gash(wall.getBlockPos(), wall.getDirection().ordinal(), (float) p.x, (float) p.y,
+            (float) p.z, (float) cut.x, (float) cut.y, (float) cut.z, count, needed, deep));
     }
 
     /** A small scuff where the blade hit, 3 to 5 texels across by the attack's damage, shown for a minute. */

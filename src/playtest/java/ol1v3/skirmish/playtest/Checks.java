@@ -286,6 +286,58 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(arg.trim()), n + " blood splashes, " + ol1v3.skirmish.client.Wounds.hits + " hits seen");
         });
 
+        // java chop_progress <x y z> <n>: chops counted on that block now (0: none, or forgotten)
+        ol1v3.comparator.api.Checks.registerWithArgument("chop_progress", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+            int n = ol1v3.skirmish.combat.Chopping.progress(serverPlayer().level(), pos);
+            return ol1v3.comparator.api.Checks.result(n == Integer.parseInt(p[3]), n + " chops on " + pos.toShortString()
+                + " (" + serverPlayer().level().getBlockState(pos).getBlock() + ")");
+        });
+        // java chop_age <ticks>: as if that long had passed since every chop
+        ol1v3.comparator.api.Checks.registerWithArgument("chop_age", arg -> {
+            ol1v3.skirmish.combat.Chopping.age(Integer.parseInt(arg.trim()));
+            return ol1v3.comparator.api.Checks.result(true, "aged " + arg.trim());
+        });
+        // java chops <reset|n>: chops the player's swings made since the last reset
+        ol1v3.comparator.api.Checks.registerWithArgument("chops", arg -> {
+            CombatState s = CombatHolder.of(serverPlayer());
+            int n = s.chops;
+            if (arg.trim().equals("reset")) {
+                s.chops = 0;
+                return ol1v3.comparator.api.Checks.result(true, n + " chops before");
+            }
+            return ol1v3.comparator.api.Checks.result(n == Integer.parseInt(arg.trim()), n + " chops");
+        });
+        // java gash <x y z> <depth> <area>: the client shows a gash on that block at least that deep and that many texels
+        ol1v3.comparator.api.Checks.registerWithArgument("gash", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+            int d = ol1v3.skirmish.client.Gashes.depth(pos), a = ol1v3.skirmish.client.Gashes.area(pos);
+            return ol1v3.comparator.api.Checks.result(d >= Integer.parseInt(p[3]) && a >= Integer.parseInt(p[4]), "depth " + d + ", " + a + " texels");
+        });
+        // java held <mainhand id|empty>: what the player holds now (an axe worn out, a block felled into the hand...)
+        ol1v3.comparator.api.Checks.registerWithArgument("damaged", arg -> {
+            ItemStack stack = serverPlayer().getMainHandItem();
+            int damage = stack.getDamageValue();
+            return ol1v3.comparator.api.Checks.result(damage >= Integer.parseInt(arg.trim()), stack + " damage " + damage);
+        });
+        // java anchor mark|same <tolerance>|moved: the first-person blade's tip in the world, marked, then compared
+        ol1v3.comparator.api.Checks.registerWithArgument("anchor", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            net.minecraft.world.phys.Vec3 tip = drawnTip();
+            if (tip == null) return ol1v3.comparator.api.Checks.result(false, "no weapon pose");
+            if (p[0].equals("mark")) {
+                anchorMark = tip;
+                CombatState s = CombatHolder.of(Minecraft.getInstance().player);
+                return ol1v3.comparator.api.Checks.result(s.stuck() || ol1v3.skirmish.client.HeldPose.anchorWeight(s, 0f) > 0, "tip " + tip
+                    + ", phase " + s.phase + " tick " + s.tick + " stuck " + s.stuck());
+            }
+            double moved = anchorMark == null ? -1 : tip.distanceTo(anchorMark);
+            boolean ok = p[0].equals("same") ? moved >= 0 && moved <= Double.parseDouble(p[1]) : moved > Double.parseDouble(p.length > 1 ? p[1] : "0.2");
+            return ol1v3.comparator.api.Checks.result(ok, String.format(Locale.ROOT, "tip moved %.3f", moved));
+        });
+
         // java hurt <entity id> <yes|no>: whether the nearest such entity to the player lost health
         ol1v3.comparator.api.Checks.registerWithArgument("hurt", arg -> {
             String[] parts = arg.trim().split("\\s+");
@@ -336,6 +388,22 @@ public final class Checks implements CheckSet {
             case "underhand" -> 150;
             default -> Integer.parseInt(a);
         };
+    }
+
+    private static net.minecraft.world.phys.Vec3 anchorMark;
+
+    /** Where the first-person weapon's tip is drawn, in the world (as FirstPersonAnimation poses it). */
+    private static net.minecraft.world.phys.Vec3 drawnTip() {
+        Minecraft mc = Minecraft.getInstance();
+        WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+        if (weapon == null) return null;
+        CombatState s = CombatHolder.of(mc.player);
+        ol1v3.skirmish.client.HeldPose rest = ol1v3.skirmish.client.HeldPose.cocked(AttackType.STAB, 0, weapon.reach());
+        ol1v3.skirmish.client.HeldPose pose = ol1v3.skirmish.client.HeldPose.anchored(s, 0f, rest, weapon.reach(), null,
+            mc.player.getViewYRot(1f), mc.player.getViewXRot(1f), false);
+        if (pose == null) return null;
+        var basis = Swing.basis(mc.player.getViewYRot(1f), mc.player.getViewXRot(1f));
+        return Swing.toWorld(mc.player.getEyePosition(1f), basis, pose.pose().tip());
     }
 
     private static LivingEntity serverPlayer() {

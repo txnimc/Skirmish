@@ -54,6 +54,7 @@ public final class SwingTrace {
         List<Contact> hits = new ArrayList<>();
         BlockHitResult wall = null;
         float wallAt = 0f;
+        float wallYaw = s.aimYaw, wallPitch = s.aimPitch;
         Vector3d lastTip = null;
         Vec3 lastTipWorld = null;
         float lastT = from;
@@ -61,7 +62,8 @@ public final class SwingTrace {
             float f = k / (float) STEPS;
             float t = from + (to - from) * f;
             // the aim moves through the tick with the (turn capped) look
-            Vec3[] basis = Swing.basis(TurnCap.yaw(s, f), TurnCap.pitch(s, f));
+            float stepYaw = TurnCap.yaw(s, f), stepPitch = TurnCap.pitch(s, f);
+            Vec3[] basis = Swing.basis(stepYaw, stepPitch);
             Swing.Pose pose = Swing.release(s.type, s.angle, t, reach);
             Vector3d aEye = blade(pose, weapon), bEye = pose.tip();
             Vec3 a = Swing.toWorld(eye, basis, aEye);
@@ -73,12 +75,17 @@ public final class SwingTrace {
                 BlockHitResult w = Bounce.clipInRoom(level, attacker, eye, basis, aEye, bEye, ignoreFloor);
                 if (w != null) {
                     end = w.getLocation();
-                    wallAt = k == 0 ? t : touch(attacker, s, weapon, eye, lastT, t, ignoreFloor);
+                    // where it touched, found with this step's aim (a fast turn can't carry the blade on past it)
+                    wallAt = k == 0 ? t : touch(attacker, s, weapon, eye, basis, lastT, t, ignoreFloor);
                 } else if (lastTip != null) {
                     w = Bounce.clipInRoom(level, attacker, eye, basis, lastTip, bEye, ignoreFloor);
                     wallAt = t;
                 }
-                if (w != null) wall = w;
+                if (w != null) {
+                    wall = w;
+                    wallYaw = stepYaw;
+                    wallPitch = stepPitch;
+                }
             }
             if (debug && k % 2 == 0) drawSegment(level, a, end);
             Vec3 cut = lastTipWorld != null && b.distanceToSqr(lastTipWorld) > 1.0E-8 ? b.subtract(lastTipWorld).normalize()
@@ -104,6 +111,10 @@ public final class SwingTrace {
         boolean landed = false;
         for (Contact hit : hits) {
             s.hit.add(hit.entity.getId());
+            // the blade is held where it met the body (the flesh hitstop, an axe stuck in it)
+            float hf = hit.step / (float) STEPS;
+            s.anchorYaw = TurnCap.yaw(s, hf);
+            s.anchorPitch = TurnCap.pitch(s, hf);
             Strikes.Outcome outcome = Strikes.land(attacker, s, weapon, hit);
             if (outcome == Strikes.Outcome.STOPPED) return;
             landed |= outcome == Strikes.Outcome.HIT;
@@ -111,6 +122,7 @@ public final class SwingTrace {
         if (s.phase != Phase.RELEASE) return;
         if (sinks && !hits.isEmpty()) {
             // stuck in the target for a moment, then pulled out
+            s.sinkHold = 3;
             s.impact(CombatState.IMPACT_SINK, hits.get(0).t, 3, false);
             s.sinks++;
             ServerCombat.broadcast(attacker, s, true);
@@ -118,11 +130,15 @@ public final class SwingTrace {
             BlockState state = level.getBlockState(wall.getBlockPos());
             if (!s.hit.isEmpty()) {
                 // it cut through something and then met the wall: the target took the blow, no clang
+                s.anchor(wallYaw, wallPitch, 3);
                 s.impact(CombatState.IMPACT_SINK, wallAt, 0, false);
                 ServerCombat.broadcast(attacker, s, true);
             } else if (Bounce.sinksInto(state)) {
-                Impacts.bite(attacker, s, wall, state, wallAt);
+                s.anchor(wallYaw, wallPitch, 3);
+                Impacts.bite(attacker, s, wall, state, wallAt, cutAt(s, weapon, wallYaw, wallPitch, wallAt));
             } else {
+                s.anchorYaw = wallYaw;
+                s.anchorPitch = wallPitch;
                 Impacts.glance(attacker, s, wall, state, wallAt);
             }
         } else if (landed && s.hold > 0) {
@@ -158,8 +174,7 @@ public final class SwingTrace {
      * Where between two release points the blade first touches a block (so the bounce is drawn touching it): a few
      * halvings between {@code t0} (clear) and {@code t1} (in the block).
      */
-    private static float touch(LivingEntity attacker, CombatState s, WeaponClass weapon, Vec3 eye, float t0, float t1, boolean ignoreFloor) {
-        Vec3[] basis = Swing.basis(s.aimYaw, s.aimPitch);
+    private static float touch(LivingEntity attacker, CombatState s, WeaponClass weapon, Vec3 eye, Vec3[] basis, float t0, float t1, boolean ignoreFloor) {
         for (int i = 0; i < 5; i++) {
             float m = (t0 + t1) / 2;
             Swing.Pose pose = Swing.release(s.type, s.angle, m, weapon.reach());
@@ -167,6 +182,17 @@ public final class SwingTrace {
             else t0 = m;
         }
         return t1;
+    }
+
+    /** The way the blade's tip moves at {@code t} of the release (world space; for a stab, along the blade). */
+    static Vec3 cutAt(CombatState s, WeaponClass weapon, float yaw, float pitch, float t) {
+        Vec3[] basis = Swing.basis(yaw, pitch);
+        Vec3 origin = Vec3.ZERO;
+        Swing.Pose now = Swing.release(s.type, s.angle, t, weapon.reach());
+        if (s.type == AttackType.STAB) return Swing.toWorld(origin, basis, now.dir()).normalize();
+        Swing.Pose before = Swing.release(s.type, s.angle, Math.max(0f, t - 0.06f), weapon.reach());
+        Vec3 d = Swing.toWorld(origin, basis, now.tip()).subtract(Swing.toWorld(origin, basis, before.tip()));
+        return d.lengthSqr() > 1.0E-8 ? d.normalize() : Swing.toWorld(origin, basis, now.dir()).normalize();
     }
 
     /** The start of the part of the weapon that hits (the grip and the arm don't). */

@@ -574,5 +574,50 @@
         "pitch": 2.0
       }
     ]
+  },
+  "weapon.chop": {
+    "subtitle": "subtitles.skirmish.weapon.chop",
+    "sounds": [
+      {
+        "name": "mob/zombie/wood1",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "mob/zombie/wood2",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "mob/zombie/wood3",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "mob/zombie/wood4",
+        "volume": 0.6,
+        "pitch": 0.8
+      },
+      {
+        "name": "dig/wood1",
+        "volume": 1.0,
+        "pitch": 0.75
+      },
+      {
+        "name": "dig/wood2",
+        "volume": 1.0,
+        "pitch": 0.75
+      },
+      {
+        "name": "dig/wood3",
+        "volume": 1.0,
+        "pitch": 0.75
+      },
+      {
+        "name": "dig/wood4",
+        "volume": 1.0,
+        "pitch": 0.75
+      }
+    ]
   }
 }

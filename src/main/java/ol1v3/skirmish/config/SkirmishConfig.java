@@ -65,6 +65,8 @@ public final class SkirmishConfig {
         public final ConfigFloat windupPitchCap = f(90f, 15f, 3600f, "Windup Pitch Cap", "Degrees a second you can look up and down during a wind-up.");
         public final ConfigFloat releaseYawCap = f(75f, 15f, 3600f, "Release Yaw Cap", "Degrees a second you can turn left and right while the swing is cutting.");
         public final ConfigFloat releasePitchCap = f(55f, 15f, 3600f, "Release Pitch Cap", "Degrees a second you can look up and down while the swing is cutting.");
+        public final ConfigFloat stuckYawCap = f(40f, 5f, 3600f, "Stuck Yaw Cap", "Degrees a second you can turn left and right while your weapon is stuck in wood or in a body (then it eases off like the other caps).");
+        public final ConfigFloat stuckPitchCap = f(30f, 5f, 3600f, "Stuck Pitch Cap", "Degrees a second you can look up and down while your weapon is stuck.");
         public final ConfigBool bounceOffBlocks = b(true, "Bounce Off Blocks", "A blade that hits a solid block glances off with a clang and stops there: whatever is past the wall isn't hit; wood (#skirmish:blade_sinks) catches it for a moment instead. Blocks without collision (grass, flowers) and the #skirmish:swing_passes tag (leaves) let it through, and blocks beside you or above you (more than about a block away) don't stop it, so you can fight in a 3 by 3 tunnel.");
         public final ConfigInt bouncePenalty = i(6, 0, 60, "Bounce Penalty", "Extra recovery ticks after a blade glances off a block or bites into wood (no combo from those).");
 

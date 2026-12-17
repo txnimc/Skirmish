@@ -18,6 +18,7 @@ public final class ModSounds {
     public static final SoundEvent BOUNCE = create("weapon.bounce");
     public static final SoundEvent BOUNCE_RING = create("weapon.bounce_ring");
     public static final SoundEvent SINK = create("weapon.sink");
+    public static final SoundEvent CHOP = create("weapon.chop");
     /** Blows landing: a blade in flesh, on bone, on armour, and a heavy blunt blow. */
     public static final SoundEvent HIT_FLESH = create("weapon.hit_flesh");
     public static final SoundEvent HIT_BONE = create("weapon.hit_bone");
@@ -42,7 +43,7 @@ public final class ModSounds {
     }
 
     public static void register() {
-        for (SoundEvent sound : new SoundEvent[] {SWING, STAB, PARRY, GUARD_BREAK, FEINT, DODGE, MOB_TELL, BOUNCE, BOUNCE_RING, SINK,
+        for (SoundEvent sound : new SoundEvent[] {SWING, STAB, PARRY, GUARD_BREAK, FEINT, DODGE, MOB_TELL, BOUNCE, BOUNCE_RING, SINK, CHOP,
             HIT_FLESH, HIT_BONE, HIT_ARMOR, HIT_BLUNT, SEVER, CHAMBER, SHIELD_BLOCK, SHIELD_BASH, GUARD_UP, KICK, KICK_HIT, THROW, STICK, CLATTER}) {
             Registry.register(BuiltInRegistries.SOUND_EVENT, sound.location(), sound);
         }

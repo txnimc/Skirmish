@@ -49,5 +49,6 @@
   "tooltip.skirmish.noun.blunt": "blunt blows",
   "tooltip.skirmish.stab.slash": "thrust cuts",
   "tooltip.skirmish.stab.pierce": "thrust pierces",
-  "tooltip.skirmish.stab.blunt": "thrust crushes"
+  "tooltip.skirmish.stab.blunt": "thrust crushes",
+  "subtitles.skirmish.weapon.chop": "Axe chops wood"
 }

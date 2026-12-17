@@ -36,15 +36,61 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
     public static HeldPose of(CombatState s, float partialTick, HeldPose rest, double reach, Matrix3d toView) {
         if (s == null || s.phase == Phase.IDLE) return null;
         HeldPose pose = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach,
-            s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length));
+            s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length, s.sinkHold));
         return pose == null || toView == null || !(s.phase == Phase.WINDUP || s.phase == Phase.RELEASE) ? pose : pose.transform(toView);
+    }
+
+    /** How far a blade held fast in the world can be turned from the view before it is dragged along (degrees). */
+    static final float ANCHOR_YAW = 35f, ANCHOR_PITCH = 25f;
+
+    /**
+     * The pose, with a blade that is held fast (sunk into wood or a body, the hitstop in flesh, the moment it rests on
+     * stone) kept where it is in the world: drawn at the aim it had when it met the thing, not at the view, so turning
+     * moves the arms and not the blade, as far as {@link #ANCHOR_YAW} / {@link #ANCHOR_PITCH} from the view; then it
+     * is pulled loose along the blade and comes back to the view. {@code viewYaw} / {@code viewPitch}: the look the pose
+     * is drawn in; {@code mirror}: the pose's x is the view's -x (a left-handed first-person arm).
+     */
+    public static HeldPose anchored(CombatState s, float partialTick, HeldPose rest, double reach, Matrix3d toView, float viewYaw, float viewPitch,
+                                    boolean mirror) {
+        HeldPose pose = of(s, partialTick, rest, reach, toView);
+        if (pose == null) return null;
+        double a = anchorWeight(s, partialTick);
+        if (a <= 0) return pose;
+        HeldPose raw = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach,
+            s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length, s.sinkHold));
+        float dy = Math.clamp(net.minecraft.util.Mth.wrapDegrees(s.anchorYaw - viewYaw), -ANCHOR_YAW, ANCHOR_YAW);
+        float dp = Math.clamp(s.anchorPitch - viewPitch, -ANCHOR_PITCH, ANCHOR_PITCH);
+        Matrix3d m = between(viewYaw + dy, viewPitch + dp, viewYaw, viewPitch);
+        if (mirror) {
+            Matrix3d flip = new Matrix3d().scaling(-1, 1, 1);
+            m = new Matrix3d(flip).mul(m).mul(flip);
+        }
+        return pose.blend(raw.transform(m), a);
+    }
+
+    /** 1 while the blade is held fast in the world, easing to 0 as it comes free. */
+    public static double anchorWeight(CombatState s, float partialTick) {
+        if (s.phase == Phase.RELEASE && s.hold > 0) return 1;
+        if (s.phase != Phase.RECOVERY) return 0;
+        float ticks = s.tick + partialTick;
+        if (s.impact == CombatState.IMPACT_SINK) {
+            float held = s.sinkHold + CombatState.PULL;
+            return ticks < held ? 1 : 1 - Swing.smooth((ticks - held) / 3f);
+        }
+        if (s.impact == CombatState.IMPACT_BOUNCE) {
+            return ticks < HOLD ? 1 : 1 - Swing.smooth((ticks - HOLD) / 4f);
+        }
+        return 0;
     }
 
     /**
      * How a recovery began: the blade met something {@code at} (0 to 1) of the way through the release and glanced off
      * or stuck ({@code kind}, CombatState.IMPACT_*); {@code length}: the recovery's ticks.
      */
-    public record Impact(int kind, float at, int length) {
+    public record Impact(int kind, float at, int length, int hold) {
+        public Impact(int kind, float at, int length) {
+            this(kind, at, length, 3);
+        }
     }
 
     /** {@code impact}: the recovery after the blade met a block or a target (null: a normal one). */
@@ -138,10 +184,11 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
     static HeldPose sunk(AttackType type, int angle, float ticks, Impact impact, HeldPose rest, double reach) {
         HeldPose contact = release(type, angle, impact.at(), reach);
         HeldPose deep = release(type, angle, Math.min(1f, impact.at() + 0.035f), reach);
-        HeldPose out = type == AttackType.STAB
-            ? contact.blend(cocked(type, angle, reach), 0.3)
-            : release(type, angle, Math.max(0f, impact.at() - 0.2f), reach);
-        float hold = HOLD + 0.5f, pull = 4f;
+        // worked loose straight back out along the blade, the way it went in
+        double back = deep.pose.length() * 0.3;
+        Vector3d hand = new Vector3d(deep.pose.dir()).mul(-back).add(deep.pose.hand());
+        HeldPose out = new HeldPose(new Swing.Pose(hand, new Vector3d(deep.pose.dir()), deep.pose.length()), deep.lead, deep.flat);
+        float hold = Math.max(1f, impact.hold()), pull = CombatState.PULL;
         if (ticks < 1f) return contact.blend(deep, easeOutCubic(ticks));
         if (ticks < hold) {
             // a little tug against what holds it

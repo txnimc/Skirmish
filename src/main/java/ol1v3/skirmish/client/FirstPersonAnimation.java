@@ -64,7 +64,7 @@ public final class FirstPersonAnimation {
         if (DebugPose.phase == null && CombatHolder.of(player).phase == Phase.IDLE) return false;
         ItemAim.request(base, new Vector3f(GRIP_X * invert, GRIP_Y, GRIP_Z), (grip, axis, edge, length) -> {
             HeldPose rest = new HeldPose(new Swing.Pose(toPose(grip, invert), toPose(axis, invert), length), toPose(edge, invert), 0);
-            HeldPose t = target(player, weapon, rest, partialTick);
+            HeldPose t = target(player, weapon, rest, partialTick, invert);
             if (t == null) return null;
             armHand = fromPose(t.pose().hand(), invert);
             armDir = fromPose(t.pose().dir(), invert).normalize();
@@ -135,13 +135,14 @@ public final class FirstPersonAnimation {
         };
     }
 
-    private static HeldPose target(LocalPlayer player, WeaponClass weapon, HeldPose rest, float partial) {
+    private static HeldPose target(LocalPlayer player, WeaponClass weapon, HeldPose rest, float partial, int invert) {
         double reach = weapon.reach();
         if (DebugPose.phase != null) {
             return HeldPose.of(DebugPose.phase, DebugPose.type, DebugPose.angle, DebugPose.progress, rest, reach, DebugPose.impact());
         }
-        // in the camera's own space: the swing turns with the view (which the turn caps keep with the server's aim)
-        return HeldPose.of(CombatHolder.of(player), partial, rest, reach, null);
+        // in the camera's own space: the swing turns with the view (which the turn caps keep with the server's aim),
+        // except a blade held fast in what it hit, which stays where it is in the world while the view turns
+        return HeldPose.anchored(CombatHolder.of(player), partial, rest, reach, null, player.getViewYRot(partial), player.getViewXRot(partial), invert < 0);
     }
 
     /**

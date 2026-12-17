@@ -32,11 +32,18 @@ public final class CombatState {
     public int bounces;
     /** Server: times the blade stuck in a target or in wood (for playtests). */
     public int sinks;
+    /** Chops this entity's swings made (playtests). */
+    public int chops;
     /** The last impact's recovery length (for playtests). */
     public int impactLength, lastImpact;
     public float lastImpactAt;
     /** Ticks the current phase stands still: the blade held in what it just cut (hitstop). */
     public int hold;
+    /** Where the attack was aimed the moment the blade sank in: the stuck blade stays there in the world. */
+    public float anchorYaw, anchorPitch;
+    /** Ticks a sunk blade is held fast before it is pulled out (then {@link #PULL} ticks to work it loose). */
+    public int sinkHold = 3;
+    public static final int PULL = 4;
     /** Parts this body has lost ({@link ol1v3.skirmish.body.Severing} bits). */
     public int severed;
     /** A mob's resistance to being flinched out of a wind-up by light blows (0: none). */
@@ -240,6 +247,18 @@ public final class CombatState {
         lastImpactAt = at;
         bounced = block;
         bounceAt = at;
+    }
+
+    /** The weapon is held in what it sank into (wood or a body): it stays put and the look is held back. */
+    public boolean stuck() {
+        return phase == Phase.RECOVERY && impact == IMPACT_SINK && tick < sinkHold + PULL;
+    }
+
+    /** Sets where the sinking blade is anchored and how long it is held, before {@link #impact}. */
+    public void anchor(float yaw, float pitch, int holdTicks) {
+        anchorYaw = yaw;
+        anchorPitch = pitch;
+        sinkHold = Math.max(1, holdTicks);
     }
 
     public void stagger(int ticks) {

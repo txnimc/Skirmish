@@ -74,6 +74,8 @@ public final class ClientCombat {
         BlockState state = player.level().getBlockState(pos);
         if (state.isAir()) return false;
         ItemStack stack = player.getMainHandItem();
+        // an axe at a log chops it with swings; sneaking mines it the vanilla way
+        if (ol1v3.skirmish.combat.Chopping.choppable(state) && ol1v3.skirmish.combat.Chopping.chopsFor(stack, true) > 0) return player.isShiftKeyDown();
         if (stack.getDestroySpeed(state) <= 1.0f) return false;
         // a block the weapon breaks at once (mushroom stems for an axe) would vanish under every swing: it is hit,
         // and only mined while sneaking
@@ -232,6 +234,9 @@ public final class ClientCombat {
             : (sync.flags() & Payloads.Sync.BOUNCE_POSE) != 0 ? CombatState.IMPACT_BOUNCE : CombatState.IMPACT_NONE;
         s.bounceAt = sync.bounceAt();
         s.hold = sync.hold();
+        s.anchorYaw = sync.anchorYaw();
+        s.anchorPitch = sync.anchorPitch();
+        s.sinkHold = sync.sinkHold();
         if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
     }
 

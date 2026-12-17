@@ -22,6 +22,7 @@ public final class Network {
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Classes.TYPE, Payloads.Classes.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Rules.TYPE, Payloads.Rules.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Mark.TYPE, Payloads.Mark.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Payloads.Gash.TYPE, Payloads.Gash.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Hit.TYPE, Payloads.Hit.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Payloads.Severed.TYPE, Payloads.Severed.CODEC);
         net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents.START_TRACKING.register((entity, player) -> {

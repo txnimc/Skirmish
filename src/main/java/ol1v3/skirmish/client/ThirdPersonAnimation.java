@@ -66,7 +66,7 @@ public final class ThirdPersonAnimation {
             Matrix3d toView = s.aiming && entity != Minecraft.getInstance().player
                 ? HeldPose.between(TurnCap.yaw(s, partialTick), TurnCap.pitch(s, partialTick), entity.getViewYRot(partialTick), entity.getViewXRot(partialTick))
                 : null;
-            held = HeldPose.of(s, partialTick, REST, TP_REACH, toView);
+            held = HeldPose.anchored(s, partialTick, REST, TP_REACH, toView, entity.getViewYRot(partialTick), entity.getViewXRot(partialTick), false);
         }
         if (held == null) return null;
         float weight = switch (phase) {

@@ -249,7 +249,8 @@ public final class ServerCombat {
         if (!(entity.level() instanceof ServerLevel)) return;
         int flags = (forced ? Payloads.Sync.FORCED : 0) | (s.riposte ? Payloads.Sync.RIPOSTE : 0) | (s.bounced ? Payloads.Sync.BOUNCED : 0)
             | (s.impact == CombatState.IMPACT_BOUNCE ? Payloads.Sync.BOUNCE_POSE : 0) | (s.impact == CombatState.IMPACT_SINK ? Payloads.Sync.SINK_POSE : 0);
-        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.angle, s.length, s.tick, s.targetId, flags, s.bounceAt, s.hold);
+        Payloads.Sync sync = new Payloads.Sync(entity.getId(), s.phase.ordinal(), s.type.ordinal(), s.angle, s.length, s.tick, s.targetId, flags, s.bounceAt, s.hold,
+            s.anchorYaw, s.anchorPitch, s.sinkHold);
         Network.toTracking(entity, sync);
         if (forced && entity instanceof ServerPlayer player) Network.toPlayer(player, sync);
     }

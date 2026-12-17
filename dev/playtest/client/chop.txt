@@ -1,0 +1,312 @@
+# Skirmish: axes chop logs (chops per tier, the block felled with its drops, progress forgotten, swords don't chop,
+# sneaking mines), gashes in the bark, and a sunk blade staying put in the world while the view turns.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x), eyes at y -58.4: a level swing meets y -59.
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -3 -60 -4 8 -55 5 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 40
+java mod_loaded
+camera first
+hud off
+look -90 0
+
+# iron axe: three chops fell the block, with its drop and wear on the axe
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:oak_log
+java chops reset
+wait 5
+java swing 90
+wait 30
+java chop_progress 2 -59 0 1
+java gash 2 -59 0 2 12
+shot chop_iron_1
+java swing 270
+wait 30
+java chop_progress 2 -59 0 2
+java gash 2 -59 0 3 18
+shot chop_iron_2
+java swing 90
+wait 30
+check felled execute if block 2 -59 0 minecraft:air
+check kept_above execute if block 2 -58 0 minecraft:oak_log
+check dropped execute if entity @e[type=minecraft:item,distance=..8]
+java chops 3
+java damaged 1
+shot chop_iron_felled
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+# netherite axe: one chop
+cmd item replace entity @p weapon.mainhand with minecraft:netherite_axe
+cmd setblock 2 -59 0 minecraft:oak_log
+wait 10
+java swing 90
+wait 30
+check felled_netherite execute if block 2 -59 0 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+# wooden axe on birch: five chops, gashes from four angles before the last
+cmd item replace entity @p weapon.mainhand with minecraft:wooden_axe
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:birch_log
+cmd tp @a 0.9 -60 0.5 -90 0
+wait 10
+java swing 90
+wait 30
+java chop_progress 2 -59 0 1
+shot gash_birch_1
+java swing 60
+wait 30
+java chop_progress 2 -59 0 2
+shot gash_birch_2
+java swing 300
+wait 30
+java chop_progress 2 -59 0 3
+shot gash_birch_3
+java swing 270
+wait 30
+java chop_progress 2 -59 0 4
+shot gash_birch_4
+check birch_standing execute if block 2 -59 0 minecraft:birch_log
+java swing 90
+wait 30
+check birch_felled execute if block 2 -59 0 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+# stone axe on dark oak: three chops shown, then forgotten after a minute
+cmd item replace entity @p weapon.mainhand with minecraft:stone_axe
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:dark_oak_log
+wait 10
+java swing 90
+wait 30
+java chop_progress 2 -59 0 1
+java swing 45
+wait 30
+java chop_progress 2 -59 0 2
+java swing 270
+wait 30
+java chop_progress 2 -59 0 3
+shot gash_dark_oak_3
+look -90 -25
+wait 3
+shot gash_dark_oak_3_low
+look -90 0
+java chop_age 1300
+java chop_progress 2 -59 0 0
+java swing 90
+wait 30
+java chop_progress 2 -59 0 1
+# a sword sinks into a log but doesn't chop: a thin slash
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:spruce_log
+wait 10
+java swing 90
+wait 30
+java swing 270
+wait 30
+java swing 90
+wait 30
+java swing 270
+wait 30
+java chop_progress 2 -59 0 0
+check sword_no_fell execute if block 2 -59 0 minecraft:spruce_log
+java gash 2 -59 0 1 6
+shot slash_sword
+# with an axe a left click at a log swings; sneaking mines it
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:oak_log
+wait 10
+java attack_click swing
+wait 30
+hold key.sneak 20
+wait 4
+java attack_click mine
+wait 25
+# a sunk axe stays where it is in the world while the view turns; the stuck turn cap holds the look back
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:oak_log
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 10
+java sunk reset
+java swing 90
+wait 12
+java sunk yes
+java anchor mark
+look -70 0
+wait 1
+java anchor same 0.06
+look -90 0
+wait 25
+java swing 270
+wait 12
+java turn 40 capped
+wait 25
+hud on
+# frames: turning hard into the tree during the swing, first person
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:oak_log
+camera first
+look -130 0
+wait 10
+java turn_caps off
+java swing 270
+look -130 0
+shot turn_first_00
+wait 1
+look -130 0
+shot turn_first_01
+wait 1
+look -130 0
+shot turn_first_02
+wait 1
+look -130 0
+shot turn_first_03
+wait 1
+look -130 0
+shot turn_first_04
+wait 1
+look -121 0
+shot turn_first_05
+wait 1
+look -112 0
+shot turn_first_06
+wait 1
+look -103 0
+shot turn_first_07
+wait 1
+look -94 0
+shot turn_first_08
+wait 1
+look -85 0
+shot turn_first_09
+wait 1
+look -76 0
+shot turn_first_10
+wait 1
+look -67 0
+shot turn_first_11
+wait 1
+look -67 0
+shot turn_first_12
+wait 1
+look -67 0
+shot turn_first_13
+wait 1
+look -67 0
+shot turn_first_14
+wait 1
+look -67 0
+shot turn_first_15
+wait 1
+look -67 0
+shot turn_first_16
+wait 1
+look -67 0
+shot turn_first_17
+wait 1
+look -67 0
+shot turn_first_18
+wait 1
+look -67 0
+shot turn_first_19
+wait 1
+look -67 0
+shot turn_first_20
+wait 1
+look -67 0
+shot turn_first_21
+wait 1
+java turn_caps on
+wait 20
+# frames: turning hard into the tree during the swing, back person
+cmd setblock 2 -57 0 minecraft:stone
+cmd fill 2 -60 0 2 -57 0 minecraft:oak_log
+camera back
+look -130 0
+wait 10
+java turn_caps off
+java swing 270
+look -130 0
+shot turn_back_00
+wait 1
+look -130 0
+shot turn_back_01
+wait 1
+look -130 0
+shot turn_back_02
+wait 1
+look -130 0
+shot turn_back_03
+wait 1
+look -130 0
+shot turn_back_04
+wait 1
+look -121 0
+shot turn_back_05
+wait 1
+look -112 0
+shot turn_back_06
+wait 1
+look -103 0
+shot turn_back_07
+wait 1
+look -94 0
+shot turn_back_08
+wait 1
+look -85 0
+shot turn_back_09
+wait 1
+look -76 0
+shot turn_back_10
+wait 1
+look -67 0
+shot turn_back_11
+wait 1
+look -67 0
+shot turn_back_12
+wait 1
+look -67 0
+shot turn_back_13
+wait 1
+look -67 0
+shot turn_back_14
+wait 1
+look -67 0
+shot turn_back_15
+wait 1
+look -67 0
+shot turn_back_16
+wait 1
+look -67 0
+shot turn_back_17
+wait 1
+look -67 0
+shot turn_back_18
+wait 1
+look -67 0
+shot turn_back_19
+wait 1
+look -67 0
+shot turn_back_20
+wait 1
+look -67 0
+shot turn_back_21
+wait 1
+java turn_caps on
+wait 20
+camera first
+hud on

@@ -141,15 +141,18 @@ public final class Anatomy {
     public static void writeJson(JsonObject root) {
         root.add("materials", MATERIALS_SERVER.toJson());
         root.add("bodies", BODIES_SERVER.toJson());
+        root.add("chop", ol1v3.skirmish.combat.Chopping.POWERS.toJson());
     }
 
     public static void readJson(JsonObject root) {
         MATERIALS_CLIENT.setFromJson(root.has("materials") ? root.getAsJsonObject("materials") : null);
         BODIES_CLIENT.setFromJson(root.has("bodies") ? root.getAsJsonObject("bodies") : null);
+        ol1v3.skirmish.combat.Chopping.POWERS_CLIENT.setFromJson(root.has("chop") ? root.getAsJsonObject("chop") : null);
     }
 
     public static void clearCaches() {
         MATERIALS_SERVER.clearCache();
         BODIES_SERVER.clearCache();
+        ol1v3.skirmish.combat.Chopping.POWERS.clearCache();
     }
 }

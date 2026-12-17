@@ -24,13 +24,15 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ImpactMarks {
     private static final int MAX = 600;
-    private static final int LIFE = 1200, FADE = 200;
+    static final int LIFE = 1200;
+    private static final int FADE = 200;
+    private static final int IMPACT = 0, BLOOD = 1, GASH = 2;
     /** A white texture: the vertex colour is the shade (0.5 leaves the block as it is). */
     private static final Identifier WHITE = Skirmish.id("textures/misc/mark.png");
     private static final Deque<Mark> MARKS = new ArrayDeque<>();
 
     /** {@code argb}: a colour per texel of the size x size square, 0 where nothing is drawn. */
-    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, int[] argb, long born, int life) {
+    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, int[] argb, long born, int life, int kind) {
     }
 
     private ImpactMarks() {
@@ -64,7 +66,13 @@ public final class ImpactMarks {
                 argb[j * size + i] = alpha << 24 | g << 16 | g << 8 | g;
             }
         }
-        add(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, argb, mc.level.getGameTime(), LIFE));
+        add(new Mark(m.pos(), mc.level.getBlockState(m.pos()), face, u0, v0, size, argb, mc.level.getGameTime(), LIFE, IMPACT));
+    }
+
+    /** A face's gashes (16x16), in place of what it showed before. */
+    static void putGash(BlockPos pos, BlockState state, Direction face, int[] argb, long now) {
+        MARKS.removeIf(m -> m.kind == GASH && m.face == face && m.pos.equals(pos));
+        add(new Mark(pos.immutable(), state, face, 0, 0, 16, argb, now, LIFE, GASH));
     }
 
     private static void add(Mark mark) {
@@ -109,7 +117,7 @@ public final class ImpactMarks {
             argb[j * box + i] = 190 << 24 | rgb;
         }
         int life = SkirmishConfig.client().bloodSeconds.get() * 20;
-        add(new Mark(pos, mc.level.getBlockState(pos), face, u0, v0, box, argb, mc.level.getGameTime(), life));
+        add(new Mark(pos, mc.level.getBlockState(pos), face, u0, v0, box, argb, mc.level.getGameTime(), life, BLOOD));
     }
 
     private static int darker(int rgb, float f) {
@@ -119,11 +127,11 @@ public final class ImpactMarks {
 
     /** For playtests: the marks shown now, as "x y z face size" lines. */
     public static int splats() {
-        return (int) MARKS.stream().filter(m -> m.life != LIFE).count();
+        return (int) MARKS.stream().filter(m -> m.kind == BLOOD).count();
     }
 
     public static java.util.List<String> describe() {
-        return MARKS.stream().filter(m -> m.life == LIFE).map(m -> m.pos.toShortString() + " " + m.face + " " + m.size).toList();
+        return MARKS.stream().filter(m -> m.kind == IMPACT).map(m -> m.pos.toShortString() + " " + m.face + " " + m.size).toList();
     }
 
     /** Once a tick: old marks and marks on changed blocks go. */
@@ -184,7 +192,7 @@ public final class ImpactMarks {
     }
 
     /** The face's in-plane axes (u, v), with u x v pointing out of the face, so the quads face outwards. */
-    private static Vec3[] axes(Direction face) {
+    static Vec3[] axes(Direction face) {
         Vec3 n = Vec3.atLowerCornerOf(face.getUnitVec3i());
         Vec3 u = face.getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0).cross(n);
         Vec3 v = n.cross(u);
@@ -192,7 +200,7 @@ public final class ImpactMarks {
     }
 
     /** Where a point on a block face is in the face's (u, v), each 0 to 1 (the same axes as {@link #axes}). */
-    private static double[] faceUv(BlockPos pos, Direction face, Vec3 point) {
+    static double[] faceUv(BlockPos pos, Direction face, Vec3 point) {
         Vec3[] axes = axes(face);
         Vec3 local = point.subtract(Vec3.atLowerCornerOf(pos).add(0.5, 0.5, 0.5));
         return new double[] {Math.clamp(local.dot(axes[0]) + 0.5, 0.0, 0.999), Math.clamp(local.dot(axes[1]) + 0.5, 0.0, 0.999)};

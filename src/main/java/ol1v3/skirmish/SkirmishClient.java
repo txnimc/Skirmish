@@ -23,9 +23,11 @@ public final class SkirmishClient {
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Classes.TYPE, (payload, context) -> ClientCombat.onClasses(payload));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Rules.TYPE, (payload, context) -> ol1v3.skirmish.combat.TurnCap.setClient(payload.rules()));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Mark.TYPE, (payload, context) -> ol1v3.skirmish.client.ImpactMarks.add(payload));
+        ClientPlayNetworking.registerGlobalReceiver(Payloads.Gash.TYPE, (payload, context) -> ol1v3.skirmish.client.Gashes.add(payload));
         ClientTickEvents.END_CLIENT_TICK.register(ClientCombat::tick);
         net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(ol1v3.skirmish.client.Tooltips::append);
         ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.ImpactMarks::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.Gashes::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.Wounds::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.Gibs::tick);
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Hit.TYPE, (payload, context) -> ol1v3.skirmish.client.Wounds.onHit(context.client(), payload));

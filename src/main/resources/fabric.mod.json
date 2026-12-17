@@ -20,5 +20,8 @@
     "java": ">=${java}",
     "fabric-api": "@FABRIC_API@",
     "txnilib": ">=2.0.0"
+  },
+  "suggests": {
+    "shouldersurfing": "*"
   }
 }

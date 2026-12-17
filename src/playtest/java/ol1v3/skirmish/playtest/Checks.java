@@ -39,6 +39,13 @@ public final class Checks implements CheckSet {
     public void register() {
         new MpChecks().register();
         new PerfChecks().register();
+        if (ol1v3.skirmish.platform.Platform.get().isModLoaded("shouldersurfing")) {
+            try {
+                ((ol1v3.comparator.api.CheckSet) Class.forName("ol1v3.skirmish.playtest.SsrChecks").getDeclaredConstructor().newInstance()).register();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
         ol1v3.comparator.api.Checks.register("items_registered", () -> {
             StringBuilder missing = new StringBuilder();
             for (String item : ITEMS) for (String tier : TIERS) {
@@ -119,7 +126,7 @@ public final class Checks implements CheckSet {
             Minecraft mc = Minecraft.getInstance();
             double want = Double.parseDouble(parts[0]);
             float before = mc.player.getYRot();
-            mc.player.turn(want / 0.15, 0);
+            ol1v3.skirmish.client.TurnLimiter.mouseTurn(mc.player, want / 0.15, 0, mc.player::turn);
             float moved = mc.player.getYRot() - before;
             boolean capped = Math.abs(moved) < Math.abs(want) * 0.5;
             boolean expectCapped = parts.length > 1 && parts[1].equals("capped");

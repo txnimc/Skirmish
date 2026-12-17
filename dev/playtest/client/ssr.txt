@@ -1,0 +1,67 @@
+# Shoulder Surfing Reloaded (run with it as a dev mod): the mouse still gives the swing angle with the camera
+# decoupled, and attacks go where the crosshair is, the body turning to it.
+cmd time set 6000
+cmd gamerule spawn_monsters false
+cmd weather clear
+cmd gamerule advance_time false
+cmd difficulty easy
+cmd gamemode survival @a
+cmd tp @a 40.5 -60 40.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 40
+cmd kill @e[type=!minecraft:player]
+java ssr on
+wait 10
+java camera_yaw -90 5
+# the mouse moves the camera alone, and the swing angle follows it
+java ssr_mouse 10 0
+java angle_is 90
+java camera_yaw -80 3
+wait 30
+java ssr_mouse 0 -10
+java angle_is 0
+wait 30
+java ssr_mouse -10 0
+java angle_is 270
+wait 30
+# a husk where the body faces, a zombie where the crosshair is (the camera sits over the right shoulder, so the
+# crosshair is right of the line the camera faces along): the stab goes for the zombie
+look -90 0
+wait 3
+cmd summon minecraft:husk 43.0 -60 40.5 {NoAI:1b,Rotation:[90f,0f]}
+cmd summon minecraft:zombie 39.75 -60 37.5 {NoAI:1b,Rotation:[0f,0f]}
+java ssr_camera 180 5
+wait 5
+shot ssr_before_stab
+java body_yaw -90 3
+java swing stab
+wait 6
+shot ssr_stab_windup
+java body_yaw 180 15
+wait 30
+java hurt minecraft:zombie yes
+java hurt minecraft:husk no
+shot ssr_after_stab
+# swings from the shoulder camera, two angles, for the look
+java ssr_camera 180 5
+wait 40
+java swing 90
+wait 7
+shot ssr_swing90_a
+wait 3
+shot ssr_swing90_b
+wait 30
+java swing 270
+wait 7
+shot ssr_swing270_a
+wait 3
+shot ssr_swing270_b
+wait 30
+java swing 0
+wait 7
+shot ssr_swing0_a
+wait 3
+shot ssr_swing0_b
+wait 30
+java ssr off

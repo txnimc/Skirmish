@@ -49,4 +49,15 @@ public final class TurnLimiter {
         }
         return y == yaw && p == pitch ? null : new double[] {y, p};
     }
+
+    /**
+     * The mouse turning the view by ({@code xo}, {@code yo}) (turn units, 0.15 degree each): feeds the swing angle with
+     * what the mouse did, then hands on what the caps allow to {@code turn} (the player's, or a camera mod's in its place).
+     */
+    public static void mouseTurn(LocalPlayer player, double xo, double yo, java.util.function.BiConsumer<Double, Double> turn) {
+        AngleTracker.onTurn(xo * 0.15, yo * 0.15);
+        double[] allowed = limit(player, xo * 0.15, yo * 0.15);
+        if (allowed == null) turn.accept(xo, yo);
+        else turn.accept(allowed[0] / 0.15, allowed[1] / 0.15);
+    }
 }

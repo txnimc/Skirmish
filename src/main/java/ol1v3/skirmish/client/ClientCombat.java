@@ -181,6 +181,7 @@ public final class ClientCombat {
     public static void attack(LocalPlayer player, WeaponClass weapon, AttackType type, int angle) {
         CombatState s = CombatHolder.of(player);
         s.ensureStamina();
+        CrosshairAim.face(player, weapon.reach(), true);
         if (s.canMorph(type, angle) && s.weapon == weapon) {
             s.morph(type, angle);
         } else if (s.phase == Phase.WINDUP && s.weapon == weapon && !s.isDifferent(type, angle)) {
@@ -203,6 +204,7 @@ public final class ClientCombat {
 
     public static void parry(LocalPlayer player, WeaponClass weapon) {
         CombatState s = CombatHolder.of(player);
+        CrosshairAim.face(player, weapon.reach(), true);
         if (s.canParry() && !exhausted) {
             s.startParry(weapon);
         }
@@ -224,6 +226,7 @@ public final class ClientCombat {
         if (s.phase != Phase.IDLE) s.reset();
         s.kick = 0;
         s.bash = ol1v3.skirmish.combat.Shields.raising(player);
+        CrosshairAim.face(player, 3.0, true);
         send(Payloads.Intent.KICK, AttackType.RIGHT, 0);
     }
 
@@ -234,6 +237,7 @@ public final class ClientCombat {
         if (!ol1v3.skirmish.throwing.Throws.canThrow(player, s) || exhausted || stamina <= 0f) return;
         if (s.phase != Phase.IDLE) s.reset();
         s.throwing = 0;
+        CrosshairAim.face(player, 64.0, true);
         send(Payloads.Intent.THROW, AttackType.RIGHT, 0);
     }
 
@@ -280,6 +284,17 @@ public final class ClientCombat {
         send(Payloads.Intent.DODGE, AttackType.RIGHT, 0);
     }
 
+    /** With a camera mod's crosshair, the body keeps facing it while an attack, parry, kick, throw or couched lance lasts. */
+    private static void followCrosshair(LocalPlayer player) {
+        if (!CrosshairAim.active()) return;
+        CombatState s = CombatHolder.of(player);
+        WeaponClass weapon = s.weapon != null ? s.weapon : heldWeapon(player);
+        double reach = weapon != null ? weapon.reach() : 3.0;
+        if (s.throwing >= 0) CrosshairAim.face(player, 64.0, false);
+        else if (s.kick >= 0) CrosshairAim.face(player, 3.0, false);
+        else if (s.couched || s.phase == Phase.WINDUP || s.phase == Phase.RELEASE || s.phase == Phase.PARRY) CrosshairAim.face(player, reach, false);
+    }
+
     private static void send(int kind, AttackType type, int angle) {
         if (ClientPlayNetworking.canSend(Payloads.Intent.TYPE)) ClientPlayNetworking.send(new Payloads.Intent(kind, type.ordinal(), angle));
     }
@@ -290,6 +305,7 @@ public final class ClientCombat {
         LocalPlayer player = mc.player;
         AngleTracker.tick();
         if (player == null) return;
+        followCrosshair(player);
         while (Keys.FEINT.consumeClick()) feint(player);
         while (Keys.DODGE.consumeClick()) dodge(player);
         while (Keys.KICK.consumeClick()) kick(player);

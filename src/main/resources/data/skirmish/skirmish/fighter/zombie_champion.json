@@ -1,0 +1,23 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 3,
+  "tier": "elite",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "skirmish:iron_greatsword"
+    ],
+    "head": [
+      "minecraft:iron_helmet"
+    ],
+    "chest": [
+      "minecraft:iron_chestplate"
+    ]
+  },
+  "min_difficulty": 2.0
+}

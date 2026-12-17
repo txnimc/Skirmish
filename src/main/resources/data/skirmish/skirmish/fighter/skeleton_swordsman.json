@@ -1,0 +1,20 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:parched"
+  ],
+  "weight": 25,
+  "tier": "trained",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:iron_sword"
+    ]
+  },
+  "skills": {
+    "dodge": 0.1
+  }
+}

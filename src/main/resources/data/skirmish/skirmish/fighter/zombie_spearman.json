@@ -1,0 +1,21 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 15,
+  "tier": "trained",
+  "role": "polearm",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_spear",
+      "minecraft:iron_spear"
+    ],
+    "head": [
+      "minecraft:chainmail_helmet",
+      ""
+    ]
+  }
+}

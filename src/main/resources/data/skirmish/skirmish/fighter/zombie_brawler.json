@@ -1,0 +1,19 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 50,
+  "tier": "fodder",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:wooden_axe",
+      "minecraft:stone_sword",
+      "minecraft:wooden_sword",
+      "minecraft:stone_axe"
+    ]
+  }
+}

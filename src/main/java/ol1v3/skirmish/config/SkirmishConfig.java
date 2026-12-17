@@ -77,12 +77,20 @@ public final class SkirmishConfig {
         public final ConfigFloat mobStaminaDrain = f(10f, 0f, 1000f, "Mob Stamina Drain", "Stamina a player loses when parrying a mob.");
         public final ConfigFloat mobReachBonus = f(0.6f, 0f, 3f, "Mob Reach Leeway", "Extra reach a mob's hit has when its wind-up ends (step back to make it miss).");
 
+        public final ConfigGroup fighterGroup = group(0, "fighters", "Armed mobs that fight with the directional combat (classes: data/<namespace>/skirmish/fighter/*.json)");
+        public final ConfigBool fighters = b(true, "Fighters", "Zombies, skeletons, drowned, wither skeletons, vindicators and zombified piglins can spawn as armed fighters of a class (fodder, trained, veteran, elite) that wind up, parry, feint, dodge and fight as a group. Off: no new fighters; existing ones keep their gear and fight like vanilla mobs.");
+        public final ConfigFloat fighterChance = f(0.55f, 0f, 1f, "Fighter Chance", "Share of those mobs that spawn as a fighter (the rest are vanilla mobs with telegraphed attacks).");
+        public final ConfigFloat eliteFrequency = f(1f, 0f, 10f, "Veteran And Elite Frequency", "How often veterans and elites appear compared to the default (they are more common where the regional difficulty is high).");
+        public final ConfigFloat aiSkill = f(1f, 0f, 2f, "AI Skill", "Scales how quickly fighters read your attacks and how often they parry, feint and dodge. 0.5: half as sharp; 0: fighters never defend.");
+        public final ConfigInt maxAttackers = i(2, 1, 8, "Attackers At Once", "How many fighters swing at one target at the same time; the others circle, hold their ground and wait for an opening (fodder counts as half).");
+
         public final ConfigGroup gore = group(0, "gore", "Wounds");
         public final ConfigBool dismemberment = b(true, "Dismemberment", "Killing blows with a blade can take heads and limbs off humanoid mobs (#skirmish body files with severable: true), and a heavy cut can take a limb off a living one: without an arm it fights on, without a leg it limps. Players are never dismembered. Off: wounds bleed but nothing comes off.");
         public final ConfigFloat severShare = f(0.45f, 0.05f, 5f, "Sever Share", "A cut to an arm or leg that does at least this share of the mob's max health takes the limb off without killing it.");
 
         public final ConfigGroup debug = group(0, "debug", "Debugging");
         public final ConfigBool debugTrace = b(false, "Show Swing Trace", "Sparks along the part of the weapon that can hit, every tick of every player's swing: what the server checks for hits.");
+        public final ConfigBool debugFighters = b(false, "Show Fighter Minds", "A name tag over each fighter: its class, what it is doing and its place in the group.");
 
         @Override
         public String getName() {

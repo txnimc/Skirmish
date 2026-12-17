@@ -1,0 +1,16 @@
+{
+  "entities": [
+    "minecraft:wither_skeleton"
+  ],
+  "weight": 15,
+  "tier": "veteran",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "skirmish:iron_mace"
+    ]
+  },
+  "skills": {
+    "aggression": 0.2
+  }
+}

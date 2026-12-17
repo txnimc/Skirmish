@@ -1,0 +1,21 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:parched"
+  ],
+  "weight": 6,
+  "tier": "veteran",
+  "role": "polearm",
+  "loadout": {
+    "mainhand": [
+      "skirmish:iron_halberd"
+    ],
+    "head": [
+      "minecraft:iron_helmet",
+      ""
+    ]
+  },
+  "min_difficulty": 1.5
+}

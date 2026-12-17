@@ -46,6 +46,9 @@ public final class Skirmish {
             new ol1v3.skirmish.data.DataLoader<>("chop", ol1v3.skirmish.combat.Chopping.POWERS));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_LEVEL_TICK.register(ol1v3.skirmish.combat.Chopping::tick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> ol1v3.skirmish.combat.Chopping.clear());
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id("fighters"),
+            new ol1v3.skirmish.data.DataLoader<>("fighter", ol1v3.skirmish.fighter.Fighters.CLASSES));
+        ol1v3.skirmish.fighter.Fighters.init();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Network.sendClasses(handler.player));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             WeaponClasses.server().clearCache();

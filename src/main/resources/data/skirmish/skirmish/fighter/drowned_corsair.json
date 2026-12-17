@@ -1,0 +1,19 @@
+{
+  "entities": [
+    "minecraft:drowned"
+  ],
+  "weight": 8,
+  "tier": "veteran",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_sword"
+    ],
+    "chest": [
+      "minecraft:leather_chestplate"
+    ]
+  },
+  "skills": {
+    "feint": 0.1
+  }
+}

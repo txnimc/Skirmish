@@ -1,0 +1,23 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 8,
+  "tier": "veteran",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_sword"
+    ],
+    "head": [
+      "minecraft:chainmail_helmet"
+    ],
+    "chest": [
+      "minecraft:chainmail_chestplate"
+    ]
+  },
+  "min_difficulty": 1.0
+}

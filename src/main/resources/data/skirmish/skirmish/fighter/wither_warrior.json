@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "minecraft:wither_skeleton"
+  ],
+  "weight": 40,
+  "tier": "trained",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:iron_sword"
+    ]
+  }
+}

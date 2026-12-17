@@ -1,0 +1,16 @@
+{
+  "entities": [
+    "minecraft:vindicator"
+  ],
+  "weight": 60,
+  "tier": "veteran",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_axe"
+    ]
+  },
+  "skills": {
+    "aggression": 0.2
+  }
+}

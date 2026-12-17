@@ -1,0 +1,13 @@
+{
+  "entities": [
+    "minecraft:zombified_piglin"
+  ],
+  "weight": 70,
+  "tier": "trained",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:golden_sword"
+    ]
+  }
+}

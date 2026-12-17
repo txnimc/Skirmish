@@ -1,0 +1,16 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:parched"
+  ],
+  "weight": 60,
+  "tier": "fodder",
+  "role": "archer",
+  "loadout": {
+    "mainhand": [
+      "minecraft:bow"
+    ]
+  }
+}

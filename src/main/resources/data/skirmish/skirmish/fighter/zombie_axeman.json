@@ -1,0 +1,24 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 18,
+  "tier": "trained",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_axe",
+      "minecraft:iron_axe"
+    ],
+    "head": [
+      "minecraft:leather_helmet",
+      ""
+    ]
+  },
+  "skills": {
+    "aggression": 0.15
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "entities": [
+    "minecraft:vindicator"
+  ],
+  "weight": 15,
+  "tier": "elite",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "skirmish:iron_greatsword",
+      "skirmish:iron_halberd"
+    ],
+    "chest": [
+      "minecraft:iron_chestplate",
+      ""
+    ]
+  },
+  "min_difficulty": 1.5
+}

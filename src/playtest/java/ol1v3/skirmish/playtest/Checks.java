@@ -338,6 +338,89 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(ok, String.format(Locale.ROOT, "tip moved %.3f", moved));
         });
 
+        // java fighter_class <entity id> <class path>: the nearest such entity is a fighter of that class
+        ol1v3.comparator.api.Checks.registerWithArgument("fighter_class", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = nearest(p[0]);
+            if (!(e instanceof net.minecraft.world.entity.Mob mob)) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            var data = ol1v3.skirmish.fighter.Fighters.data(mob);
+            String id = data == null ? "none" : data.id().getPath();
+            return ol1v3.comparator.api.Checks.result(id.equals(p[1]), id + " holding " + mob.getMainHandItem());
+        });
+        // java fighters reset | <stat> <min>: what fighters did (attacks guards parries feints morphs dodges combos ripostes holds)
+        ol1v3.comparator.api.Checks.registerWithArgument("fighters", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            String all = ol1v3.skirmish.fighter.FighterStats.describe();
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.fighter.FighterStats.reset();
+                return ol1v3.comparator.api.Checks.result(true, all);
+            }
+            int n = ol1v3.skirmish.fighter.FighterStats.get(p[0]);
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(p[1]), all);
+        });
+        // java fighter_count <entity id> <min>: of those near the player, at least that many are fighters
+        ol1v3.comparator.api.Checks.registerWithArgument("fighter_count", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity player = serverPlayer();
+            var all = player.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, player.getBoundingBox().inflate(32),
+                e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals(p[0]));
+            java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+            int n = 0;
+            for (var mob : all) {
+                var data = ol1v3.skirmish.fighter.Fighters.data(mob);
+                kinds.merge(data == null ? "plain" : data.id().getPath(), 1, Integer::sum);
+                if (data != null) n++;
+            }
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(p[1]), n + " of " + all.size() + ": " + kinds);
+        });
+        // java squad <min size> <max tokens> <min spread>: the squad after the player: big enough, at most that many
+        // swinging at once, and its places at least that many degrees apart (polearms behind count apart)
+        ol1v3.comparator.api.Checks.registerWithArgument("squad", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity player = serverPlayer();
+            ol1v3.skirmish.fighter.Squad squad = null;
+            for (var sq : ol1v3.skirmish.fighter.Squad.all()) if (sq.target == player) squad = sq;
+            if (squad == null) return ol1v3.comparator.api.Checks.result(false, "no squad");
+            int size = squad.size(), tokens = squad.tokensOut();
+            float spread = 360f;
+            StringBuilder places = new StringBuilder();
+            var members = squad.members();
+            for (int i = 0; i < members.size(); i++) {
+                var a = members.get(i);
+                places.append(String.format(Locale.ROOT, " %s@%.0f/%.1f%s", a.goal.doing(), net.minecraft.util.Mth.wrapDegrees(a.bearing - player.getYHeadRot()), a.radius, a.token ? "*" : ""));
+                for (int j = i + 1; j < members.size(); j++) {
+                    var b = members.get(j);
+                    if (Math.abs(a.radius - b.radius) > 0.6f) continue;
+                    spread = Math.min(spread, Math.abs(net.minecraft.util.Mth.wrapDegrees(a.bearing - b.bearing)));
+                }
+            }
+            boolean ok = size >= Integer.parseInt(p[0]) && tokens <= Integer.parseInt(p[1]) && spread >= Float.parseFloat(p[2]);
+            return ol1v3.comparator.api.Checks.result(ok, String.format(Locale.ROOT, "%d fighters, %d swinging, closest %.0f deg:%s", size, tokens, spread, places));
+        });
+        // java fighter_state <entity id>: the nearest such fighter's inner state (always passes, for the log)
+        ol1v3.comparator.api.Checks.registerWithArgument("fighter_state", arg -> {
+            LivingEntity e = nearest(arg.trim());
+            StringBuilder out = new StringBuilder();
+            if (e instanceof net.minecraft.world.entity.Mob mob) {
+                for (var g : ((ol1v3.skirmish.mixin.MobAccessor) mob).skirmish$goals().getAvailableGoals()) {
+                    out.append(g.getPriority()).append(':').append(g.getGoal().getClass().getSimpleName()).append(g.isRunning() ? "* " : " ");
+                    if (g.getGoal() instanceof ol1v3.skirmish.fighter.FighterGoal f) out.append('[').append(f.explain()).append("] ");
+                }
+                out.append(" mobTarget=").append(mob.getTarget());
+            }
+            return ol1v3.comparator.api.Checks.result(true, out.toString());
+        });
+        // java debug_fighters on|off
+        ol1v3.comparator.api.Checks.registerWithArgument("debug_fighters", arg -> {
+            SkirmishConfig.common().debugFighters.set(arg.trim().equals("on"));
+            return ol1v3.comparator.api.Checks.result(true, "debug fighters " + arg.trim());
+        });
+        // java ai_skill <x>
+        ol1v3.comparator.api.Checks.registerWithArgument("ai_skill", arg -> {
+            SkirmishConfig.common().aiSkill.set((double) Float.parseFloat(arg.trim()));
+            return ol1v3.comparator.api.Checks.result(true, "ai skill " + arg.trim());
+        });
+
         // java hurt <entity id> <yes|no>: whether the nearest such entity to the player lost health
         ol1v3.comparator.api.Checks.registerWithArgument("hurt", arg -> {
             String[] parts = arg.trim().split("\\s+");

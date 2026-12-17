@@ -1,0 +1,22 @@
+{
+  "entities": [
+    "minecraft:zombified_piglin"
+  ],
+  "weight": 4,
+  "tier": "elite",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:golden_sword"
+    ],
+    "head": [
+      "minecraft:golden_helmet"
+    ],
+    "chest": [
+      "minecraft:golden_chestplate"
+    ]
+  },
+  "skills": {
+    "parry": 0.05
+  }
+}

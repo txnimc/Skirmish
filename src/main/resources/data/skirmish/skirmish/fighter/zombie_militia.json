@@ -1,0 +1,25 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager",
+    "minecraft:frostbite"
+  ],
+  "weight": 30,
+  "tier": "trained",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:iron_sword"
+    ],
+    "head": [
+      "minecraft:leather_helmet",
+      ""
+    ],
+    "chest": [
+      "minecraft:leather_chestplate",
+      ""
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:parched"
+  ],
+  "weight": 8,
+  "tier": "veteran",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_sword"
+    ],
+    "head": [
+      "minecraft:chainmail_helmet"
+    ]
+  },
+  "skills": {
+    "dodge": 0.1,
+    "parry": 0.05,
+    "feint": 0.05
+  },
+  "min_difficulty": 1.0
+}

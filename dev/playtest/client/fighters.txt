@@ -1,0 +1,187 @@
+# Skirmish: fighter mobs. Classes from a summon tag and from spawning, a duel with a trained zombie, an elite that
+# parries, a group that takes places around the player with two swinging at once, an archer holding its shot.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the undead don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -12 -60 -12 14 -52 12 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+look -90 0
+
+# spawning: plain summons roll like natural spawns (about half become fighters, with their gear)
+cmd summon minecraft:zombie -5 -60 -10
+cmd summon minecraft:zombie -3 -60 -10
+cmd summon minecraft:zombie -1 -60 -10
+cmd summon minecraft:zombie 1 -60 -10
+cmd summon minecraft:zombie 3 -60 -10
+cmd summon minecraft:zombie 5 -60 -10
+cmd summon minecraft:zombie -5 -60 -12
+cmd summon minecraft:zombie -3 -60 -12
+cmd summon minecraft:zombie -1 -60 -12
+cmd summon minecraft:zombie 1 -60 -12
+cmd summon minecraft:zombie 3 -60 -12
+cmd summon minecraft:zombie 5 -60 -12
+cmd summon minecraft:zombie -5 -60 -14
+cmd summon minecraft:zombie -3 -60 -14
+cmd summon minecraft:zombie -1 -60 -14
+cmd summon minecraft:zombie 1 -60 -14
+cmd summon minecraft:zombie 3 -60 -14
+cmd summon minecraft:zombie 5 -60 -14
+cmd summon minecraft:zombie -5 -60 -16
+cmd summon minecraft:zombie -3 -60 -16
+cmd summon minecraft:zombie -1 -60 -16
+cmd summon minecraft:zombie 1 -60 -16
+cmd summon minecraft:zombie 3 -60 -16
+cmd summon minecraft:zombie 5 -60 -16
+cmd summon minecraft:zombie -5 -60 -18
+cmd summon minecraft:zombie -3 -60 -18
+cmd summon minecraft:zombie -1 -60 -18
+cmd summon minecraft:zombie 1 -60 -18
+cmd summon minecraft:zombie 3 -60 -18
+cmd summon minecraft:zombie 5 -60 -18
+wait 5
+java fighter_count minecraft:zombie 8
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+wait 5
+
+# a duel: a trained zombie with a sword closes in and swings with tells
+cmd summon minecraft:zombie 5.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+wait 5
+java fighter_class minecraft:zombie zombie_militia
+java fighters reset
+java fighter_state minecraft:zombie
+wait 6
+shot duel_00
+wait 6
+shot duel_01
+wait 6
+shot duel_02
+wait 6
+shot duel_03
+wait 6
+shot duel_04
+wait 6
+shot duel_05
+wait 6
+shot duel_06
+wait 6
+shot duel_07
+java fighter_state minecraft:zombie
+wait 60
+java fighter_state minecraft:zombie
+java fighters attacks 1
+camera back
+wait 3
+shot duel_tp_00
+wait 4
+shot duel_tp_01
+wait 4
+shot duel_tp_02
+wait 4
+shot duel_tp_03
+wait 4
+shot duel_tp_04
+wait 4
+shot duel_tp_05
+wait 4
+camera first
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+
+# an elite reads the player's swings and parries them
+cmd summon minecraft:skeleton 2.9 -60 0.5 {Tags:["skirmish.fighter=skirmish:skeleton_blademaster"],Rotation:[90f,0f]}
+wait 5
+java fighter_class minecraft:skeleton skeleton_blademaster
+java fighters reset
+look -90 0
+java swing 90
+wait 22
+look -90 0
+java swing 270
+wait 22
+look -90 0
+java swing 0
+wait 22
+look -90 0
+java swing 90
+wait 22
+look -90 0
+java swing 270
+wait 22
+look -90 0
+java swing 90
+wait 22
+look -90 0
+java swing 0
+wait 22
+look -90 0
+java swing 270
+wait 22
+java fighters guards 2
+java fighters parries 1
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+
+# a group: places around the player, two swinging at a time, the polearm behind
+cmd summon minecraft:zombie 6.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+cmd summon minecraft:zombie 6.5 -60 3.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+cmd summon minecraft:zombie 6.5 -60 -2.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+cmd summon minecraft:zombie 5.5 -60 5.5 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],Rotation:[90f,0f]}
+cmd summon minecraft:zombie 5.5 -60 -4.5 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],Rotation:[90f,0f]}
+cmd summon minecraft:zombie 8.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_spearman"],Rotation:[90f,0f]}
+java debug_fighters on
+java fighters reset
+wait 80
+java fighter_state minecraft:zombie
+java squad 5 2 18
+shot group_fp
+camera back
+look -90 55
+wait 3
+shot group_above_1
+wait 30
+java squad 5 2 18
+shot group_above_2
+look 0 55
+wait 30
+shot group_above_3
+java fighters attacks 2
+camera first
+look -90 0
+java debug_fighters off
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 5
+
+# an archer behind an ally holds its shot
+cmd summon minecraft:zombie 4.5 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+cmd summon minecraft:skeleton 12.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:skeleton_archer"],Rotation:[90f,0f]}
+java fighters reset
+wait 100
+java fighters holds 1
+expect saved /skirmish:fighter/ data get entity @e[type=minecraft:skeleton,limit=1]
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd difficulty easy

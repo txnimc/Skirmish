@@ -221,6 +221,7 @@ public final class ServerCombat {
             return false;
         }
         ds.spend(drain);
+        if (defender instanceof Mob) ol1v3.skirmish.fighter.FighterStats.parries++;
         ds.refund(SkirmishConfig.common().parryRefund.get().floatValue());
         ds.parried();
         as.stagger(attacker instanceof Player ? SkirmishConfig.common().parriedStagger.get() : SkirmishConfig.common().mobStagger.get());

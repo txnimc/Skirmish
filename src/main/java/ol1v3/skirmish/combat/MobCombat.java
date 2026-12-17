@@ -9,6 +9,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.util.Mth;
+import ol1v3.skirmish.weapon.WeaponClass;
+import ol1v3.skirmish.weapon.WeaponClasses;
 
 /** Mobs in the combat: telegraphed attacks of unarmed mobs, and the ticking of armed ones (traced like players). */
 public final class MobCombat {
@@ -46,7 +49,12 @@ public final class MobCombat {
     }
 
     static void tick(Mob mob, CombatState s) {
+        if (s.weapon != null || s.phase == Phase.PARRY) {
+            tickArmed(mob, s);
+            return;
+        }
         boolean changed = s.tick();
+        if (ol1v3.skirmish.fighter.Fighters.classOf(mob) != null) s.tickStamina(); // a fighter between swings gets its breath back
         if (s.phase == Phase.STAGGER) {
             mob.getNavigation().stop();
         }
@@ -61,6 +69,61 @@ public final class MobCombat {
         if (changed && s.phase == Phase.IDLE) {
             s.targetId = -1;
         }
+    }
+
+    /**
+     * An armed fighter: the same state machine and traced blade as a player. Its aim turns to the target while it winds
+     * up and slowly once the blade is moving (so stepping aside in time makes a swing miss), and it tires like a player.
+     */
+    private static void tickArmed(Mob mob, CombatState s) {
+        s.ensureStamina();
+        if (s.phase.isAttack() || s.phase == Phase.PARRY) {
+            WeaponClass held = WeaponClasses.of(mob.level(), mob.getMainHandItem());
+            if (held != s.weapon || !mob.isAlive()) {
+                s.reset();
+                ServerCombat.broadcast(mob, s, true);
+            }
+        }
+        boolean changed = s.tick();
+        if (s.phase == Phase.STAGGER) mob.getNavigation().stop();
+        Entity targetEntity = s.targetId >= 0 ? mob.level().getEntity(s.targetId) : mob.getTarget();
+        if (targetEntity instanceof LivingEntity target && (s.phase == Phase.WINDUP || s.phase == Phase.RELEASE)) {
+            aimAt(mob, target, s.phase == Phase.WINDUP ? 30f : releaseTurn(mob));
+        }
+        TurnCap.step(mob, s);
+        if (changed && s.phase == Phase.RELEASE) {
+            ServerCombat.play(mob, s.type == AttackType.STAB ? ModSounds.STAB : ModSounds.SWING, 0.8f, s.weapon != null && s.weapon.twoHanded() ? 0.8f : 1.05f);
+        }
+        if (s.phase == Phase.RELEASE) SwingTrace.trace(mob, s);
+        if (changed && s.phase == Phase.IDLE) s.targetId = -1;
+        s.tickStamina();
+    }
+
+    /** How fast a fighter's swing can follow a target that steps aside, degrees a tick. */
+    private static float releaseTurn(Mob mob) {
+        var cls = ol1v3.skirmish.fighter.Fighters.classOf(mob);
+        if (cls == null) return 6f;
+        return switch (cls.tier()) {
+            case FODDER -> 4f;
+            case TRAINED -> 6f;
+            case VETERAN -> 8f;
+            case ELITE -> 10f;
+        };
+    }
+
+    /** Turns the mob (body, head and look) toward the middle of the target, at most {@code cap} degrees a tick. */
+    private static void aimAt(Mob mob, LivingEntity target, float cap) {
+        double dx = target.getX() - mob.getX();
+        double dz = target.getZ() - mob.getZ();
+        double dy = target.getY() + target.getBbHeight() * 0.55 - mob.getEyeY();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        float now = mob.getYRot();
+        float turned = now + Math.clamp(Mth.wrapDegrees(yaw - now), -cap, cap);
+        mob.setYRot(turned);
+        mob.yBodyRot = turned;
+        mob.setYHeadRot(turned);
+        mob.setXRot(Math.clamp(pitch, -60f, 70f));
     }
 
     private static void resolveMobHit(Mob mob, CombatState s, LivingEntity target) {

@@ -1,0 +1,17 @@
+{
+  "entities": [
+    "minecraft:zombified_piglin"
+  ],
+  "weight": 20,
+  "tier": "veteran",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:golden_axe",
+      "minecraft:golden_sword"
+    ],
+    "head": [
+      "minecraft:golden_helmet"
+    ]
+  }
+}

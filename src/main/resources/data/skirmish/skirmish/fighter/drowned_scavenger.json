@@ -1,0 +1,15 @@
+{
+  "entities": [
+    "minecraft:drowned"
+  ],
+  "weight": 50,
+  "tier": "fodder",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_sword",
+      "minecraft:wooden_axe",
+      "minecraft:stone_axe"
+    ]
+  }
+}

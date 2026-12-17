@@ -1,0 +1,18 @@
+{
+  "entities": [
+    "minecraft:wither_skeleton"
+  ],
+  "weight": 25,
+  "tier": "veteran",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:iron_axe",
+      "minecraft:stone_axe"
+    ],
+    "chest": [
+      "minecraft:chainmail_chestplate",
+      ""
+    ]
+  }
+}

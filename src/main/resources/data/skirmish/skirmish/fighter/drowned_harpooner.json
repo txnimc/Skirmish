@@ -1,0 +1,13 @@
+{
+  "entities": [
+    "minecraft:drowned"
+  ],
+  "weight": 25,
+  "tier": "trained",
+  "role": "polearm",
+  "loadout": {
+    "mainhand": [
+      "minecraft:trident"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "entities": [
+    "minecraft:wither_skeleton"
+  ],
+  "weight": 10,
+  "tier": "elite",
+  "role": "brawler",
+  "loadout": {
+    "mainhand": [
+      "skirmish:iron_greatsword",
+      "skirmish:iron_halberd"
+    ]
+  },
+  "skills": {
+    "health": 0.2
+  }
+}

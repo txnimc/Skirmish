@@ -22,3 +22,11 @@ if (t.loader == "fabric") {
         filesMatching("fabric.mod.json") { filter { it.replace("@FABRIC_API@", if (fabricApiMin == "*") "*" else ">=$fabricApiMin") } }
     }
 }
+
+repositories {
+    // TxniLib and the other ol1v3 mods (group dev.ol1v3)
+    maven("https://maven.ol1v3.dev/releases") {
+        name = "ol1v3"
+        content { includeGroup("dev.ol1v3") }
+    }
+}

@@ -1,0 +1,103 @@
+# Forgiving walls: with a target in the crosshair, blocks beside it don't stop the swing (only one between the blade
+# and the target in the middle of the cut); with a block in the crosshair, the swing meets that block and no other.
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty easy
+cmd setblock 70 -50 6 minecraft:stone
+cmd fill 56 -60 -6 70 -50 6 minecraft:air
+cmd setblock 70 -61 6 minecraft:dirt
+cmd fill 56 -61 -6 70 -61 6 minecraft:grass_block
+cmd gamemode survival @a
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 60.5 -60 0.5 -90 0
+wait 40
+camera first
+java bounce_rule on
+java debug_trace on
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+
+# 1. a target with a wall just beside it: a swing from that side reaches the target
+cmd fill 63 -60 1 63 -58 1 minecraft:stone
+cmd summon minecraft:husk 63.0 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+look -90 0
+wait 5
+java bounced reset
+java swing 90
+wait 3
+shot wall_beside_target
+java server_since_swing 20
+java hurt minecraft:husk yes
+java bounced no
+wait 20
+cmd kill @e[type=!minecraft:player]
+cmd fill 56 -60 -6 69 -50 6 minecraft:air
+
+# 2. a target standing in a doorway: side swings and overheads reach it
+cmd fill 63 -60 -2 63 -57 3 minecraft:stone_bricks
+cmd fill 63 -60 0 63 -59 0 minecraft:air
+cmd summon minecraft:husk 63.5 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+look -90 0
+wait 5
+java bounced reset
+java swing 90
+wait 3
+shot doorway_side
+java server_since_swing 20
+java hurt minecraft:husk yes
+java bounced no
+wait 30
+cmd kill @e[type=!minecraft:player]
+cmd summon minecraft:husk 63.5 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 5
+java swing 0
+wait 3
+shot doorway_overhead
+java server_since_swing 20
+java hurt minecraft:husk yes
+java bounced no
+wait 20
+cmd kill @e[type=!minecraft:player]
+cmd fill 56 -60 -6 69 -50 6 minecraft:air
+
+# 3. a target half behind a fence post: a swing from the post's side still reaches it
+cmd tp @a 60.5 -60 0.2 -90 0
+cmd setblock 62 -60 -1 minecraft:oak_fence
+cmd setblock 62 -59 -1 minecraft:oak_fence
+cmd summon minecraft:husk 63.6 -60 0.0 {NoAI:1b,Rotation:[90f,0f]}
+look -90 0
+wait 5
+java bounced reset
+java swing 270
+wait 3
+shot fence_corner
+java server_since_swing 20
+java hurt minecraft:husk yes
+java bounced no
+wait 20
+cmd kill @e[type=!minecraft:player]
+cmd fill 56 -60 -6 69 -50 6 minecraft:air
+
+# 4. two trunks, the crosshair on the farther one: the axe bites the one aimed at
+cmd tp @a 60.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+cmd fill 63 -60 0 63 -55 0 minecraft:oak_log
+cmd fill 62 -60 1 62 -55 1 minecraft:oak_log
+look -90 0
+wait 10
+java sunk reset
+java swing 90
+wait 3
+shot two_trunks
+java server_since_swing 20
+java sunk yes
+wait 10
+java gash 63 -59 0 1 1
+java no_gash 62 -59 1
+java no_gash 62 -58 1
+wait 20
+cmd fill 56 -60 -6 69 -50 6 minecraft:air
+java debug_trace off

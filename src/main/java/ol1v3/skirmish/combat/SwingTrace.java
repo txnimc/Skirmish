@@ -56,6 +56,7 @@ public final class SwingTrace {
         java.util.Map<Entity, Vec3> shifts = new java.util.HashMap<>();
         for (Entity e : candidates) shifts.put(e, LagCompensation.shift(e, rewind));
 
+        Focus focus = attacker instanceof net.minecraft.world.entity.player.Player ? Focus.of(attacker, s, eye, reach, candidates, ignoreFloor) : null;
         List<Contact> hits = new ArrayList<>();
         BlockHitResult wall = null;
         float wallAt = 0f;
@@ -78,12 +79,20 @@ public final class SwingTrace {
                 // the blade itself, then the tip's path since the last step (a thin wall between two steps); only
                 // where the blade is in front of the body, so tunnels leave room to swing
                 BlockHitResult w = Bounce.clipInRoom(level, attacker, eye, basis, aEye, bEye, ignoreFloor);
+                if (w != null && focus != null && !focus.stops(w, t, eye)) w = null;
                 if (w != null) {
                     end = w.getLocation();
                     // where it touched, found with this step's aim (a fast turn can't carry the blade on past it)
                     wallAt = k == 0 ? t : touch(attacker, s, weapon, eye, basis, lastT, t, ignoreFloor);
                 } else if (lastTip != null) {
                     w = Bounce.clipInRoom(level, attacker, eye, basis, lastTip, bEye, ignoreFloor);
+                    if (w != null && focus != null && !focus.stops(w, t, eye)) w = null;
+                    wallAt = t;
+                }
+                // the block the crosshair is on: the blade meets it where the crosshair is, as it passes that point
+                if (w == null && focus != null && focus.block != null && passes(a, b, lastTipWorld, focus.block.getLocation())) {
+                    w = focus.block;
+                    end = w.getLocation();
                     wallAt = t;
                 }
                 if (w != null) {
@@ -244,6 +253,60 @@ public final class SwingTrace {
         if (e instanceof ArmorStand stand && stand.isMarker()) return false;
         if (attacker instanceof Enemy && e instanceof Enemy && !(attacker instanceof net.minecraft.world.entity.Mob m && m.getTarget() == e)) return false;
         return !s.hit.contains(e.getId());
+    }
+
+    /**
+     * What a player's crosshair is on when the swing is traced (the look ray within reach): a target, or a block. It
+     * makes walls forgiving: with a target in the crosshair only a block genuinely between the blade and the target,
+     * met in the middle of the cut, stops the swing; with a block in the crosshair the swing meets that block, at the
+     * crosshair, and no other. With neither, every block in front stops it (the room rule).
+     */
+    record Focus(Vec3 target, BlockHitResult block) {
+        /** How far apart (degrees, seen from the eye) a wall and the target can be for the wall to stop the blade. */
+        static final double BETWEEN = 6;
+
+        static Focus of(LivingEntity attacker, CombatState s, Vec3 eye, float reach, List<Entity> candidates, boolean ignoreFloor) {
+            Vec3 look = Vec3.directionFromRotation(s.aimPitch, s.aimYaw);
+            Vec3 far = eye.add(look.scale(reach));
+            Vec3 best = null;
+            double bestD = Double.MAX_VALUE;
+            for (Entity e : candidates) {
+                Vec3 p = hitBox(e).clip(eye, far).orElse(null);
+                if (p == null) continue;
+                double d = p.distanceToSqr(eye);
+                if (d < bestD) {
+                    bestD = d;
+                    best = p;
+                }
+            }
+            BlockHitResult block = Bounce.clip(attacker.level(), attacker, eye, far, ignoreFloor);
+            if (best != null && (block == null || block.getLocation().distanceToSqr(eye) > bestD)) {
+                return new Focus(best, null);
+            }
+            return block != null ? new Focus(null, block) : null;
+        }
+
+        /** Whether a block the blade met at {@code t} of the release stops it. */
+        boolean stops(BlockHitResult w, float t, Vec3 eye) {
+            if (block != null) return w.getBlockPos().equals(block.getBlockPos());
+            Vec3 toWall = w.getLocation().subtract(eye), toTarget = target.subtract(eye);
+            double cos = toWall.normalize().dot(toTarget.normalize());
+            boolean between = cos >= Math.cos(Math.toRadians(BETWEEN)) && toWall.length() <= toTarget.length() + 0.5;
+            return between && t >= 0.25f && t <= 0.85f;
+        }
+    }
+
+    /** Whether the blade (a to b), or the tip's path since the last step, passes the point. */
+    private static boolean passes(Vec3 a, Vec3 b, Vec3 lastTip, Vec3 p) {
+        if (distanceToSegment(p, a, b) <= 0.3) return true;
+        return lastTip != null && distanceToSegment(p, lastTip, b) <= 0.3;
+    }
+
+    private static double distanceToSegment(Vec3 p, Vec3 a, Vec3 b) {
+        Vec3 ab = b.subtract(a);
+        double len = ab.lengthSqr();
+        double t = len < 1.0E-9 ? 0 : Math.clamp(p.subtract(a).dot(ab) / len, 0, 1);
+        return p.distanceTo(a.add(ab.scale(t)));
     }
 
     private static boolean blocked(Entity attacker, Vec3 eye, Vec3 point, Entity target, Vec3 shift) {

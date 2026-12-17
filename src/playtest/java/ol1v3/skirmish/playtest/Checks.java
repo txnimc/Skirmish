@@ -369,6 +369,13 @@ public final class Checks implements CheckSet {
             int d = ol1v3.skirmish.client.Gashes.depth(pos), a = ol1v3.skirmish.client.Gashes.area(pos);
             return ol1v3.comparator.api.Checks.result(d >= Integer.parseInt(p[3]) && a >= Integer.parseInt(p[4]), "depth " + d + ", " + a + " texels");
         });
+        // java no_gash x y z: no gash on that block (on the client)
+        ol1v3.comparator.api.Checks.registerWithArgument("no_gash", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+            int a = ol1v3.skirmish.client.Gashes.area(pos);
+            return ol1v3.comparator.api.Checks.result(a == 0, a + " texels");
+        });
         // java held <mainhand id|empty>: what the player holds now (an axe worn out, a block felled into the hand...)
         ol1v3.comparator.api.Checks.registerWithArgument("damaged", arg -> {
             ItemStack stack = serverPlayer().getMainHandItem();

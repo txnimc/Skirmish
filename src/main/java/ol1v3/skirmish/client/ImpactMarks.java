@@ -32,7 +32,62 @@ public final class ImpactMarks {
     private static final Deque<Mark> MARKS = new ArrayDeque<>();
 
     /** {@code argb}: a colour per texel of the size x size square, 0 where nothing is drawn. */
-    private record Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, int[] argb, long born, int life, int kind) {
+    private static final class Mark {
+        final BlockPos pos;
+        final BlockState state;
+        final Direction face;
+        final int u0, v0, size, life, kind;
+        final int[] argb;
+        final long born;
+        /** The light in front of the face, looked up once a tick (not every frame). */
+        int light = -1;
+        /** The texels merged into rectangles of one colour: u, v, width, height, argb per rectangle. */
+        final int[] rects;
+
+        Mark(BlockPos pos, BlockState state, Direction face, int u0, int v0, int size, int[] argb, long born, int life, int kind) {
+            this.pos = pos;
+            this.state = state;
+            this.face = face;
+            this.u0 = u0;
+            this.v0 = v0;
+            this.size = size;
+            this.argb = argb;
+            this.born = born;
+            this.life = life;
+            this.kind = kind;
+            this.rects = merge(argb, size);
+        }
+
+        /** Greedy meshing: each run of one colour grows right, then down while the whole row below matches. */
+        private static int[] merge(int[] argb, int size) {
+            boolean[] done = new boolean[argb.length];
+            int[] out = new int[argb.length * 5];
+            int n = 0;
+            for (int v = 0; v < size; v++) {
+                for (int u = 0; u < size; u++) {
+                    int c = argb[v * size + u];
+                    if (c == 0 || done[v * size + u]) continue;
+                    int w = 1;
+                    while (u + w < size && argb[v * size + u + w] == c && !done[v * size + u + w]) w++;
+                    int h = 1;
+                    rows:
+                    while (v + h < size) {
+                        for (int i = 0; i < w; i++) {
+                            int k = (v + h) * size + u + i;
+                            if (argb[k] != c || done[k]) break rows;
+                        }
+                        h++;
+                    }
+                    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) done[(v + j) * size + u + i] = true;
+                    out[n++] = u;
+                    out[n++] = v;
+                    out[n++] = w;
+                    out[n++] = h;
+                    out[n++] = c;
+                }
+            }
+            return java.util.Arrays.copyOf(out, n);
+        }
     }
 
     private ImpactMarks() {
@@ -102,7 +157,7 @@ public final class ImpactMarks {
                 double d = Math.hypot(i - c, j - c);
                 if (d > r * (0.7 + random.nextFloat() * 0.5)) continue;
                 boolean core = d < r * 0.5;
-                int alpha = core ? 225 : 170 + random.nextInt(40);
+                int alpha = core ? 225 : random.nextBoolean() ? 175 : 200;
                 argb[j * box + i] = alpha << 24 | (core ? dark : rgb);
             }
         }
@@ -144,6 +199,7 @@ public final class ImpactMarks {
         for (Iterator<Mark> it = MARKS.iterator(); it.hasNext(); ) {
             Mark m = it.next();
             if (now - m.born >= m.life || now < m.born || mc.level.getBlockState(m.pos) != m.state) it.remove();
+            else m.light = net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, m.pos.relative(m.face));
         }
     }
 
@@ -151,44 +207,47 @@ public final class ImpactMarks {
         Minecraft mc = Minecraft.getInstance();
         if (MARKS.isEmpty() || mc.level == null) return;
         Vec3 cam = context.levelState().cameraRenderState.pos;
+        var camState = context.levelState().cameraRenderState;
+        Vec3 look = Vec3.directionFromRotation(camState.xRot, camState.yRot);
         long now = mc.level.getGameTime();
         context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(WHITE), (pose, buffer) -> {
             for (Mark m : MARKS) {
                 if (m.pos.distToCenterSqr(cam) > 64 * 64) continue;
+                // behind the camera: nothing to draw (a block's half diagonal of slack, so nothing at the edge is lost)
+                double dx = m.pos.getX() + 0.5 - cam.x, dy = m.pos.getY() + 0.5 - cam.y, dz = m.pos.getZ() + 0.5 - cam.z;
+                if (dx * look.x + dy * look.y + dz * look.z < -0.9) continue;
                 float fade = Math.clamp((m.life - (now - m.born)) / (float) Math.min(FADE, m.life / 4), 0f, 1f);
-                int light = net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, m.pos.relative(m.face));
+                if (m.light < 0) m.light = net.minecraft.util.LightCoordsUtil.getLightCoords(mc.level, m.pos.relative(m.face));
                 Direction f = m.face;
                 // the face's plane, a hair outside the block
-                Vec3 n = Vec3.atLowerCornerOf(f.getUnitVec3i());
+                int nx = f.getStepX(), ny = f.getStepY(), nz = f.getStepZ();
                 Vec3[] axes = axes(f);
-                Vec3 origin = Vec3.atLowerCornerOf(m.pos).add(0.5, 0.5, 0.5).add(n.scale(0.5 + 0.002)).subtract(cam);
-                for (int j = 0; j < m.size; j++) {
-                    for (int i = 0; i < m.size; i++) {
-                        int c = m.argb[j * m.size + i];
-                        if (c == 0) continue;
-                        int alpha = Math.round((c >>> 24) * fade);
-                        if (alpha <= 0) continue;
-                        int rgb = c & 0xFFFFFF;
-                        double a0 = (m.u0 + i) / 16.0 - 0.5, a1 = (m.u0 + i + 1) / 16.0 - 0.5;
-                        double b0 = (m.v0 + j) / 16.0 - 0.5, b1 = (m.v0 + j + 1) / 16.0 - 0.5;
-                        vertex(buffer, pose, origin, axes, n, a0, b0, rgb, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b0, rgb, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a1, b1, rgb, alpha, light);
-                        vertex(buffer, pose, origin, axes, n, a0, b1, rgb, alpha, light);
-                    }
+                double ux = axes[0].x, uy = axes[0].y, uz = axes[0].z, vx = axes[1].x, vy = axes[1].y, vz = axes[1].z;
+                double ox = m.pos.getX() + 0.5 + nx * 0.502 - cam.x, oy = m.pos.getY() + 0.5 + ny * 0.502 - cam.y, oz = m.pos.getZ() + 0.5 + nz * 0.502 - cam.z;
+                int[] r = m.rects;
+                for (int k = 0; k < r.length; k += 5) {
+                    int c = r[k + 4];
+                    int alpha = Math.round((c >>> 24) * fade);
+                    if (alpha <= 0) continue;
+                    int rgb = c & 0xFFFFFF;
+                    double a0 = (m.u0 + r[k]) / 16.0 - 0.5, a1 = (m.u0 + r[k] + r[k + 2]) / 16.0 - 0.5;
+                    double b0 = (m.v0 + r[k + 1]) / 16.0 - 0.5, b1 = (m.v0 + r[k + 1] + r[k + 3]) / 16.0 - 0.5;
+                    vertex(buffer, pose, ox + ux * a0 + vx * b0, oy + uy * a0 + vy * b0, oz + uz * a0 + vz * b0, nx, ny, nz, rgb, alpha, m.light);
+                    vertex(buffer, pose, ox + ux * a1 + vx * b0, oy + uy * a1 + vy * b0, oz + uz * a1 + vz * b0, nx, ny, nz, rgb, alpha, m.light);
+                    vertex(buffer, pose, ox + ux * a1 + vx * b1, oy + uy * a1 + vy * b1, oz + uz * a1 + vz * b1, nx, ny, nz, rgb, alpha, m.light);
+                    vertex(buffer, pose, ox + ux * a0 + vx * b1, oy + uy * a0 + vy * b1, oz + uz * a0 + vz * b1, nx, ny, nz, rgb, alpha, m.light);
                 }
             }
         });
     }
 
     private static void vertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
-                               Vec3 origin, Vec3[] axes, Vec3 n, double a, double b, int rgb, int alpha, int light) {
-        Vec3 p = origin.add(axes[0].scale(a)).add(axes[1].scale(b));
+                               double x, double y, double z, int nx, int ny, int nz, int rgb, int alpha, int light) {
         // every element a block-like format can have: shader mods (Iris) swap in formats with overlay and normal, and a
         // vertex missing one of them is a crash. Elements the format hasn't got are skipped by the buffer.
-        buffer.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, alpha).setUv(0.5f, 0.5f)
+        buffer.addVertex(pose, (float) x, (float) y, (float) z).setColor(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, alpha).setUv(0.5f, 0.5f)
             .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light)
-            .setNormal(pose, (float) n.x, (float) n.y, (float) n.z);
+            .setNormal(pose, nx, ny, nz);
     }
 
     /** The face's in-plane axes (u, v), with u x v pointing out of the face, so the quads face outwards. */

@@ -49,6 +49,7 @@ public final class ThirdPersonAnimation {
         carrier.skirmish$setPose(poseFor(entity, partialTick));
         carrier.skirmish$setWounds(WoundLook.of(entity, partialTick));
         carrier.skirmish$setMoves(Moves.look(entity, partialTick));
+        carrier.skirmish$setOffhandLocked(ol1v3.skirmish.combat.TwoHanded.locksOffhand(entity));
     }
 
     private static Pose poseFor(LivingEntity entity, float partialTick) {
@@ -86,8 +87,32 @@ public final class ThirdPersonAnimation {
     // --- arms ----------------------------------------------------------------------------------------------------
 
     /** After the model's own setupAnim. */
+    /** The model posed last, until it is drawn: Entity Model Features animates it again as it is drawn (see EmfCompat). */
+    private static Model<?> lastModel;
+    private static Object lastState;
+    private static boolean reapplying;
+
+    /** After another mod's animation of the model being drawn: the combat pose put back on top of it. */
+    public static void reapply(net.minecraft.client.model.geom.ModelPart root) {
+        if (reapplying || lastModel == null || lastModel.root() != root) return;
+        reapplying = true;
+        try {
+            apply(lastModel, lastState);
+        } finally {
+            reapplying = false;
+        }
+    }
+
+    /** The model has been drawn. */
+    public static void drawn() {
+        lastModel = null;
+        lastState = null;
+    }
+
     public static void apply(Model<?> model, Object state) {
         if (!(model instanceof HumanoidModel<?> humanoid) || !(state instanceof PoseCarrier carrier)) return;
+        lastModel = model;
+        lastState = state;
         WoundLook wounds = carrier.skirmish$wounds();
         if (wounds != null) wounds.hide(humanoid);
         else WoundLook.restore();

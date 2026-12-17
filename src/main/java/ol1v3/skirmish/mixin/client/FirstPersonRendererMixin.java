@@ -19,10 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** The attacks in first person, in place of vanilla's swing. */
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 abstract class FirstPersonRendererMixin {
-    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void skirmish$begin(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state, float partialTicks, float xRot,
                                 InteractionHand hand, float attack, ItemStack itemStack, float inverseArmHeight, PoseStack poseStack,
                                 SubmitNodeCollector collector, int lightCoords, CallbackInfo ci) {
+        // a two-handed weapon takes both hands: the off-hand item is put away
+        Minecraft mc = Minecraft.getInstance();
+        if (hand == InteractionHand.OFF_HAND && mc.player != null && ol1v3.skirmish.combat.TwoHanded.locksOffhand(mc.player)) {
+            ci.cancel();
+            return;
+        }
         FirstPersonAnimation.begin(poseStack, hand);
         ol1v3.skirmish.client.Moves.firstPerson(poseStack, hand, partialTicks);
     }

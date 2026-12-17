@@ -17,6 +17,19 @@ abstract class LivingEntityRenderStateMixin implements PoseCarrier {
     @Unique
     private ol1v3.skirmish.client.Moves.Look skirmish$moves;
 
+    @Unique
+    private boolean skirmish$offhandLocked;
+
+    @Override
+    public boolean skirmish$offhandLocked() {
+        return skirmish$offhandLocked;
+    }
+
+    @Override
+    public void skirmish$setOffhandLocked(boolean locked) {
+        this.skirmish$offhandLocked = locked;
+    }
+
     @Override
     public ol1v3.skirmish.client.Moves.Look skirmish$moves() {
         return skirmish$moves;

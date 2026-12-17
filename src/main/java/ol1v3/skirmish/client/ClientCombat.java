@@ -135,6 +135,18 @@ public final class ClientCombat {
         return true;
     }
 
+    private static long offhandBusyShown;
+
+    /** A use of the off hand refused by a two-handed weapon: said on the action bar (once in a while), if it held something. */
+    public static void offhandBusy(net.minecraft.world.entity.player.Player player) {
+        if (player.getOffhandItem().isEmpty() || !(player instanceof LocalPlayer local)) return;
+        long now = System.currentTimeMillis();
+        if (now - offhandBusyShown < 2000) return;
+        offhandBusyShown = now;
+        local.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.skirmish.offhand_busy", player.getMainHandItem().getHoverName())
+            .withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     private static boolean isShield(ItemStack stack) {
         return !stack.isEmpty() && stack.has(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS);
     }

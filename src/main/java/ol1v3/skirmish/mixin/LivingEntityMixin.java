@@ -45,10 +45,7 @@ abstract class LivingEntityMixin implements CombatHolder {
     /** A two-handed weapon leaves no hand free: nothing in the off hand can be used (shields included). */
     @Inject(method = "startUsingItem", at = @At("HEAD"), cancellable = true)
     private void skirmish$twoHanded(InteractionHand hand, CallbackInfo ci) {
-        if (hand != InteractionHand.OFF_HAND) return;
-        LivingEntity self = (LivingEntity) (Object) this;
-        WeaponClass main = WeaponClasses.of(self.level(), self.getMainHandItem());
-        if (main != null && main.twoHanded()) ci.cancel();
+        if (ol1v3.skirmish.combat.TwoHanded.refuses((LivingEntity) (Object) this, hand)) ci.cancel();
     }
 
     /** A strike of the directional combat: the damage it does to its target is scaled by where and how it landed. */

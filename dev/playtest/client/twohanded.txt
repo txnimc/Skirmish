@@ -1,0 +1,87 @@
+# Skirmish: a two-handed weapon locks the off hand. With a greatsword in the main hand, a torch in the off hand isn't
+# placed, food in it isn't eaten, a shield in it isn't raised (a mob's either); the off-hand item isn't drawn (first and
+# third person) and its hotbar slot is greyed. A one-handed sword frees the off hand again.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x).
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -6 -60 -6 8 -55 5 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd give @a minecraft:stick
+cmd clear @a
+wait 30
+java mod_loaded
+camera first
+java two_handed reset
+
+# 1. a greatsword and a torch: sneak and right-click the floor, no torch
+cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
+cmd item replace entity @p weapon.offhand with minecraft:torch 8
+wait 60
+shot fp_greatsword_torch
+camera back
+look 120 20
+wait 3
+shot tp_greatsword_torch
+camera first
+look -90 60
+wait 3
+hold key.sneak 12
+wait 2
+press key.use
+wait 6
+look -90 0
+wait 2
+shot fp_refused_message
+look -90 60
+check no_torch execute unless block 2 -60 0 minecraft:torch unless block 1 -60 0 minecraft:torch
+java two_handed refused 1
+java offhand_count minecraft:torch 8
+wait 10
+
+# 2. food in the off hand: not eaten
+cmd effect give @a minecraft:hunger 3 250 true
+wait 70
+cmd item replace entity @p weapon.offhand with minecraft:cooked_beef 4
+hold key.sneak 50
+wait 2
+hold key.use 45
+wait 48
+java offhand_count minecraft:cooked_beef 4
+wait 5
+
+# 3. a shield in the off hand: not raised (the right click parries with the greatsword instead)
+cmd item replace entity @p weapon.offhand with minecraft:shield
+look -90 0
+wait 3
+hold key.use 10
+wait 5
+java using_item no
+wait 10
+
+# 4. a mob with a greatsword and a shield can't raise the shield
+cmd summon minecraft:zombie 3.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"skirmish:iron_greatsword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+wait 5
+java mob_raise_refused minecraft:zombie
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+
+# 5. a one-handed sword frees the off hand: the torch is placed
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:torch 8
+look -90 60
+wait 3
+hold key.sneak 12
+wait 2
+press key.use
+wait 6
+java offhand_count minecraft:torch 7
+cmd fill -2 -60 -2 4 -60 2 minecraft:air

@@ -43,6 +43,15 @@ abstract class PlayerMixin extends net.minecraft.world.entity.LivingEntity {
         if (Strike.active()) cir.setReturnValue(1f);
     }
 
+    /** The two-handed lock: nothing in the off hand is used on an entity (a lead, a name tag, food for an animal). */
+    @Inject(method = "interactOn", at = @At("HEAD"), cancellable = true)
+    private void skirmish$twoHandedInteract(net.minecraft.world.entity.Entity entity, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.Vec3 location,
+                                            CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
+        if (ol1v3.skirmish.combat.TwoHanded.refuses((net.minecraft.world.entity.player.Player) (Object) this, hand)) {
+            cir.setReturnValue(net.minecraft.world.InteractionResult.PASS);
+        }
+    }
+
     @Inject(method = "isSweepAttack", at = @At("HEAD"), cancellable = true)
     private void skirmish$noSweep(boolean fullStrength, boolean critical, boolean knockback, CallbackInfoReturnable<Boolean> cir) {
         if (Strike.active()) cir.setReturnValue(false);

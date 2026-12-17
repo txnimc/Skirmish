@@ -12,5 +12,10 @@ public interface PoseCarrier {
 
     Moves.Look skirmish$moves();
 
+    /** A two-handed weapon in the main hand: the off-hand item isn't drawn. */
+    boolean skirmish$offhandLocked();
+
+    void skirmish$setOffhandLocked(boolean locked);
+
     void skirmish$setMoves(Moves.Look moves);
 }

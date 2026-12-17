@@ -1,6 +1,7 @@
 {
   "key.category.skirmish.combat": "Combat",
   "key.skirmish.feint": "Feint",
+  "message.skirmish.offhand_busy": "Both hands are on the %s",
   "key.skirmish.dodge": "Dodge",
   "key.skirmish.stab": "Stab",
   "key.skirmish.kick": "Kick / Shield Bash",

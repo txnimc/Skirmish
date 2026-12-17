@@ -99,6 +99,11 @@ public final class CombatState {
     /** Ticks into a throw (-1: not throwing). */
     public int throwing = -1;
 
+    /** A couched lance: ticks it can still be held out at full reach (see {@link Mounted}). */
+    public int couch;
+    /** This stab was couched (it stays true after the lance is lowered, until the release ends). */
+    public boolean couched;
+
     /** Ticks since the current attack began (its wind-up included), for telling who swung first. */
     public int attackTicks;
 
@@ -107,8 +112,13 @@ public final class CombatState {
     }
 
     public float progress(float partialTick) {
-        if (length <= 0) return 1f;
+        if (length <= 0 || held()) return 1f;
         return Math.min(1f, (tick + partialTick) / length);
+    }
+
+    /** A couched lance held out at the end of its release. */
+    public boolean held() {
+        return couch > 0 && phase == Phase.RELEASE && tick >= length - 1;
     }
 
     public void setPhase(Phase phase, int length) {
@@ -297,6 +307,10 @@ public final class CombatState {
         if (phase == Phase.IDLE) return false;
         if (hold > 0) {
             hold--;
+            return false;
+        }
+        if (held()) {
+            couch--;
             return false;
         }
         tick++;

@@ -42,7 +42,8 @@ public final class SwingTrace {
         float from = s.lastTraced;
         float to = Math.min(1f, (s.tick + 1f) / s.length);
         s.lastTraced = to;
-        if (to <= from) return;
+        // a couched lance held out still sweeps through what the charge carries it into
+        if (to <= from && !s.held()) return;
         Vec3 eye = attacker.getEyePosition();
         float reach = weapon.reach();
         boolean debug = SkirmishConfig.common().debugTrace.get();
@@ -64,7 +65,7 @@ public final class SwingTrace {
             // the aim moves through the tick with the (turn capped) look
             float stepYaw = TurnCap.yaw(s, f), stepPitch = TurnCap.pitch(s, f);
             Vec3[] basis = Swing.basis(stepYaw, stepPitch);
-            Swing.Pose pose = Swing.release(s.type, s.angle, t, reach);
+            Swing.Pose pose = s.couched ? Swing.lance(s.angle, t, reach) : Swing.release(s.type, s.angle, t, reach);
             Vector3d aEye = blade(pose, weapon), bEye = pose.tip();
             Vec3 a = Swing.toWorld(eye, basis, aEye);
             Vec3 b = Swing.toWorld(eye, basis, bEye);
@@ -115,7 +116,9 @@ public final class SwingTrace {
             float hf = hit.step / (float) STEPS;
             s.anchorYaw = TurnCap.yaw(s, hf);
             s.anchorPitch = TurnCap.pitch(s, hf);
+            boolean lance = s.couched && s.couch > 0;
             Strikes.Outcome outcome = Strikes.land(attacker, s, weapon, hit);
+            if (lance && outcome != Strikes.Outcome.MISSED) Mounted.lanced(attacker, s, hit.entity);
             if (outcome == Strikes.Outcome.STOPPED) return;
             landed |= outcome == Strikes.Outcome.HIT;
         }
@@ -177,7 +180,7 @@ public final class SwingTrace {
     private static float touch(LivingEntity attacker, CombatState s, WeaponClass weapon, Vec3 eye, Vec3[] basis, float t0, float t1, boolean ignoreFloor) {
         for (int i = 0; i < 5; i++) {
             float m = (t0 + t1) / 2;
-            Swing.Pose pose = Swing.release(s.type, s.angle, m, weapon.reach());
+            Swing.Pose pose = s.couched ? Swing.lance(s.angle, m, weapon.reach()) : Swing.release(s.type, s.angle, m, weapon.reach());
             if (Bounce.clipInRoom(attacker.level(), attacker, eye, basis, blade(pose, weapon), pose.tip(), ignoreFloor) != null) t1 = m;
             else t0 = m;
         }

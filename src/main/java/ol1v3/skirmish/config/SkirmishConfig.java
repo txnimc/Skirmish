@@ -92,6 +92,17 @@ public final class SkirmishConfig {
         public final ConfigFloat throwSpeed = f(1.0f, 0.2f, 3f, "Throw Speed", "How hard weapons are thrown.");
         public final ConfigFloat throwCost = f(14f, 0f, 100f, "Throw Cost", "Stamina a throw costs.");
 
+        public final ConfigGroup mountedGroup = group(0, "mounted", "Fighting from the saddle");
+        public final ConfigBool mounted = b(true, "Mounted Momentum", "Blows struck from a horse (or any ridden animal) carry its speed: the faster you close on the target, the harder they land.");
+        public final ConfigFloat mountedDamage = f(0.05f, 0f, 1f, "Momentum Damage", "Extra damage, as a share of the blow, per block a second of closing speed (a galloping horse closes at about 10 to 14).");
+        public final ConfigFloat mountedMax = f(1.6f, 1f, 5f, "Momentum Max", "The most a mounted swing's damage is multiplied by.");
+        public final ConfigBool lancing = b(true, "Lancing", "A spear or halberd stabbed at a gallop is couched: it stays out at full reach while the charge lasts and hits the first thing in its line with the whole charge behind it.");
+        public final ConfigFloat lanceSpeed = f(7f, 1f, 30f, "Lance Speed", "Blocks a second the mount must be going to couch a lance (it is lowered again below 60% of this).");
+        public final ConfigInt lanceTicks = i(40, 1, 200, "Lance Hold", "Ticks a couched lance can be held out.");
+        public final ConfigFloat lanceDamage = f(0.12f, 0f, 1f, "Lance Damage", "Extra damage of a couched lance, as a share of the stab, per block a second of closing speed.");
+        public final ConfigFloat lanceMax = f(2.6f, 1f, 8f, "Lance Max", "The most a couched lance's damage is multiplied by.");
+        public final ConfigFloat dismountSpeed = f(6f, 0f, 50f, "Unhorsing Speed", "A rider struck by a couched lance at this closing speed (blocks a second) or more is thrown out of the saddle.");
+
         public final ConfigGroup mobs = group(0, "mobs", "Mob attacks");
         public final ConfigBool mobTells = b(true, "Telegraphed Mob Attacks", "Melee mobs in the skirmish:telegraphed tag wind up before they hit, from a direction you can read, and can be parried.");
         public final ConfigInt mobWindup = i(12, 2, 60, "Mob Windup", "Ticks a mob winds up before its hit lands.");

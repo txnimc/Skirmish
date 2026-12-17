@@ -37,6 +37,15 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
         if (s == null || s.phase == Phase.IDLE) return null;
         HeldPose pose = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach,
             s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length, s.sinkHold));
+        if (s.couched && s.type == AttackType.STAB && s.impact == CombatState.IMPACT_NONE) {
+            // a couched lance: tucked under the arm and levelled, then brought back up to rest
+            if (s.phase == Phase.RELEASE) {
+                pose = new HeldPose(Swing.lance(s.angle, s.progress(partialTick), reach), new Vector3d(0, 1, 0), 0.6);
+            } else if (s.phase == Phase.RECOVERY) {
+                HeldPose end = new HeldPose(Swing.lance(s.angle, 1f, reach), new Vector3d(0, 1, 0), 0.6);
+                pose = end.blend(rest, Swing.smooth(s.progress(partialTick)));
+            }
+        }
         return pose == null || toView == null || !(s.phase == Phase.WINDUP || s.phase == Phase.RELEASE) ? pose : pose.transform(toView);
     }
 

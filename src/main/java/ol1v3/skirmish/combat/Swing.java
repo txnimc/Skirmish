@@ -140,6 +140,16 @@ public final class Swing {
         return w >= 1 ? onArc : cocked(type, angle, reach).blend(onArc, w);
     }
 
+    /**
+     * A stab couched at a gallop: the release goes on from the stab into a lance tucked under the arm at the hip,
+     * levelled at the aim. The server traces this one for a couched stab.
+     */
+    public static Pose lance(int angle, float t, double reach) {
+        Pose stab = release(AttackType.STAB, angle, t, reach);
+        Pose couched = Pose.between(new Vector3d(0.26, -0.50, 0.30), new Vector3d(0.04, -0.22, reach));
+        return stab.blend(couched, smooth(Math.clamp(t, 0f, 1f)));
+    }
+
     /** Where the tip is on the arc at release progress {@code t}, in degrees from straight ahead towards the start side. */
     public static double phi(float t) {
         return START + (END - START) * smooth(t);

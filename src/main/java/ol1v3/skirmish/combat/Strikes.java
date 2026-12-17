@@ -51,6 +51,9 @@ public final class Strikes {
         float multiplier = stats.damage() * weapon.parts().get(part);
         if (weapon.closeRange() > 0 && hit.distance() < weapon.closeRange()) multiplier *= weapon.closeDamage();
         if (target instanceof LivingEntity living) multiplier *= Anatomy.resist(living, part, kind);
+        float charge = Mounted.bonus(attacker, target, as.couched && as.couch > 0);
+        Mounted.lastBonus = charge;
+        multiplier *= charge;
         Strike strike = new Strike(attacker, target, weapon, as.type, kind, part, hit.point(), hit.cut(), multiplier, false);
         if (target instanceof LivingEntity living) {
             where = String.format(java.util.Locale.ROOT, " at y %.2f side %.2f", hit.core().y - living.getY(), Anatomy.lateral(living, hit.core()));

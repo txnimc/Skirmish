@@ -146,6 +146,7 @@ public final class ServerCombat {
         Shields.tick(entity, s);
         Kicks.tick(entity, s);
         ol1v3.skirmish.throwing.Throws.tick(entity, s);
+        Mounted.tick(entity, s);
         if (entity instanceof ServerPlayer player) {
             tickPlayer(player, s);
         } else if (entity instanceof Mob mob) {

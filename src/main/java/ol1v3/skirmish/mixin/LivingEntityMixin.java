@@ -32,6 +32,7 @@ abstract class LivingEntityMixin implements CombatHolder {
     private void skirmish$tick(CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level().isClientSide()) {
+            ol1v3.skirmish.combat.Mounted.tick(self, skirmish$state);
             skirmish$state.tick();
             ol1v3.skirmish.combat.Kicks.clientTick(skirmish$state);
             ol1v3.skirmish.throwing.Throws.clientTick(skirmish$state);

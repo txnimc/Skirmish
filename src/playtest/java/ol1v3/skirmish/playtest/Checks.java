@@ -422,6 +422,65 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(cs.riposte && cs.phase.isAttack(), cs.phase + " riposte " + cs.riposte + " window " + cs.riposteTicks);
         });
 
+        // java mounted reset | <couches|lance|dismounts> <min> [max]: mounted combat counts
+        ol1v3.comparator.api.Checks.registerWithArgument("mounted", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.combat.Mounted.resetStats();
+                return ol1v3.comparator.api.Checks.result(true, "reset");
+            }
+            int n = switch (p[0]) {
+                case "couches" -> ol1v3.skirmish.combat.Mounted.couches;
+                case "lance" -> ol1v3.skirmish.combat.Mounted.lanceHits;
+                default -> ol1v3.skirmish.combat.Mounted.dismounts;
+            };
+            int min = Integer.parseInt(p[1]);
+            int max = p.length > 2 ? Integer.parseInt(p[2]) : Integer.MAX_VALUE;
+            return ol1v3.comparator.api.Checks.result(n >= min && n <= max, ol1v3.skirmish.combat.Mounted.describe());
+        });
+        // java couched yes|no: the player's lance is couched on the server right now
+        ol1v3.comparator.api.Checks.registerWithArgument("couched", arg -> {
+            LivingEntity p = serverPlayer();
+            CombatState cs = CombatHolder.of(p);
+            boolean on = cs.couch > 0 && cs.phase == Phase.RELEASE;
+            return ol1v3.comparator.api.Checks.result(on == arg.trim().equals("yes"), "couch " + cs.couch + " phase " + cs.phase + " tick " + cs.tick + "/" + cs.length
+                + ", speed " + String.format(Locale.ROOT, "%.1f", ol1v3.skirmish.combat.Mounted.velocity(p).horizontalDistance()) + " b/s, pitch " + p.getXRot() + " aim " + cs.aimPitch + " client pitch " + Minecraft.getInstance().player.getXRot() + ", riding " + p.getVehicle());
+        });
+        // java attack_near <entity id> <distance> <angle|stab>: swings (on the client) once that entity is this close
+        ol1v3.comparator.api.Checks.registerWithArgument("attack_near", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            nearType = p[0];
+            nearDistance = Double.parseDouble(p[1]);
+            nearAttack = p[2];
+            if (!nearHook) {
+                nearHook = true;
+                net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+                    if (nearAttack == null || mc.player == null || mc.level == null) return;
+                    var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.parse(nearType));
+                    for (var e : mc.level.entitiesForRendering()) {
+                        if (e.getType() != type || e.distanceTo(mc.player) > nearDistance) continue;
+                        WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+                        if (weapon != null) {
+                            if (nearAttack.equals("stab")) ClientCombat.attack(mc.player, weapon, AttackType.STAB, 0);
+                            else ClientCombat.swing(mc.player, weapon, angleOf(nearAttack));
+                        }
+                        nearAttack = null;
+                        break;
+                    }
+                });
+            }
+            return ol1v3.comparator.api.Checks.result(true, "armed");
+        });
+        // java momentum above|below <x>: the momentum multiplier of the last blow that landed
+        ol1v3.comparator.api.Checks.registerWithArgument("momentum", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            float x = ol1v3.skirmish.combat.Mounted.lastBonus, want = Float.parseFloat(p[1]);
+            return ol1v3.comparator.api.Checks.result(p[0].equals("above") ? x > want : x < want, ol1v3.skirmish.combat.Mounted.describe());
+        });
+        // java multiplier_above|multiplier_below <x>: the last strike's damage multiplier
+        ol1v3.comparator.api.Checks.registerWithArgument("multiplier_above", arg -> multiplier(arg, true));
+        ol1v3.comparator.api.Checks.registerWithArgument("multiplier_below", arg -> multiplier(arg, false));
+
         // java throws reset | <thrown|hits|head|stuck|bounces> <min> [max]: thrown weapon counts
         ol1v3.comparator.api.Checks.registerWithArgument("throws", arg -> {
             String[] p = arg.trim().split("\\s+");
@@ -676,6 +735,18 @@ public final class Checks implements CheckSet {
         if (pose == null) return null;
         var basis = Swing.basis(mc.player.getViewYRot(1f), mc.player.getViewXRot(1f));
         return Swing.toWorld(mc.player.getEyePosition(1f), basis, pose.pose().tip());
+    }
+
+    private static String nearType, nearAttack;
+    private static double nearDistance;
+    private static boolean nearHook;
+
+    private static ol1v3.comparator.api.Checks.Result multiplier(String arg, boolean above) {
+        String last = ol1v3.skirmish.combat.Strikes.last;
+        String[] got = last.split(" ");
+        float x = got.length > 2 && got[2].startsWith("x") ? Float.parseFloat(got[2].substring(1)) : Float.NaN;
+        float want = Float.parseFloat(arg.trim());
+        return ol1v3.comparator.api.Checks.result(above ? x > want : x < want, "last strike: " + last);
     }
 
     private static LivingEntity serverPlayer() {

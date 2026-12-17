@@ -39,6 +39,10 @@ public final class ItemAim {
     /** Clip limit along the axis from {@code stretchGrip}, in the item frame (before the stretch), or infinity. */
     private static float stretchClip = Float.POSITIVE_INFINITY;
     private static boolean failed;
+    /** The most a held item is scaled (evenly) to reach the line of sight to the real tip. */
+    private static final float MAX_SCALE = 1.25f;
+    /** How near the eye (first person) any part of a held blade may come. */
+    private static final float NEAR = 0.62f;
     /** The part of the item at its tip (a fraction of its length) that keeps its shape when it is lengthened. */
     private static float head;
     private static float stretchRigid = Float.POSITIVE_INFINITY;
@@ -154,7 +158,34 @@ public final class ItemAim {
 
         Target t = targeter.target(new Vector3f(grip), new Vector3f(axis), new Vector3f(edge), length);
         if (t == null) return null;
+        // The item keeps its own proportions (square texture pixels): it is only turned, and scaled evenly a little
+        // at most. Seen from an eye (first person), the blade still covers the arc the real one does on the screen:
+        // it points from the hand at the spot where the real tip at full reach is seen, on the line of sight there.
         Vector3f dir = new Vector3f(t.dir()).normalize();
+        float scale = 1f;
+        float drawnClip = t.clip();
+        if (t.eye() != null && t.length() > length * 1.05f) {
+            Vector3f hand = t.hand();
+            Vector3f realTip = new Vector3f(dir).mul(t.length()).add(hand);
+            Vector3f sight = new Vector3f(realTip).sub(t.eye());
+            float sightLen = sight.length();
+            if (sightLen > 1.0E-3f) {
+                sight.div(sightLen);
+                Vector3f eyeToHand = new Vector3f(hand).sub(t.eye());
+                float along2 = eyeToHand.dot(sight);
+                float off2 = Math.max(0f, eyeToHand.lengthSquared() - along2 * along2);
+                float off = (float) Math.sqrt(off2);
+                scale = Math.clamp(off / length * 1.02f, 1f, MAX_SCALE);
+                float drawn = length * scale;
+                float at = drawn > off ? along2 + (float) Math.sqrt(drawn * drawn - off2) : along2;
+                Vector3f shownTip = new Vector3f(sight).mul(at).add(t.eye());
+                Vector3f d = shownTip.sub(hand);
+                if (d.lengthSquared() > 1.0E-6f) dir = d.normalize();
+                // a wall stops the drawn blade at the same share of its length as the real one
+                if (Float.isFinite(t.clip())) drawnClip = t.clip() / t.length() * drawn;
+            }
+        }
+        if (t.eye() != null) dir = keepClear(t.hand(), dir, length * scale, t.eye());
         Vector3f lead = new Vector3f(t.lead());
         lead.sub(new Vector3f(dir).mul(lead.dot(dir)));
         if (lead.lengthSquared() < 1.0E-4f) lead = perpendicular(dir);
@@ -177,28 +208,37 @@ public final class ItemAim {
         Matrix3f src = new Matrix3f(axis, edge, new Vector3f(axis).cross(edge));
         Matrix3f dst = new Matrix3f(dir, lead, new Vector3f(dir).cross(lead));
         Matrix3f rot = dst.mul(src.transpose());
-        // stretched along the blade to the wanted length (the blade only, see BladeStretch), a little thicker so a
-        // long blade isn't a needle; special models (no quads to bend) are stretched whole
-        float k = t.length() / length;
-        float kp = Math.clamp(1f + (k - 1f) * 0.06f, 1f, 1.15f);
+        // nothing lengthened: only cut short where a wall stops it (BladeStretch with no stretch drops what is past it)
         stretchItem = item;
         stretchGrip = new Vector3f(axis).mul(bladeFrom - along).add(grip);
         stretchAxis = axis;
-        float fixedPart = bladeFrom - along;
-        float headLen = Math.min(head * full, Math.max(0f, full - bladeFrom) * 0.9f);
-        stretchRigid = headLen > 0 ? full - headLen - bladeFrom : Float.POSITIVE_INFINITY;
-        stretchK = Math.max(1f, (t.length() / kp - fixedPart - headLen) / Math.max(1.0E-3f, full - bladeFrom - headLen));
-        stretchClip = Float.isFinite(t.clip()) ? t.clip() / kp - fixedPart : Float.POSITIVE_INFINITY;
-        Matrix3f stretch = new Matrix3f().scaling(kp);
-        if (!quadsKnown) {
-            Matrix3f aat = new Matrix3f(
-                axis.x * axis.x, axis.y * axis.x, axis.z * axis.x,
-                axis.x * axis.y, axis.y * axis.y, axis.z * axis.y,
-                axis.x * axis.z, axis.y * axis.z, axis.z * axis.z);
-            stretch.add(aat.scale(k - kp));
-        }
-        Matrix4f c = new Matrix4f().translation(t.hand()).mul(new Matrix4f(rot.mul(stretch))).translate(-grip.x, -grip.y, -grip.z);
+        stretchK = 1f;
+        stretchRigid = Float.POSITIVE_INFINITY;
+        stretchClip = Float.isFinite(drawnClip) ? drawnClip / scale - (bladeFrom - along) : Float.POSITIVE_INFINITY;
+        Matrix3f even = new Matrix3f().scaling(scale);
+        Matrix4f c = new Matrix4f().translation(t.hand()).mul(new Matrix4f(rot.mul(even))).translate(-grip.x, -grip.y, -grip.z);
         return new Matrix4f(base).mul(c).mul(baseInv);
+    }
+
+    /**
+     * Turns the blade away from the eye until no part of it comes nearer than {@link #NEAR}: drawn back beside the head
+     * in a wind-up it would otherwise fill half the view.
+     */
+    private static Vector3f keepClear(Vector3f hand, Vector3f dir, float drawn, Vector3f eye) {
+        Vector3f d = new Vector3f(dir);
+        Vector3f toEye = new Vector3f(eye).sub(hand);
+        if (toEye.length() <= NEAR) return d;
+        for (int i = 0; i < 24; i++) {
+            float along = Math.clamp(toEye.dot(d), 0f, drawn);
+            float dist = new Vector3f(d).mul(along).sub(toEye).length();
+            if (dist >= NEAR) break;
+            Vector3f axis = new Vector3f(d).cross(toEye);
+            if (axis.lengthSquared() < 1.0E-8f) axis = perpendicular(d);
+            axis.normalize();
+            // away from the eye: the turn that takes d from toEye
+            d.rotateAxis((float) Math.toRadians(-4), axis.x, axis.y, axis.z).normalize();
+        }
+        return d;
     }
 
     /** Where along the axis (from the butt) the blade begins: just past the guard, or a little past the grip. */

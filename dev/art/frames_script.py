@@ -9,9 +9,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'playtest', 'client', 'frames.txt')
 
 ITEMS = {'sword': 'minecraft:iron_sword', 'greatsword': 'skirmish:iron_greatsword', 'halberd': 'skirmish:diamond_halberd',
-         'axe': 'minecraft:iron_axe', 'spear': 'minecraft:iron_spear'}
+         'axe': 'minecraft:iron_axe', 'spear': 'minecraft:iron_spear', 'mace': 'skirmish:iron_mace', 'trident': 'minecraft:trident'}
 ANGLES = {'sword': ['45', '90', '225', '0', '315', 'stab'], 'greatsword': ['0', '90', '270'], 'halberd': ['45', 'stab', '135'],
-          'axe': ['60'], 'spear': ['stab']}
+          'axe': ['60', '0', '270'], 'spear': ['stab', '90'], 'mace': ['0', '90', 'stab'], 'trident': ['stab', '270']}
 FRAMES = [('windup', 0.35), ('windup', 1.0), ('release', 0.0), ('release', 0.2), ('release', 0.35), ('release', 0.5),
           ('release', 0.65), ('release', 0.8), ('release', 1.0), ('recovery', 0.2), ('recovery', 0.6)]
 CAMERAS = {'fp': 'first', 'tf': 'front', 'tb': 'back'}

@@ -480,6 +480,9 @@ public class ThrownWeapon extends AbstractArrow {
         if (stick) {
             float rest = spin;
             super.onHitBlock(result); // in the ground: stopped, the shake of an arrow
+            // the arrow is pulled back out of the block by up to 0.09: it rests just outside the face where it met it
+            // (lit by the air there) and its leading edge is drawn sunk in from there (ThrownWeaponRenderer)
+            setPos(result.getLocation().subtract(v.normalize().scale(0.01)));
             entityData.set(REST_SPIN, rest);
             entityData.set(MODE, STUCK);
             if (level() instanceof ServerLevel level) {

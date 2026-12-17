@@ -23,6 +23,9 @@ import net.minecraft.world.phys.AABB;
 public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWeaponRenderer.State> {
     /** Item models are drawn a little over a block long; the weapon's point is this far from its middle. */
     private static final float SCALE = 1.1f, TIP = 0.62f;
+    /** How far the leading edge or point goes into a block (a little over two texture pixels), and past a body's point. */
+    private static final float DEPTH = 0.16f, BODY_DEPTH = 0.06f;
+    private static final org.joml.Matrix4f MODEL = new org.joml.Matrix4f().rotateZ((float) Math.toRadians(-45)).scale(SCALE).rotateY((float) Math.PI);
     private final ItemModelResolver items;
 
     public static class State extends EntityRenderState {
@@ -83,8 +86,12 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
             pose.rotateDegrees(Axis.ZP, state.xRot);
             if (state.shake > 0f) pose.rotateDegrees(Axis.ZP, -Mth.sin(state.shake * 3f) * state.shake * 0.8f);
             pose.rotateDegrees(Axis.ZP, -state.spin);
-            // a point-first weapon (and one stuck in a block) has its point where the entity is
-            if (state.mode == ThrownWeapon.STUCK || state.mode == ThrownWeapon.BODY || state.style == ThrowStyle.POINT) pose.translate(-TIP, 0f, 0f);
+            // a point-first weapon (and one stuck in a block or a body) has its leading part where the entity is: the
+            // part of this model farthest along the flight at this turn, sunk in by DEPTH
+            if (state.mode == ThrownWeapon.STUCK || state.mode == ThrownWeapon.BODY || state.style == ThrowStyle.POINT) {
+                float depth = state.mode == ThrownWeapon.STUCK ? DEPTH : state.mode == ThrownWeapon.BODY ? BODY_DEPTH : 0f;
+                pose.translate(-leading(state.item) + depth, 0f, 0f);
+            }
         }
         // the item sprite runs from the grip (bottom left) to the point (top right)
         pose.rotateDegrees(Axis.ZP, -45f);
@@ -94,6 +101,14 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
         state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
         pose.popPose();
         super.submit(state, pose, collector, camera);
+    }
+
+    /** How far the model reaches ahead along the flight (+x, after the turn) from where it is drawn. */
+    private static float leading(ItemStackRenderState item) {
+        float[] max = {Float.NEGATIVE_INFINITY};
+        org.joml.Vector3f p = new org.joml.Vector3f();
+        item.visitExtents(v -> max[0] = Math.max(max[0], MODEL.transformPosition(p.set(v)).x));
+        return Float.isFinite(max[0]) ? max[0] : TIP;
     }
 
     @Override

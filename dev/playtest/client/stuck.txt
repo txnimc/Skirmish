@@ -1,0 +1,122 @@
+# Thrown weapons stuck in wood and in a body: the leading edge or point is sunk in, not floating. Close-up shots.
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty easy
+cmd setblock 30 -50 9 minecraft:stone
+cmd fill 10 -60 -9 30 -50 9 minecraft:air
+cmd gamemode survival @a
+cmd kill @e[type=!minecraft:player]
+cmd fill 18 -61 -8 18 -56 8 minecraft:oak_log
+cmd setblock 14 -61 -7 minecraft:oak_log
+cmd tp @a 10.5 -60 0.5 -90 0
+wait 40
+camera first
+hud off
+java throws reset
+cmd tp @a 13.5 -60 -5.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 3
+look -90 -3
+press key.skirmish.throw
+wait 40
+cmd tp @a 13.5 -60 -2.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -3
+press key.skirmish.throw
+wait 40
+cmd tp @a 13.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+wait 3
+look -90 -3
+press key.skirmish.throw
+wait 40
+cmd tp @a 13.5 -60 3.5 -90 0
+cmd item replace entity @p weapon.mainhand with skirmish:iron_greatsword
+wait 3
+look -90 -3
+press key.skirmish.throw
+wait 40
+cmd tp @a 13.5 -60 6.5 -90 0
+cmd item replace entity @p weapon.mainhand with skirmish:iron_mace
+wait 3
+look -90 -3
+press key.skirmish.throw
+wait 40
+cmd tp @a 11.5 -60 -6.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 3
+look -90 40
+press key.skirmish.throw
+wait 40
+cmd summon minecraft:vindicator 16.5 -60 8.5 {NoAI:1b,Rotation:[90f,0f],PersistenceRequired:1b,attributes:[{id:"minecraft:max_health",base:200}],Health:200f}
+cmd tp @a 12.5 -60 8.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 3
+look -90 5
+press key.skirmish.throw
+wait 30
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+wait 3
+look -90 0
+press key.skirmish.throw
+wait 30
+java throws stuck 0
+java thrown_weapons stuck 5
+cmd tp @a 16.0 -60 -4.0 -127 0
+wait 5
+shot close_axe_side
+cmd tp @a 16.0 -60 -7.0 -53 0
+wait 5
+shot close_axe_other
+cmd tp @a 16.0 -60 -1.0 -127 0
+wait 5
+shot close_sword_side
+cmd tp @a 16.0 -60 -4.0 -53 0
+wait 5
+shot close_sword_other
+cmd tp @a 16.0 -60 2.0 -127 0
+wait 5
+shot close_spear_side
+cmd tp @a 16.0 -60 -1.0 -53 0
+wait 5
+shot close_spear_other
+cmd tp @a 16.0 -60 5.0 -127 0
+wait 5
+shot close_greatsword_side
+cmd tp @a 16.0 -60 2.0 -53 0
+wait 5
+shot close_greatsword_other
+cmd tp @a 16.0 -60 8.0 -127 0
+wait 5
+shot close_mace_side
+cmd tp @a 16.0 -60 5.0 -53 0
+wait 5
+shot close_mace_other
+cmd tp @a 13.2 -59 -7.5 -40 45
+wait 5
+shot close_axe_top
+cmd tp @a 14.5 -60 6.5 -45 10
+wait 5
+shot close_body
+cmd tp @a 18.5 -60 10.5 160 5
+wait 5
+shot close_body_back
+cmd tp @a 17.3 -60 -7.1 0 0
+wait 5
+shot top_axe
+cmd tp @a 17.3 -60 -4.1 0 0
+wait 5
+shot top_sword
+cmd tp @a 17.3 -60 -1.1 0 0
+wait 5
+shot top_spear
+cmd tp @a 17.3 -60 1.9 0 0
+wait 5
+shot top_greatsword
+camera back
+cmd tp @a 13.5 -60 -1 -90 0
+wait 5
+shot overview

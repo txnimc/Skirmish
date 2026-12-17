@@ -574,13 +574,7 @@ public final class FighterGoal extends Goal {
 
     /** Wind-ups by tier: fodder telegraphs plainly, elites are quick. */
     private int windup(int length) {
-        float k = switch (tier()) {
-            case FODDER -> 1.35f;
-            case TRAINED -> 1.15f;
-            case VETERAN -> 1.0f;
-            case ELITE -> 0.9f;
-        };
-        return Math.max(4, Math.round(length * k));
+        return Math.max(4, Math.round(length * tier().windup()));
     }
 
     /**

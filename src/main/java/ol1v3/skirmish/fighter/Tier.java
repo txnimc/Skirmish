@@ -34,6 +34,17 @@ public enum Tier implements StringRepresentable {
         this.health = health;
     }
 
+    /** How many times the weapon's wind-up this tier takes (config: fodder slow and plain, elite as quick as a player). */
+    public float windup() {
+        var c = ol1v3.skirmish.config.SkirmishConfig.common();
+        return switch (this) {
+            case FODDER -> c.fodderWindup.get().floatValue();
+            case TRAINED -> c.trainedWindup.get().floatValue();
+            case VETERAN -> c.veteranWindup.get().floatValue();
+            case ELITE -> c.eliteWindup.get().floatValue();
+        };
+    }
+
     @Override
     public String getSerializedName() {
         return name;

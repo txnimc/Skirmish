@@ -34,7 +34,8 @@ public final class MobCombat {
         s.angle = randomAngle(mob);
         s.type = Swing.category(s.angle);
         s.targetId = target.getId();
-        int windup = SkirmishConfig.common().mobWindup.get();
+        // at least as long as fodder's: an unarmed mob's tell is as easy to read as the weakest fighter's
+        int windup = Math.round(SkirmishConfig.common().mobWindup.get() * Math.max(1f, ol1v3.skirmish.fighter.Tier.FODDER.windup()));
         s.setPhase(Phase.WINDUP, windup);
         ServerCombat.play(mob, ModSounds.MOB_TELL, 0.7f, 0.8f + mob.getRandom().nextFloat() * 0.3f);
         ServerCombat.broadcast(mob, s, false);

@@ -116,6 +116,10 @@ public final class SkirmishConfig {
         public final ConfigFloat fighterChance = f(0.55f, 0f, 1f, "Fighter Chance", "Share of those mobs that spawn as a fighter (the rest are vanilla mobs with telegraphed attacks).");
         public final ConfigFloat eliteFrequency = f(1f, 0f, 10f, "Veteran And Elite Frequency", "How often veterans and elites appear compared to the default (they are more common where the regional difficulty is high).");
         public final ConfigFloat aiSkill = f(1f, 0f, 2f, "AI Skill", "Scales how quickly fighters read your attacks and how often they parry, feint and dodge. 0.5: half as sharp; 0: fighters never defend.");
+        public final ConfigFloat fodderWindup = f(1.6f, 0.5f, 3f, "Fodder Windup", "Fodder fighters' wind-ups last this many times the weapon's: the drawn-back moment is held longer, easy to read and parry. Unarmed telegraphed mobs use it too.");
+        public final ConfigFloat trainedWindup = f(1.35f, 0.5f, 3f, "Trained Windup", "Trained fighters' wind-ups last this many times the weapon's.");
+        public final ConfigFloat veteranWindup = f(1.15f, 0.5f, 3f, "Veteran Windup", "Veteran fighters' wind-ups last this many times the weapon's.");
+        public final ConfigFloat eliteWindup = f(1f, 0.5f, 3f, "Elite Windup", "Elite fighters' wind-ups last this many times the weapon's (1: as fast as a player's).");
         public final ConfigInt maxAttackers = i(2, 1, 8, "Attackers At Once", "How many fighters swing at one target at the same time; the others circle, hold their ground and wait for an opening (fodder counts as half).");
 
         public final ConfigGroup gore = group(0, "gore", "Wounds");

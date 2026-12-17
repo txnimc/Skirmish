@@ -1,0 +1,211 @@
+# Alfa: the leader, no added latency
+fail-fast off
+await 3600 mp_player Bravo
+await 1200 mp_step S 0
+cmd gamemode survival @a
+cmd difficulty normal
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 2 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 1 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+camera first
+hud on
+# scene 1: Alfa's swing lands on Bravo
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 1
+await 600 mp_step B 11
+java swing 90
+wait 40
+java mp_seen self RELEASE
+await 600 mp_step B 12
+shot a_after_hit
+# scene 2: Bravo's swing lands on Alfa
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 2
+await 600 mp_step B 21
+await 100 mp_seen Bravo WINDUP
+wait 4
+shot a_sees_bravo_swing
+wait 40
+await 600 mp_step B 22
+java mp_hurt yes
+java mp_seen Bravo RELEASE
+java splats 1
+# scene 3: Bravo parries Alfa
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 3
+await 600 mp_step B 31
+java swing 90
+wait 50
+await 600 mp_step B 32
+java mp_seen self STAGGER
+java mp_seen Bravo PARRY
+# scene 4: Alfa parries Bravo
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 4
+await 600 mp_step B 41
+await 100 mp_seen Bravo WINDUP
+press key.use
+wait 3
+shot a_parries
+wait 47
+await 600 mp_step B 42
+java mp_hurt no
+java mp_seen self PARRY
+java mp_seen Bravo STAGGER
+# scene 5: Bravo chambers Alfa
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 5
+await 600 mp_step B 51
+java swing 90
+wait 50
+await 600 mp_step B 52
+java mp_seen self STAGGER
+java mp_hurt yes
+# scene 6: Bravo's shield
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+cmd item replace entity Bravo weapon.offhand with minecraft:shield
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 6
+await 600 mp_step B 61
+await 40 mp_move Bravo using
+wait 6
+shot a_sees_bravo_shield
+java swing 90
+wait 50
+await 40 mp_move Bravo bash
+shot a_sees_bash
+await 600 mp_step B 62
+java mp_move Bravo using
+# scene 7: Alfa kicks Bravo
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 7
+await 600 mp_step B 71
+press key.skirmish.kick
+wait 40
+await 600 mp_step B 72
+# scene 8: Alfa's throw sticks in Bravo
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+cmd gamerule keep_inventory true
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 8
+await 600 mp_step B 81
+press key.skirmish.throw
+await 30 mp_move self hurl
+wait 40
+await 600 mp_step B 82
+java mp_body Bravo 1
+camera back
+look -90 10
+wait 3
+shot a_sees_body
+camera first
+# scene 9: Alfa chops a log
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+cmd fill 3 -60 3 3 -57 3 minecraft:oak_log
+cmd tp Alfa 0.5 -60 3.5 -90 0
+cmd tp Bravo 0.5 -60 6.5 180 0
+cmd item replace entity Alfa weapon.mainhand with minecraft:iron_axe
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 9
+await 600 mp_step B 91
+look -90 0
+wait 2
+java swing 90
+wait 50
+await 600 mp_step B 92
+java gash 3 -59 3 1 1
+# scene 10: Bravo turns through a swing
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 10
+await 600 mp_step B 101
+java mp_track Bravo
+wait 60
+java mp_track report 4
+await 600 mp_step B 102
+java mp_yaw_score Bravo Byaw 3
+cmd scoreboard players set S step 99
+await 600 mp_step B 992
+shot a_end

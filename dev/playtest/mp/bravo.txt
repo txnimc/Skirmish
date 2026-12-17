@@ -1,0 +1,171 @@
+# Bravo: joins through the latency proxy
+await 3600 mp_player Alfa
+await 1200 mp_step S 0
+camera first
+hud on
+# scene 1: Alfa's swing lands on Bravo
+await 1200 mp_step S 1
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 11
+await 100 mp_seen Alfa WINDUP
+wait 4
+shot b_sees_alfa_swing
+wait 40
+java mp_phase Alfa
+java mp_hurt yes
+java mp_seen Alfa RELEASE
+java splats 1
+cmd scoreboard players set B step 12
+# scene 2: Bravo's swing lands on Alfa
+await 1200 mp_step S 2
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 21
+java swing 270
+wait 40
+java mp_seen self RELEASE
+cmd scoreboard players set B step 22
+# scene 3: Bravo parries Alfa
+await 1200 mp_step S 3
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 31
+await 100 mp_seen Alfa WINDUP
+press key.use
+wait 3
+shot b_parries
+wait 47
+java mp_hurt no
+java mp_seen self PARRY
+java mp_seen Alfa STAGGER
+cmd scoreboard players set B step 32
+# scene 4: Alfa parries Bravo
+await 1200 mp_step S 4
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 41
+java swing 270
+wait 50
+java mp_seen self STAGGER
+cmd scoreboard players set B step 42
+# scene 5: Bravo chambers Alfa
+await 1200 mp_step S 5
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 51
+await 100 mp_seen Alfa WINDUP
+java swing 90
+wait 50
+java mp_hurt no
+java mp_seen Alfa STAGGER
+cmd scoreboard players set B step 52
+# scene 6: Bravo's shield
+await 1200 mp_step S 6
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 61
+hold key.use 100
+wait 70
+press key.skirmish.kick
+wait 4
+shot b_bash
+wait 30
+java mp_hurt no
+cmd scoreboard players set B step 62
+# scene 7: Alfa kicks Bravo
+await 1200 mp_step S 7
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 71
+await 60 mp_move Alfa kick
+shot b_sees_kick
+wait 30
+java mp_move Alfa kick
+cmd scoreboard players set B step 72
+# scene 8: Alfa's throw sticks in Bravo
+await 1200 mp_step S 8
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 81
+await 60 mp_move Alfa hurl
+shot b_sees_wind_up
+wait 40
+camera front
+wait 3
+shot b_body
+camera first
+java mp_body self 1
+cmd scoreboard players set B step 82
+# scene 9: Alfa chops a log
+await 1200 mp_step S 9
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 91
+look 210 15
+wait 60
+shot b_sees_chop
+java gash 3 -59 3 1 1
+java marks 0
+cmd scoreboard players set B step 92
+# scene 10: Bravo turns through a swing
+await 1200 mp_step S 10
+look 90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set B step 101
+java swing 90
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+java turn 6 any
+wait 1
+wait 30
+cmd execute store result score Byaw step run data get entity @s Rotation[0]
+await 40 mp_yaw_score self Byaw 3
+cmd scoreboard players set B step 102
+await 1200 mp_step S 99
+cmd scoreboard players set B step 992
+shot b_end

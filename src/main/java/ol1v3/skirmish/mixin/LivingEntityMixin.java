@@ -34,6 +34,7 @@ abstract class LivingEntityMixin implements CombatHolder {
         if (self.level().isClientSide()) {
             skirmish$state.tick();
             ol1v3.skirmish.combat.Kicks.clientTick(skirmish$state);
+            ol1v3.skirmish.throwing.Throws.clientTick(skirmish$state);
             TurnCap.step(self, skirmish$state);
         } else {
             ServerCombat.tick(self); // steps the aim itself, before tracing
@@ -62,7 +63,10 @@ abstract class LivingEntityMixin implements CombatHolder {
      */
     @Inject(method = "applyItemBlocking", at = @At("HEAD"), cancellable = true)
     private void skirmish$shieldStrike(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<java.util.Optional<Float>> cir) {
-        if (ol1v3.skirmish.combat.Shields.enabled() && ol1v3.skirmish.combat.Strike.active()) cir.setReturnValue(java.util.Optional.empty());
+        // (a thrown weapon is blocked the vanilla way, like any projectile)
+        if (ol1v3.skirmish.combat.Shields.enabled() && ol1v3.skirmish.combat.Strike.active() && !ol1v3.skirmish.combat.Strike.current().thrown()) {
+            cir.setReturnValue(java.util.Optional.empty());
+        }
     }
 
     @Inject(method = "applyItemBlocking", at = @At("RETURN"))

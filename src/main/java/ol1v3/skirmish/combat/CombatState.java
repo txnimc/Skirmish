@@ -96,6 +96,9 @@ public final class CombatState {
     /** Server: game time the shield came up (to tell a perfect block), or -1. */
     public long shieldUpAt = -1;
 
+    /** Ticks into a throw (-1: not throwing). */
+    public int throwing = -1;
+
     /** Ticks since the current attack began (its wind-up included), for telling who swung first. */
     public int attackTicks;
 
@@ -152,7 +155,7 @@ public final class CombatState {
     }
 
     public boolean canAct() {
-        return !exhausted && kick < 0;
+        return !exhausted && kick < 0 && throwing < 0;
     }
 
     // --- what is allowed now -------------------------------------------------------------------------------------

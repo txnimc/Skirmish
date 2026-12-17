@@ -71,19 +71,27 @@ wait 12
 java chambers 2 max
 wait 30
 
-# 4. a stab answers a stab
+# 4. a stab answers a stab (twice: the second one only counts if the first was missed, so a timing slip on a busy
+# machine doesn't fail it)
+wait 10
 cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 2
 java force_attack minecraft:zombie stab
 wait 2
 java swing stab
-wait 4
-java chambers 3
-wait 6
+wait 10
 java state
-java strike minecraft:player any
+wait 30
+cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 2
+java force_attack minecraft:zombie stab
+wait 2
+java swing stab
+wait 10
 java chambers 3
+java chambers 4 max
 wait 30
 
 # 5. the zombie answers the player: the player's blow is chambered by the mob

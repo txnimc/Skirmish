@@ -24,12 +24,31 @@ import org.jspecify.annotations.Nullable;
 public record Strike(LivingEntity attacker, Entity target, @Nullable WeaponClass weapon, AttackType type, DamageKind kind,
                      BodyPart part, Vec3 point, Vec3 cut, float multiplier, boolean thrown) {
     private static final ThreadLocal<Strike> CURRENT = new ThreadLocal<>();
+    /** A thrown weapon's own hurt call, used by {@link #perform} in place of the attacker's melee attack. */
+    private static final ThreadLocal<java.util.function.BooleanSupplier> HIT = new ThreadLocal<>();
+
+    /** Runs {@code deliver} (which performs the strike) with {@code hit} as the blow itself: a thrown weapon. */
+    public static boolean withHit(java.util.function.BooleanSupplier hit, java.util.function.BooleanSupplier deliver) {
+        HIT.set(hit);
+        try {
+            return deliver.getAsBoolean();
+        } finally {
+            HIT.remove();
+        }
+    }
 
     /** Runs the attacker's vanilla attack on the target with this strike's rules; true when the target was hurt. */
     public boolean perform() {
         Strike previous = CURRENT.get();
         CURRENT.set(this);
         try {
+            java.util.function.BooleanSupplier hit = HIT.get();
+            if (hit != null) {
+                HIT.remove();
+                float before = target instanceof LivingEntity l ? l.getHealth() : 0f;
+                boolean hurt = hit.getAsBoolean();
+                return hurt && (!(target instanceof LivingEntity l) || l.getHealth() < before || l.isDeadOrDying());
+            }
             if (attacker instanceof Player player) {
                 float before = target instanceof LivingEntity l ? l.getHealth() : 0f;
                 player.attack(target);

@@ -1,0 +1,238 @@
+# Skirmish: thrown weapons. The throw key throws the weapon in hand: a sword turns end over end and sticks in wood
+# when it arrives edge or point first (bouncing off otherwise), an axe glances off stone and comes to rest, a spear
+# flies point first and sticks, a mace tumbles and never sticks, a head hit does more, a raised shield blocks it,
+# and walking over it picks it up again.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the zombies don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -12 -60 -12 14 -52 12 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd give @a minecraft:stick
+cmd clear @a
+wait 30
+java mod_loaded
+camera first
+java throws reset
+
+# 1. thrown at your feet, then walked over: picked up again
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 89
+press key.skirmish.throw
+wait 8
+java holding empty
+java thrown_weapons any 1
+java throws thrown 1
+wait 15
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 30
+java inventory_has minecraft:iron_sword 1
+java thrown_weapons any 0 0
+cmd give @a minecraft:stick
+cmd clear @a
+
+# 2. swords at an oak wall from four distances: they turn end over end, and stick when the edge or point meets it
+cmd fill 8 -61 -4 8 -57 4 minecraft:oak_planks
+java throws reset
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+shot sword_fly_0
+wait 2
+shot sword_fly_1
+wait 30
+cmd tp @a 1.3 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+wait 30
+cmd tp @a 2.1 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+wait 30
+cmd tp @a 2.9 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+wait 30
+cmd tp @a 3.7 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+wait 30
+java throws thrown 5
+java throws stuck 1
+java thrown_weapons stuck 1
+cmd tp @a 5.0 -60 2.5 -120 15
+wait 5
+shot stuck_wood
+cmd tp @a 5.0 -60 0.5 -90 0
+camera back
+wait 5
+shot stuck_wood_tp
+camera first
+cmd tp @a 6.3 -60 -1.2 0 10
+wait 5
+shot swords_side
+
+# 3. axes at a stone wall: never stuck, they glance off and come to rest on the ground
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd fill 8 -61 -4 8 -57 4 minecraft:stone_bricks
+java throws reset
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 45
+cmd tp @a 2.0 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_axe
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 45
+java throws bounces 1
+java throws stuck 0 0
+java thrown_weapons stuck 0 0
+java thrown_weapons lying 1
+cmd tp @a 2.0 -60 2.5 -120 50
+wait 5
+shot axes_lying
+
+# 4. spears fly point first and stick in wood
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd fill 8 -61 -4 8 -57 4 minecraft:spruce_planks
+java throws reset
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+shot spear_fly
+wait 30
+cmd tp @a 2.0 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 3
+wait 30
+java throws stuck 2
+cmd tp @a 5.0 -60 2.5 -120 10
+wait 5
+shot spears_stuck
+cmd tp @a 6.3 -60 -1.2 0 10
+wait 5
+shot spears_side
+
+# 5. a mace tumbles and never sticks, even in wood
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+java throws reset
+cmd tp @a 2.0 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:mace
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 40
+java throws stuck 0 0
+
+# 6. a head hit on a zombie does more
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd fill 8 -61 -4 8 -57 4 minecraft:air
+cmd setblock 8 -61 -4 minecraft:grass_block
+cmd fill 8 -61 -4 8 -61 4 minecraft:grass_block
+java throws reset
+java strike reset
+cmd summon minecraft:zombie 5.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],attributes:[{id:"minecraft:max_health",base:200d}],Health:200f}
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 5
+look -90 -4
+press key.skirmish.throw
+wait 3
+shot head_fly
+wait 15
+java throws hits 1
+java throws head 1
+java strike minecraft:zombie head
+
+# 7. a raised shield stops it
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+wait 25
+cmd summon minecraft:zombie 5.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+wait 5
+java raise_shield minecraft:zombie
+wait 15
+java throws reset
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 3
+look -90 -2
+press key.skirmish.throw
+wait 20
+java throws thrown 1
+java throws hits 0 0
+java hurt minecraft:zombie no
+java raise_shield minecraft:zombie lower
+
+# 8. the throw from behind, and from the side
+cmd kill @e[type=!minecraft:player]
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+camera back
+look -90 0
+wait 5
+press key.skirmish.throw
+wait 3
+shot throw_tp_0
+wait 2
+shot throw_tp_1
+wait 2
+shot throw_tp_2
+camera front
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 10
+press key.skirmish.throw
+wait 3
+shot throw_front_0
+wait 2
+shot throw_front_1
+camera first
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 10
+press key.skirmish.throw
+wait 2
+shot throw_fp_0
+wait 2
+shot throw_fp_1
+wait 2
+shot throw_fp_2

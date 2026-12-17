@@ -370,7 +370,8 @@ public final class Checks implements CheckSet {
                 return ol1v3.comparator.api.Checks.result(true, "lowered");
             }
             boolean ok = ol1v3.skirmish.combat.Shields.raise(e);
-            return ol1v3.comparator.api.Checks.result(ok, "raising " + ol1v3.skirmish.combat.Shields.raising(e));
+            return ol1v3.comparator.api.Checks.result(ok, "raising " + ol1v3.skirmish.combat.Shields.raising(e) + " (offhand " + e.getOffhandItem()
+                + ", down " + CombatHolder.of(e).shieldDown + ", using " + e.isUsingItem() + " " + e.getUseItem() + ", id " + e.getId() + ")");
         });
         // java shield_state <entity id|player> <raised|down|broken|up>: the shield of the nearest such entity (or the player)
         ol1v3.comparator.api.Checks.registerWithArgument("shield_state", arg -> {
@@ -421,6 +422,62 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(cs.riposte && cs.phase.isAttack(), cs.phase + " riposte " + cs.riposte + " window " + cs.riposteTicks);
         });
 
+        // java throws reset | <thrown|hits|head|stuck|bounces> <min> [max]: thrown weapon counts
+        ol1v3.comparator.api.Checks.registerWithArgument("throws", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            String all = ol1v3.skirmish.throwing.ThrownWeapon.describe();
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.throwing.ThrownWeapon.resetStats();
+                return ol1v3.comparator.api.Checks.result(true, all);
+            }
+            int n = switch (p[0]) {
+                case "thrown" -> ol1v3.skirmish.throwing.ThrownWeapon.thrown;
+                case "hits" -> ol1v3.skirmish.throwing.ThrownWeapon.hits;
+                case "head" -> ol1v3.skirmish.throwing.ThrownWeapon.headHits;
+                case "stuck" -> ol1v3.skirmish.throwing.ThrownWeapon.sticks;
+                case "bounces" -> ol1v3.skirmish.throwing.ThrownWeapon.bounces;
+                default -> -1;
+            };
+            boolean ok = n >= Integer.parseInt(p[1]) && (p.length < 3 || n <= Integer.parseInt(p[2]));
+            return ol1v3.comparator.api.Checks.result(ok, all);
+        });
+        // java thrown_weapons <flying|stuck|lying|any> <min> [max]: thrown weapons near the player in that state
+        ol1v3.comparator.api.Checks.registerWithArgument("thrown_weapons", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity player = serverPlayer();
+            var all = player.level().getEntitiesOfClass(ol1v3.skirmish.throwing.ThrownWeapon.class, player.getBoundingBox().inflate(32));
+            StringBuilder out = new StringBuilder();
+            int n = 0;
+            for (var t : all) {
+                String mode = switch (t.mode()) {
+                    case ol1v3.skirmish.throwing.ThrownWeapon.STUCK -> "stuck";
+                    case ol1v3.skirmish.throwing.ThrownWeapon.LYING -> "lying";
+                    default -> "flying";
+                };
+                out.append(BuiltInRegistries.ITEM.getKey(t.item().getItem()).getPath()).append(' ').append(mode)
+                    .append(String.format(Locale.ROOT, " %.1f %.1f %.1f; ", t.getX(), t.getY(), t.getZ()));
+                if (p[0].equals("any") || p[0].equals(mode)) n++;
+            }
+            boolean ok = n >= Integer.parseInt(p[1]) && (p.length < 3 || n <= Integer.parseInt(p[2]));
+            return ol1v3.comparator.api.Checks.result(ok, n + " " + p[0] + ": " + out);
+        });
+        // java holding <item id|empty>: the player's main hand
+        ol1v3.comparator.api.Checks.registerWithArgument("holding", arg -> {
+            ItemStack held = serverPlayer().getMainHandItem();
+            String id = held.isEmpty() ? "empty" : BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
+            return ol1v3.comparator.api.Checks.result(id.equals(arg.trim()), "holding " + id);
+        });
+        // java inventory_has <item id> <count>
+        ol1v3.comparator.api.Checks.registerWithArgument("inventory_has", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            var inv = ((net.minecraft.world.entity.player.Player) serverPlayer()).getInventory();
+            int n = 0;
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack st = inv.getItem(i);
+                if (!st.isEmpty() && BuiltInRegistries.ITEM.getKey(st.getItem()).toString().equals(p[0])) n += st.getCount();
+            }
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(p[1]), n + " " + p[0]);
+        });
         // java chambers reset | <min> [mobs <min>]: chambers so far (all, and by fighters)
         ol1v3.comparator.api.Checks.registerWithArgument("chambers", arg -> {
             String[] p = arg.trim().split("\\s+");

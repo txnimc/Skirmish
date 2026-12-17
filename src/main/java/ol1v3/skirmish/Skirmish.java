@@ -36,6 +36,7 @@ public final class Skirmish {
         SkirmishConfig.register();
         ModSounds.register();
         ModItems.register();
+        ol1v3.skirmish.registry.ModEntities.register();
         Network.register();
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(WeaponClassLoader.ID, new WeaponClassLoader());
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id("materials"),

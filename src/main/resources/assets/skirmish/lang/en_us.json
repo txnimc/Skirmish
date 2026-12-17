@@ -51,5 +51,7 @@
   "tooltip.skirmish.stab.slash": "thrust cuts",
   "tooltip.skirmish.stab.pierce": "thrust pierces",
   "tooltip.skirmish.stab.blunt": "thrust crushes",
-  "subtitles.skirmish.weapon.chop": "Axe chops wood"
+  "subtitles.skirmish.weapon.chop": "Axe chops wood",
+  "key.skirmish.throw": "Throw Weapon",
+  "entity.skirmish.thrown_weapon": "Thrown Weapon"
 }

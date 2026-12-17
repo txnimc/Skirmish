@@ -18,6 +18,8 @@ public final class SkirmishClient {
     public static void init() {
         SkirmishConfig.registerClient();
         Keys.register();
+        net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+            Skirmish.id("thrown_weapon"), (net.minecraft.client.renderer.entity.EntityRendererProvider<ol1v3.skirmish.throwing.ThrownWeapon>) ol1v3.skirmish.client.ThrownWeaponRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Sync.TYPE, (payload, context) -> ClientCombat.onSync(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Move.TYPE, (payload, context) -> ol1v3.skirmish.client.Moves.onMove(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Stamina.TYPE, (payload, context) -> ClientCombat.onStamina(context.client(), payload));

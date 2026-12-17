@@ -4,6 +4,7 @@
   ],
   "priority": 10,
   "reach": 2.8,
+  "throw": "tumble",
   "blade_start": 2.0,
   "stops_on_hit": true,
   "head": 0.3,

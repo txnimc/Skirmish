@@ -109,6 +109,12 @@ public final class ServerCombat {
                 broadcast(player, s, false);
                 return true;
             }
+            case Payloads.Intent.THROW -> {
+                if (player.isSpectator()) return false;
+                if (!ol1v3.skirmish.throwing.Throws.start(player, s)) return false;
+                broadcast(player, s, false);
+                return true;
+            }
             case Payloads.Intent.PARRY -> {
                 if (weapon == null || !s.canParry()) return false;
                 if (s.phase == Phase.WINDUP) s.spend(config.feintCost.get().floatValue());
@@ -139,6 +145,7 @@ public final class ServerCombat {
         CombatState s = CombatHolder.of(entity);
         Shields.tick(entity, s);
         Kicks.tick(entity, s);
+        ol1v3.skirmish.throwing.Throws.tick(entity, s);
         if (entity instanceof ServerPlayer player) {
             tickPlayer(player, s);
         } else if (entity instanceof Mob mob) {

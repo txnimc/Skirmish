@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Player;
  */
 public final class Moves {
     /** What a render state needs: how far into a kick or bash (0 none, then 0..1), and which arm holds up a shield. */
-    public record Look(float kick, boolean bash, HumanoidArm shieldArm) {
+    public record Look(float kick, boolean bash, HumanoidArm shieldArm, float hurl) {
     }
 
     /** Playtests: holds every mob in a kick or bash at this point (null: off). */
@@ -43,6 +43,10 @@ public final class Moves {
                 if (living == mc.player && s.kick >= 0) return; // predicted already
                 s.kick = 0;
                 s.bash = move.kind() == Payloads.Move.BASH;
+            }
+            case Payloads.Move.THROW -> {
+                if (living == mc.player && s.throwing >= 0) return;
+                s.throwing = 0;
             }
             case Payloads.Move.GUARD_BROKEN -> {
                 if (living == mc.player) {
@@ -65,6 +69,19 @@ public final class Moves {
         return 1f - smooth((t - hit - 2) / (length - hit - 2));
     }
 
+    /**
+     * The throwing arm over a throw, in radians of the arm's pitch: drawn back over the shoulder to the release, then
+     * whipped forward and down, and back to rest. NaN when not throwing.
+     */
+    public static float hurl(CombatState s, float partial) {
+        if (s.throwing < 0) return Float.NaN;
+        float t = s.throwing + partial;
+        float release = ol1v3.skirmish.throwing.Throws.RELEASE, length = ol1v3.skirmish.throwing.Throws.LENGTH;
+        if (t <= release - 1) return -3.0f * smooth(t / (release - 1)); // drawn back, the hand behind the head
+        if (t <= release + 1) return -3.0f + 2.6f * smooth((t - release + 1) / 2f); // the throw
+        return -0.4f * (1f - smooth((t - release - 1) / (length - release - 1)));
+    }
+
     private static float smooth(float x) {
         x = Math.clamp(x, 0f, 1f);
         return x * x * (3 - 2 * x);
@@ -84,8 +101,9 @@ public final class Moves {
         if (!(entity instanceof Player) && entity.isUsingItem() && entity.getUseItem().has(DataComponents.BLOCKS_ATTACKS)) {
             shieldArm = entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? entity.getMainArm() : entity.getMainArm().getOpposite();
         }
-        if (kick <= 0f && shieldArm == null) return null;
-        return new Look(kick, bash, shieldArm);
+        float hurl = hurl(s, partial);
+        if (kick <= 0f && shieldArm == null && Float.isNaN(hurl)) return null;
+        return new Look(kick, bash, shieldArm, hurl);
     }
 
     /** After the model's own setupAnim (and the weapon pose). */
@@ -101,9 +119,18 @@ public final class Moves {
             arm.yRot = (right ? -30f : 30f) * (float) (Math.PI / 180.0) + Math.clamp(model.head.yRot, (float) (-Math.PI / 6), (float) (Math.PI / 6));
             arm.zRot = 0f;
         }
+        float side = mainArm == HumanoidArm.RIGHT ? 1f : -1f;
+        if (!Float.isNaN(look.hurl)) {
+            // the throwing arm: back over the shoulder and through, the body turning into it
+            ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+            arm.xRot = look.hurl;
+            arm.yRot = 0f;
+            arm.zRot = 0.1f * side;
+            float wind = Math.clamp(-look.hurl / 3f, 0f, 1f);
+            model.body.yRot = (0.35f * wind - 0.2f * (1f - wind)) * side;
+        }
         float k = look.kick;
         if (k <= 0f) return;
-        float side = mainArm == HumanoidArm.RIGHT ? 1f : -1f;
         if (look.bash) {
             // the shield arm driven straight out, the shoulder behind it
             ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
@@ -134,6 +161,13 @@ public final class Moves {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         CombatState s = CombatHolder.of(mc.player);
+        float h = hurl(s, partial);
+        if (!Float.isNaN(h) && hand == InteractionHand.MAIN_HAND) {
+            // drawn up and back past the view, then thrown forward
+            float back = Math.clamp(-h / 3f, 0f, 1f);
+            poseStack.translate(0f, 0.35f * back, 0.25f * back - 0.15f * (1f - back));
+            poseStack.rotateDegrees(Axis.XP, 70f * back);
+        }
         float k = lift(s, partial);
         if (k <= 0f) return;
         boolean offhand = hand == InteractionHand.OFF_HAND;

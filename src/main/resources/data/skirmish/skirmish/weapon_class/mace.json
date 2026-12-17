@@ -4,6 +4,7 @@
   ],
   "priority": 10,
   "reach": 3.3,
+  "throw": "tumble",
   "blade_start": 2.3,
   "two_handed": true,
   "grip": "two_handed",

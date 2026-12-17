@@ -1,0 +1,96 @@
+package ol1v3.skirmish.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import ol1v3.skirmish.throwing.ThrowStyle;
+import ol1v3.skirmish.throwing.ThrownWeapon;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * Draws a thrown weapon from its item model: along its flight, turning end over end in the plane of the blade, its
+ * point in the block when it sticks, flat on the ground when it comes to rest.
+ */
+public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWeaponRenderer.State> {
+    /** Item models are drawn a little over a block long; the weapon's point is this far from its middle. */
+    private static final float SCALE = 1.1f, TIP = 0.62f;
+    private final ItemModelResolver items;
+
+    public static class State extends EntityRenderState {
+        public final ItemStackRenderState item = new ItemStackRenderState();
+        public float yRot, xRot, spin, shake;
+        public byte mode;
+        public ThrowStyle style = ThrowStyle.SPIN;
+    }
+
+    public ThrownWeaponRenderer(EntityRendererProvider.Context context) {
+        super(context);
+        this.items = context.getItemModelResolver();
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(ThrownWeapon entity, State state, float partial) {
+        super.extractRenderState(entity, state, partial);
+        items.updateForNonLiving(state.item, entity.item(), ItemDisplayContext.FIXED, entity);
+        state.yRot = entity.getYRot(partial);
+        state.xRot = entity.getXRot(partial);
+        state.spin = entity.spin(partial);
+        state.mode = entity.mode();
+        state.style = entity.style();
+        state.shake = entity.shakeTime - partial;
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        pose.pushPose();
+        if (state.mode == ThrownWeapon.LYING) {
+            // flat on the ground, pointing the way it was going
+            pose.translate(0f, 0.035f, 0f);
+            pose.rotateDegrees(Axis.YP, state.yRot - 90f);
+            pose.rotateDegrees(Axis.XP, 90f);
+        } else {
+            // +x along the flight
+            pose.rotateDegrees(Axis.YP, state.yRot - 90f);
+            pose.rotateDegrees(Axis.ZP, state.xRot);
+            if (state.shake > 0f) pose.rotateDegrees(Axis.ZP, -Mth.sin(state.shake * 3f) * state.shake * 0.8f);
+            pose.rotateDegrees(Axis.ZP, -state.spin);
+            // a point-first weapon (and one stuck in a block) has its point where the entity is
+            if (state.mode == ThrownWeapon.STUCK || state.style == ThrowStyle.POINT) pose.translate(-TIP, 0f, 0f);
+        }
+        // the item sprite runs from the grip (bottom left) to the point (top right)
+        pose.rotateDegrees(Axis.ZP, -45f);
+        pose.scale(SCALE, SCALE, SCALE);
+        // the flat (inventory) model, as an item frame shows it: undo the frame's half turn
+        pose.rotateDegrees(Axis.YP, 180f);
+        state.item.submit(pose, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        pose.popPose();
+        super.submit(state, pose, collector, camera);
+    }
+
+    @Override
+    public boolean shouldRender(ThrownWeapon entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z, float partial) {
+        // just out of your own hand it would fill the view in first person: the hand's own animation shows it go
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (entity.tickCount < 3 && entity.getOwner() == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return false;
+        return super.shouldRender(entity, frustum, x, y, z, partial);
+    }
+
+    @Override
+    protected AABB getBoundingBoxForCulling(ThrownWeapon entity, float partial) {
+        return super.getBoundingBoxForCulling(entity, partial).inflate(1.0);
+    }
+}

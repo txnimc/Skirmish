@@ -86,6 +86,11 @@ public final class SkirmishConfig {
         public final ConfigFloat kickCost = f(12f, 0f, 100f, "Kick Cost", "Stamina a kick costs (the kick key; with a shield up it is a shield bash).");
         public final ConfigFloat bashCost = f(16f, 0f, 100f, "Bash Cost", "Stamina a shield bash costs.");
         public final ConfigFloat kickDrain = f(15f, 0f, 100f, "Kick Stamina Damage", "Stamina a kick or bash takes from whoever it hits. It breaks a raised shield or a parry, and stops a wind-up.");
+        public final ConfigBool throwing = b(true, "Throwing", "The throw key throws the weapon in your hand.");
+        public final ConfigFloat throwDamage = f(1.25f, 0f, 10f, "Throw Damage", "A thrown weapon does its own attack damage times this (less when it has slowed, and by where it hits, like a swing).");
+        public final ConfigFloat throwHeadshot = f(1.6f, 1f, 10f, "Throw Headshot", "A thrown weapon that hits a head does this much more on top.");
+        public final ConfigFloat throwSpeed = f(1.0f, 0.2f, 3f, "Throw Speed", "How hard weapons are thrown.");
+        public final ConfigFloat throwCost = f(14f, 0f, 100f, "Throw Cost", "Stamina a throw costs.");
 
         public final ConfigGroup mobs = group(0, "mobs", "Mob attacks");
         public final ConfigBool mobTells = b(true, "Telegraphed Mob Attacks", "Melee mobs in the skirmish:telegraphed tag wind up before they hit, from a direction you can read, and can be parried.");

@@ -1,0 +1,25 @@
+{
+  "values": [
+    "#skirmish:blade_sinks",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:wool",
+    "#minecraft:leaves",
+    "minecraft:farmland",
+    "minecraft:dirt_path",
+    "minecraft:clay",
+    "minecraft:mud",
+    "minecraft:packed_mud",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:snow_block",
+    "minecraft:sponge",
+    "minecraft:wet_sponge",
+    "minecraft:dried_kelp_block",
+    "minecraft:moss_block",
+    "minecraft:pale_moss_block",
+    "minecraft:slime_block",
+    "minecraft:honey_block",
+    "minecraft:cactus"
+  ]
+}

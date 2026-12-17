@@ -50,13 +50,14 @@ public record WeaponClass(
      * @param head        the part of the item, from the tip, that keeps its shape when the drawn weapon is lengthened
      *                    (a mace's head), as a fraction of its length
      */
-    public record More(float closeRange, float closeDamage, boolean stopsOnHit, float head, PartDamage parts) {
+    public record More(float closeRange, float closeDamage, boolean stopsOnHit, float head, PartDamage parts, ol1v3.skirmish.throwing.ThrowStyle throwStyle) {
         public static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0f, 8f).optionalFieldOf("close_range", 0f).forGetter(More::closeRange),
             Codec.floatRange(0f, 10f).optionalFieldOf("close_damage", 1f).forGetter(More::closeDamage),
             Codec.BOOL.optionalFieldOf("stops_on_hit", false).forGetter(More::stopsOnHit),
             Codec.floatRange(0f, 0.8f).optionalFieldOf("head", 0f).forGetter(More::head),
-            PartDamage.CODEC.optionalFieldOf("parts", PartDamage.DEFAULT).forGetter(More::parts)
+            PartDamage.CODEC.optionalFieldOf("parts", PartDamage.DEFAULT).forGetter(More::parts),
+            ol1v3.skirmish.throwing.ThrowStyle.CODEC.optionalFieldOf("throw", ol1v3.skirmish.throwing.ThrowStyle.SPIN).forGetter(More::throwStyle)
         ).apply(i, More::new));
     }
 
@@ -114,6 +115,11 @@ public record WeaponClass(
 
     public float head() {
         return more.head();
+    }
+
+    /** How it flies when thrown. */
+    public ol1v3.skirmish.throwing.ThrowStyle throwStyle() {
+        return more.throwStyle();
     }
 
     public PartDamage parts() {

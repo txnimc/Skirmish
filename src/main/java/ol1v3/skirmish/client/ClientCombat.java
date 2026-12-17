@@ -215,6 +215,16 @@ public final class ClientCombat {
         send(Payloads.Intent.KICK, AttackType.RIGHT, 0);
     }
 
+    /** The throw key: the weapon in hand is thrown where you look. */
+    public static void throwWeapon(LocalPlayer player) {
+        if (player.isSpectator()) return;
+        CombatState s = CombatHolder.of(player);
+        if (!ol1v3.skirmish.throwing.Throws.canThrow(player, s) || exhausted || stamina <= 0f) return;
+        if (s.phase != Phase.IDLE) s.reset();
+        s.throwing = 0;
+        send(Payloads.Intent.THROW, AttackType.RIGHT, 0);
+    }
+
     /**
      * Left click while a shield is up (vanilla would swallow it): the shield drops and the swing goes, a riposte
      * when it follows a block. True when it was taken.
@@ -271,6 +281,7 @@ public final class ClientCombat {
         while (Keys.FEINT.consumeClick()) feint(player);
         while (Keys.DODGE.consumeClick()) dodge(player);
         while (Keys.KICK.consumeClick()) kick(player);
+        while (Keys.THROW.consumeClick()) throwWeapon(player);
         while (Keys.STAB.consumeClick()) {
             WeaponClass weapon = heldWeapon(player);
             if (weapon != null) stab(player, weapon);

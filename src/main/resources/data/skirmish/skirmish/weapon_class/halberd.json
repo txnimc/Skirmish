@@ -4,6 +4,7 @@
   ],
   "priority": 10,
   "reach": 4.4,
+  "throw": "point",
   "blade_start": 3.2,
   "two_handed": true,
   "grip": "polearm",

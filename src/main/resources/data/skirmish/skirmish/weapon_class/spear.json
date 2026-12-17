@@ -4,6 +4,7 @@
     "minecraft:trident"
   ],
   "reach": 4.0,
+  "throw": "point",
   "blade_start": 2.8,
   "grip": "polearm",
   "parry_window": 6,

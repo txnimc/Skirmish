@@ -18,6 +18,14 @@ public final class SkirmishClient {
     public static void init() {
         SkirmishConfig.registerClient();
         Keys.register();
+        if (ol1v3.skirmish.platform.Platform.get().isModLoaded("entity_model_features")) {
+            // by name: the class refers to EMF and must only load with it
+            try {
+                Class.forName("ol1v3.skirmish.client.compat.EmfCompat").getMethod("init").invoke(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                Skirmish.LOG.warn("Entity Model Features compat not loaded", e);
+            }
+        }
         net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
             Skirmish.id("thrown_weapon"), (net.minecraft.client.renderer.entity.EntityRendererProvider<ol1v3.skirmish.throwing.ThrownWeapon>) ol1v3.skirmish.client.ThrownWeaponRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Sync.TYPE, (payload, context) -> ClientCombat.onSync(context.client(), payload));

@@ -1,0 +1,161 @@
+# Skirmish: every pose a mob takes, frozen (/tick freeze) and shot from the front and the side, for comparing vanilla
+# with Fresh Animations (EMF): attack tells at several angles, a stab, parry, stagger, flinch, raised shield, bash,
+# kick. Throws: throwers.txt; severed parts and crawling: gore.txt.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x), the zombie 3 blocks east facing west.
+java respawn
+wait 20
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd tick unfreeze
+cmd setblock 8 -55 6 minecraft:stone
+cmd fill -6 -60 -6 8 -55 6 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode creative @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+hud off
+cmd summon minecraft:zombie 3.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1}}}
+wait 20
+
+# attack tells: drawn back near the end of the wind-up
+java force_attack minecraft:zombie 0
+wait 5
+cmd tick freeze
+wait 3
+shot tell_overhead
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot tell_overhead_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+java force_attack minecraft:zombie 90
+wait 5
+cmd tick freeze
+wait 3
+shot tell_right
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot tell_right_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+java force_attack minecraft:zombie 270
+wait 5
+cmd tick freeze
+wait 3
+shot tell_left
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot tell_left_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+java force_attack minecraft:zombie 150
+wait 5
+cmd tick freeze
+wait 3
+shot tell_underhand
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot tell_underhand_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+java force_attack minecraft:zombie stab
+wait 5
+cmd tick freeze
+wait 3
+shot tell_stab
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot tell_stab_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+
+# the release, halfway through a right swing
+java force_attack minecraft:zombie 90
+wait 9
+cmd tick freeze
+wait 3
+shot release_right
+cmd tick unfreeze
+wait 30
+
+# parry and stagger
+java mob_stance minecraft:zombie parry
+wait 2
+cmd tick freeze
+wait 3
+shot parry
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot parry_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+wait 30
+java mob_stance minecraft:zombie stagger
+wait 3
+cmd tick freeze
+wait 3
+shot stagger
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot stagger_side
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd tick unfreeze
+java mob_stance minecraft:zombie idle
+wait 30
+
+# flinch: the player's blow lands
+look -90 0
+java swing 90
+wait 9
+cmd tick freeze
+wait 3
+shot flinch
+cmd tick unfreeze
+wait 40
+
+# shield up, bash, kick
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd summon minecraft:zombie 3.5 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1},offhand:{id:"minecraft:shield",count:1}}}
+wait 20
+java raise_shield minecraft:zombie
+wait 10
+shot shield_raised
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot shield_raised_side
+cmd tp @a 0.5 -60 0.5 -90 0
+java move_pose bash 1
+wait 3
+shot bash
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot bash_side
+cmd tp @a 0.5 -60 0.5 -90 0
+java move_pose off
+java raise_shield minecraft:zombie lower
+wait 10
+java move_pose kick 1
+wait 3
+shot kick
+cmd tp @a 3.5 -60 -2.5 0 0
+wait 3
+shot kick_side
+cmd tp @a 0.5 -60 0.5 -90 0
+java move_pose off
+hud on

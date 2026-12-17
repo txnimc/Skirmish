@@ -21,5 +21,6 @@ abstract class ModelFeatureRendererMixin {
     @Inject(method = "prepareModel", at = @At("TAIL"))
     private <S> void skirmish$unhide(ModelFeatureRenderer.Submit<S> submit, CallbackInfo ci) {
         ol1v3.skirmish.client.WoundLook.restore();
+        ThirdPersonAnimation.drawn();
     }
 }

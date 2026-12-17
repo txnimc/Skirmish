@@ -21,6 +21,9 @@ cmd effect give @a minecraft:night_vision infinite 0 true""".split("\n")
 A += ["# Alfa: the leader, no added latency", "fail-fast off", "await 3600 mp_player Bravo", "await 1200 mp_step S 0"] + setup
 B += ["# Bravo: joins through the latency proxy", "await 3600 mp_player Alfa", "await 1200 mp_step S 0"]
 both("camera first", "hud on")
+# the server's ping estimate climbs slowly after a join (an average over keep-alives 15 s apart): wait until it is most
+# of Bravo's real ping (mp.py sets the score P), so Parry Lag Grace and Lag Compensation work with what they will have
+A += ["await 4800 mp_ping Bravo P"]
 
 scene = 0
 def start(title, setup_a=(), ready_b=()):
@@ -30,10 +33,11 @@ def start(title, setup_a=(), ready_b=()):
     n = scene
     A.extend([f"# scene {n}: {title}", "cmd item replace entity @a weapon.mainhand with minecraft:iron_sword",
               "cmd item replace entity @a weapon.offhand with minecraft:air",
-              "cmd tp Alfa 0.5 -60 0.5 -90 0", "cmd tp Bravo 2.9 -60 0.5 90 0", *setup_a, "wait 30",
+              "cmd tp Alfa 0.5 -60 0.5 -90 0", "cmd tp Bravo 2.9 -60 0.5 90 0",
+              "cmd kill @e[type=!minecraft:player]", *setup_a, "wait 30",
               "look -90 0", "java mp_seen reset", "java mp_hurt reset", "java mp_move reset",
               f"cmd scoreboard players set S step {n}", f"await 600 mp_step B {10 * n + 1}"])
-    B.extend([f"# scene {n}: {title}", f"await 1200 mp_step S {n}", "look 90 0", "java mp_seen reset", "java mp_hurt reset",
+    B.extend([f"# scene {n}: {title}", f"await 6000 mp_step S {n}", "look 90 0", "java mp_seen reset", "java mp_hurt reset",
               "java mp_move reset", *ready_b, f"cmd scoreboard players set B step {10 * n + 1}"])
     return n
 def done(n, a_checks=(), b_checks=()):
@@ -52,7 +56,7 @@ A += ["await 100 mp_seen Bravo WINDUP", "wait 4", "shot a_sees_bravo_swing", "wa
 B += ["java swing 270", "wait 40", "java mp_seen self RELEASE"]
 done(n, ["java mp_hurt yes", "java mp_seen Bravo RELEASE", "java splats 1"], [])
 
-# 3: Bravo parries Alfa
+# 3: Bravo parries Alfa the moment the wind-up shows (at 300 ms ping only in time thanks to Parry Lag Grace)
 n = start("Bravo parries Alfa")
 A += ["java swing 90", "wait 50"]
 B += ["await 100 mp_seen Alfa WINDUP", "press key.use", "wait 3", "shot b_parries", "wait 47"]
@@ -100,6 +104,12 @@ n = start("Bravo turns through a swing", [], [])
 A += ["java mp_track Bravo", "wait 60", "java mp_track report 4"]
 B += ["java swing 90"] + ["java turn 6 any", "wait 1"] * 14 + ["wait 30", "cmd execute store result score Byaw step run data get entity @s Rotation[0]"]
 done(n, ["java mp_yaw_score Bravo Byaw 3"], ["await 40 mp_yaw_score self Byaw 3"])
+
+# 11: Bravo parries only after the blow landed on his screen: Parry Lag Grace must not save that one
+n = start("Bravo parries too late")
+A += ["java swing 90", "wait 50"]
+B += ["await 100 mp_hurt yes", "press key.use", "wait 50"]
+done(n, ["java mp_seen self STAGGER no"], ["java mp_hurt yes", "java mp_seen self PARRY", "java mp_seen Alfa STAGGER no"])
 
 A += ["cmd scoreboard players set S step 99", "await 600 mp_step B 992", "shot a_end"]
 B += ["await 1200 mp_step S 99", f"cmd scoreboard players set B step 992", "shot b_end"]

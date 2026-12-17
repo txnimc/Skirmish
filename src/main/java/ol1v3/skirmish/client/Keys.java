@@ -21,7 +21,7 @@ public final class Keys {
         FEINT = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.feint", InputConstants.KEY_Z, CATEGORY));
         DODGE = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.dodge", InputConstants.KEY_LALT, CATEGORY));
         KICK = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.kick", InputConstants.KEY_V, CATEGORY));
-        THROW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.throw", InputConstants.KEY_R, CATEGORY));
+        THROW = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.throw", InputConstants.KEY_H, CATEGORY));
         STAB = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skirmish.stab", InputConstants.UNKNOWN.getValue(), CATEGORY));
     }
 }

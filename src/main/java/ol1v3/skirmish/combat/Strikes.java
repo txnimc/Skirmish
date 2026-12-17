@@ -55,10 +55,17 @@ public final class Strikes {
         Mounted.lastBonus = charge;
         multiplier *= charge;
         Strike strike = new Strike(attacker, target, weapon, as.type, kind, part, hit.point(), hit.cut(), multiplier, false);
-        if (target instanceof LivingEntity living) {
-            where = String.format(java.util.Locale.ROOT, " at y %.2f side %.2f", hit.core().y - living.getY(), Anatomy.lateral(living, hit.core()));
+        int grace = as.couched || !(target instanceof LivingEntity) ? 0 : LagGrace.ticks((LivingEntity) target, attacker);
+        if (grace > 0) {
+            // a player whose parry may still be on its way: the blow waits out their ping (LagGrace)
+            LivingEntity living = (LivingEntity) target;
+            LagGrace.hold(living, CombatHolder.of(living), new LagGrace.Pending(attacker, as, weapon, strike, part, hit.point(), hit.t(), grace));
+        } else {
+            if (target instanceof LivingEntity living) {
+                where = String.format(java.util.Locale.ROOT, " at y %.2f side %.2f", hit.core().y - living.getY(), Anatomy.lateral(living, hit.core()));
+            }
+            deliver(strike);
         }
-        deliver(strike);
         if (!weapon.stopsOnHit()) {
             // the blade drags through what it cuts: a beat held in the target before it carries on
             as.hold = Math.max(as.hold, weapon.twoHanded() ? 2 : 1);

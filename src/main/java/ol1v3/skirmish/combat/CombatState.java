@@ -58,6 +58,8 @@ public final class CombatState {
     public boolean riposte;
     /** Ticks left in which a new attack counts as a riposte. */
     public int riposteTicks;
+    /** A blow on this player held back for their ping, in case their parry is on its way (LagGrace). */
+    public LagGrace.Pending pending;
     /** Ticks until the next parry is allowed. */
     public int parryCooldown;
     /** Ticks in which melee hits miss (dodge). */

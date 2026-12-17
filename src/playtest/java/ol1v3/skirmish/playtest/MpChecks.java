@@ -71,6 +71,19 @@ public final class MpChecks implements CheckSet {
             return Checks.result(v >= Integer.parseInt(p[1]), p[0] + " step " + v);
         });
 
+        // java mp_ping <name> <score holder>: the player's ping as the server reports it (the tab list, the server's
+        // slowly averaged estimate) has reached the holder's score in "step" (set by mp.py: most of the proxy's delay)
+        Checks.registerWithArgument("mp_ping", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            Minecraft mc = Minecraft.getInstance();
+            Objective o = mc.level.getScoreboard().getObjective("step");
+            ReadOnlyScoreInfo info = o == null ? null : mc.level.getScoreboard().getPlayerScoreInfo(ScoreHolder.forNameOnly(p[1]), o);
+            int want = info == null ? Integer.MAX_VALUE : info.value();
+            var entry = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(p[0]);
+            int ping = entry == null ? -1 : entry.getLatency();
+            return Checks.result(ping >= want, p[0] + " ping " + ping + " ms, waiting for " + want);
+        });
+
         // java mp_player <name>: that player is in this client's world
         Checks.registerWithArgument("mp_player", arg -> {
             Player p = player(arg.trim());

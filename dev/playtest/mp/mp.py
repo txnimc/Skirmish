@@ -99,6 +99,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", default="26.4-fabric")
     ap.add_argument("--latency", type=float, default=75, help="ms each way for Bravo (default 75: 150 ms ping)")
+    ap.add_argument("--grace", type=int, default=None, help="the server's Parry Lag Grace (ms) for this run (default: the config's)")
     ap.add_argument("--timeout", type=float, default=1500)
     ap.add_argument("--no-build", action="store_true")
     a = ap.parse_args()
@@ -112,6 +113,10 @@ def main():
     shutil.rmtree(run / "saves" / "mp", ignore_errors=True)
     port, rcon_port, lag_port = pt.free_port(), pt.free_port(), pt.free_port()
     pt.prepare_server_dir(run, port, rcon_port)
+    common = run / "config" / "skirmish-common.toml"
+    common_text = common.read_text(encoding="utf-8") if common.is_file() else None
+    if a.grace is not None and common_text is not None:
+        common.write_text(re.sub(r'("Parry Lag Grace" = )\d+', lambda m: m.group(1) + str(a.grace), common_text), encoding="utf-8")
 
     # the server, on its own world
     slaunch = json.loads(pt.launch_file(target, "server").read_text(encoding="utf-8"))
@@ -125,7 +130,7 @@ def main():
     server = pt.Game(target, "server", {"out": None, "script": None, "pidfile": str(out / "server.pid")}, out / "server.log")
     pt.launch_file = real_launch_file
     games = [server]
-    summary = {"latency_ms_each_way": a.latency, "clients": {}, "trouble": {}}
+    summary = {"latency_ms_each_way": a.latency, "parry_lag_grace": a.grace, "clients": {}, "trouble": {}}
     try:
         if not server.wait_for(r"Done \(\d", 600, "waiting for the server"):
             sys.exit("the server did not start: see " + str(out / "server.log"))
@@ -153,7 +158,8 @@ def main():
         else:
             raise SystemExit("the clients never both joined: " + rcon.command("list"))
         for c in ("op Alfa", "op Bravo", "gamerule send_command_feedback false", "gamerule log_admin_commands false", "scoreboard objectives add step dummy", "scoreboard objectives setdisplay list step",
-                  "scoreboard players set S step 0", "scoreboard players set B step 0"):
+                  "scoreboard players set S step 0", "scoreboard players set B step 0",
+                  f"scoreboard players set P step {int(a.latency * 2 * 0.75)}"):
             pt.say(f"rcon {c}: {rcon.command(c).strip()}")
 
         end = time.time() + a.timeout
@@ -168,6 +174,8 @@ def main():
         if not server.wait_exit(60):
             server.kill(out / "server.pid")
     finally:
+        if common_text is not None:
+            common.write_text(common_text, encoding="utf-8")
         for g in games:
             if g.proc.poll() is None:
                 g.kill()

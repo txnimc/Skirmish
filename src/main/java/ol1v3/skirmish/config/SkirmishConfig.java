@@ -123,6 +123,7 @@ public final class SkirmishConfig {
         public final ConfigFloat severShare = f(0.45f, 0.05f, 5f, "Sever Share", "A cut to an arm or leg that does at least this share of the mob's max health takes the limb off without killing it.");
 
         public final ConfigGroup network = group(0, "network", "Multiplayer");
+        public final ConfigInt parryLagGrace = i(150, 0, 500, "Parry Lag Grace", "A parry, shield block or chamber by a player counts if it would have been in time without their ping: a blow on a player waits up to their ping, at most this many milliseconds, before it lands (0: off, blows land at once).");
         public final ConfigInt lagCompensation = i(250, 0, 500, "Lag Compensation", "Players hit what their screen showed: their swings are traced against where the targets were their ping ago, up to this many milliseconds (0: off, everything is traced where it is on the server).");
 
         public final ConfigGroup debug = group(0, "debug", "Debugging");

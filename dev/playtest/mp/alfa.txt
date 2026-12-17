@@ -15,11 +15,13 @@ cmd effect give @a minecraft:regeneration infinite 1 true
 cmd effect give @a minecraft:night_vision infinite 0 true
 camera first
 hud on
+await 4800 mp_ping Bravo P
 # scene 1: Alfa's swing lands on Bravo
 cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -37,6 +39,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -57,6 +60,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -74,6 +78,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -95,6 +100,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -112,6 +118,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 cmd item replace entity Bravo weapon.offhand with minecraft:shield
 wait 30
 look -90 0
@@ -134,6 +141,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -149,6 +157,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 cmd gamerule keep_inventory true
 wait 30
 look -90 0
@@ -172,6 +181,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 cmd fill 3 -60 3 3 -57 3 minecraft:oak_log
 cmd tp Alfa 0.5 -60 3.5 -90 0
 cmd tp Bravo 0.5 -60 6.5 180 0
@@ -194,6 +204,7 @@ cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
 cmd item replace entity @a weapon.offhand with minecraft:air
 cmd tp Alfa 0.5 -60 0.5 -90 0
 cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
 wait 30
 look -90 0
 java mp_seen reset
@@ -206,6 +217,23 @@ wait 60
 java mp_track report 4
 await 600 mp_step B 102
 java mp_yaw_score Bravo Byaw 3
+# scene 11: Bravo parries too late
+cmd item replace entity @a weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @a weapon.offhand with minecraft:air
+cmd tp Alfa 0.5 -60 0.5 -90 0
+cmd tp Bravo 2.9 -60 0.5 90 0
+cmd kill @e[type=!minecraft:player]
+wait 30
+look -90 0
+java mp_seen reset
+java mp_hurt reset
+java mp_move reset
+cmd scoreboard players set S step 11
+await 600 mp_step B 111
+java swing 90
+wait 50
+await 600 mp_step B 112
+java mp_seen self STAGGER no
 cmd scoreboard players set S step 99
 await 600 mp_step B 992
 shot a_end

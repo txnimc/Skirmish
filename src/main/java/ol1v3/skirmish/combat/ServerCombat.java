@@ -40,6 +40,8 @@ public final class ServerCombat {
     private static final Identifier EXHAUSTED = Skirmish.id("exhausted");
     /** Intents that arrive a little early (latency) wait this many ticks for their moment. */
     private static final int QUEUE_TICKS = 4;
+    /** Ticks a parry that succeeded at once stays up, so other players see it. */
+    private static final int PARRY_SHOWN = 4;
 
     private ServerCombat() {
     }
@@ -144,6 +146,7 @@ public final class ServerCombat {
     public static void tick(LivingEntity entity) {
         CombatState s = CombatHolder.of(entity);
         LagCompensation.record(entity, s);
+        LagGrace.tick(entity, s);
         Shields.tick(entity, s);
         Kicks.tick(entity, s);
         ol1v3.skirmish.throwing.Throws.tick(entity, s);
@@ -242,7 +245,11 @@ public final class ServerCombat {
         ds.spend(drain);
         if (defender instanceof Mob) ol1v3.skirmish.fighter.FighterStats.parries++;
         ds.refund(SkirmishConfig.common().parryRefund.get().floatValue());
+        // a parry that meets the blow on its first tick or two would be gone before anyone else saw it raised: it
+        // stays up a moment (still a riposte opening, as after any parry)
+        boolean fresh = ds.phase == Phase.PARRY && ds.tick < 2;
         ds.parried();
+        if (fresh) ds.setPhase(Phase.PARRY, PARRY_SHOWN);
         as.stagger(attacker instanceof Player ? SkirmishConfig.common().parriedStagger.get() : SkirmishConfig.common().mobStagger.get());
         if (attacker instanceof Mob mob) {
             Vec3 away = attacker.position().subtract(defender.position()).multiply(1, 0, 1);

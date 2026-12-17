@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:iron_golem"
+  ],
+  "shape": "humanoid",
+  "blood": "sparks",
+  "slash": 0.5,
+  "pierce": 0.5,
+  "blunt": 1.3
+}

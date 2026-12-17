@@ -229,5 +229,350 @@
         "pitch": 1.15
       }
     ]
+  },
+  "weapon.hit_flesh": {
+    "subtitle": "subtitles.skirmish.weapon.hit_flesh",
+    "sounds": [
+      {
+        "name": "item/trident/pierce1",
+        "volume": 0.6,
+        "pitch": 1.15
+      },
+      {
+        "name": "item/trident/pierce2",
+        "volume": 0.6,
+        "pitch": 1.15
+      },
+      {
+        "name": "item/trident/pierce3",
+        "volume": 0.6,
+        "pitch": 1.15
+      },
+      {
+        "name": "block/mud/break1",
+        "volume": 0.7,
+        "pitch": 1.25
+      },
+      {
+        "name": "block/mud/break2",
+        "volume": 0.7,
+        "pitch": 1.25
+      }
+    ]
+  },
+  "weapon.hit_bone": {
+    "subtitle": "subtitles.skirmish.weapon.hit_bone",
+    "sounds": [
+      {
+        "name": "block/bone_block/break1",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "block/bone_block/break2",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "block/bone_block/break3",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "block/bone_block/break4",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "block/bone_block/break5",
+        "volume": 0.9,
+        "pitch": 1.15
+      }
+    ]
+  },
+  "weapon.hit_armor": {
+    "subtitle": "subtitles.skirmish.weapon.hit_armor",
+    "sounds": [
+      {
+        "name": "mob/zombie/metal1",
+        "volume": 0.45,
+        "pitch": 1.35
+      },
+      {
+        "name": "mob/zombie/metal2",
+        "volume": 0.45,
+        "pitch": 1.35
+      },
+      {
+        "name": "mob/zombie/metal3",
+        "volume": 0.45,
+        "pitch": 1.35
+      }
+    ]
+  },
+  "weapon.hit_blunt": {
+    "subtitle": "subtitles.skirmish.weapon.hit_blunt",
+    "sounds": [
+      {
+        "name": "item/mace/smash_ground1",
+        "volume": 0.6,
+        "pitch": 1.25
+      },
+      {
+        "name": "item/mace/smash_ground2",
+        "volume": 0.6,
+        "pitch": 1.25
+      },
+      {
+        "name": "damage/hit1",
+        "volume": 0.8,
+        "pitch": 0.8
+      },
+      {
+        "name": "damage/hit2",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "weapon.sever": {
+    "subtitle": "subtitles.skirmish.weapon.sever",
+    "sounds": [
+      {
+        "name": "block/mud/break1",
+        "volume": 1.0,
+        "pitch": 0.75
+      },
+      {
+        "name": "block/mud/break2",
+        "volume": 1.0,
+        "pitch": 0.75
+      },
+      {
+        "name": "block/honeyblock/break1",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/honeyblock/break2",
+        "volume": 0.8,
+        "pitch": 0.7
+      },
+      {
+        "name": "block/honeyblock/break3",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "weapon.chamber": {
+    "subtitle": "subtitles.skirmish.weapon.chamber",
+    "sounds": [
+      {
+        "name": "random/anvil_land",
+        "volume": 0.4,
+        "pitch": 1.8
+      },
+      {
+        "name": "item/shield/block1",
+        "volume": 0.9,
+        "pitch": 1.4
+      },
+      {
+        "name": "item/shield/block2",
+        "volume": 0.9,
+        "pitch": 1.4
+      },
+      {
+        "name": "item/shield/block3",
+        "volume": 0.9,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "shield.block": {
+    "subtitle": "subtitles.skirmish.shield.block",
+    "sounds": [
+      {
+        "name": "item/shield/block1",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "item/shield/block2",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "item/shield/block3",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "item/shield/block4",
+        "volume": 1.0,
+        "pitch": 1.0
+      },
+      {
+        "name": "item/shield/block5",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "shield.bash": {
+    "subtitle": "subtitles.skirmish.shield.bash",
+    "sounds": [
+      {
+        "name": "item/shield/block1",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "item/shield/block2",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "item/shield/block3",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "item/shield/block4",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "item/shield/block5",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "damage/hit3",
+        "volume": 0.7,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "shield.raise": {
+    "subtitle": "subtitles.skirmish.shield.raise",
+    "sounds": [
+      {
+        "name": "item/armor/equip_generic1",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "item/armor/equip_generic2",
+        "volume": 0.6,
+        "pitch": 1.2
+      },
+      {
+        "name": "item/armor/equip_generic3",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "player.kick": {
+    "subtitle": "subtitles.skirmish.player.kick",
+    "sounds": [
+      {
+        "name": "entity/player/attack/weak1",
+        "volume": 0.7,
+        "pitch": 0.75
+      },
+      {
+        "name": "entity/player/attack/weak2",
+        "volume": 0.7,
+        "pitch": 0.75
+      }
+    ]
+  },
+  "player.kick_hit": {
+    "subtitle": "subtitles.skirmish.player.kick_hit",
+    "sounds": [
+      {
+        "name": "damage/hit1",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "damage/hit2",
+        "volume": 1.0,
+        "pitch": 0.7
+      },
+      {
+        "name": "entity/player/attack/knockback1",
+        "volume": 0.8,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "weapon.throw": {
+    "subtitle": "subtitles.skirmish.weapon.throw",
+    "sounds": [
+      {
+        "name": "item/trident/throw1",
+        "volume": 0.8,
+        "pitch": 1.1
+      },
+      {
+        "name": "item/trident/throw2",
+        "volume": 0.8,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "weapon.stick": {
+    "subtitle": "subtitles.skirmish.weapon.stick",
+    "sounds": [
+      {
+        "name": "item/trident/ground_impact1",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "item/trident/ground_impact2",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "item/trident/ground_impact3",
+        "volume": 0.9,
+        "pitch": 1.15
+      },
+      {
+        "name": "item/trident/ground_impact4",
+        "volume": 0.9,
+        "pitch": 1.15
+      }
+    ]
+  },
+  "weapon.clatter": {
+    "subtitle": "subtitles.skirmish.weapon.clatter",
+    "sounds": [
+      {
+        "name": "mob/zombie/metal1",
+        "volume": 0.35,
+        "pitch": 1.6
+      },
+      {
+        "name": "mob/zombie/metal2",
+        "volume": 0.35,
+        "pitch": 1.6
+      },
+      {
+        "name": "mob/zombie/metal3",
+        "volume": 0.35,
+        "pitch": 1.6
+      },
+      {
+        "name": "random/anvil_land",
+        "volume": 0.2,
+        "pitch": 2.0
+      }
+    ]
   }
 }

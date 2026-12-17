@@ -31,5 +31,11 @@
     "stamina": 13,
     "damage_kind": "slash"
   },
-  "stops_on_hit": true
+  "stops_on_hit": true,
+  "parts": {
+    "head": 1.5,
+    "torso": 1.0,
+    "arm": 1.05,
+    "leg": 1.05
+  }
 }

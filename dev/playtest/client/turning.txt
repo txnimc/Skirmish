@@ -5,6 +5,7 @@ cmd time set 6000
 cmd weather clear
 cmd gamerule advance_time false
 cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
 cmd effect clear @a
 cmd effect give @a minecraft:resistance infinite 4 true
 cmd effect give @a minecraft:saturation infinite 4 true
@@ -91,6 +92,7 @@ shot wall_stab_fp_13
 wait 1
 wait 20
 # only the left half of the wall stays: the swings cut through the view and glance off it
+cmd setblock 2 -57 3 minecraft:stone
 cmd fill 2 -60 0 2 -57 3 minecraft:air
 cmd kill @e[type=minecraft:cow]
 wait 40
@@ -209,6 +211,7 @@ wait 5
 
 java bounced yes
 # grass, leaves and flowers don't stop a blade: the cow behind them is hit
+cmd setblock 2 -57 3 minecraft:stone
 cmd fill 2 -60 -2 2 -57 3 minecraft:air
 cmd summon minecraft:cow 2.7 -60 0.5 {NoAI:1b,Rotation:[90f,0f]}
 cmd fill 1 -60 -1 1 -60 2 minecraft:short_grass
@@ -220,6 +223,7 @@ wait 25
 java bounced no
 java hurt minecraft:cow yes
 cmd kill @e[type=minecraft:cow]
+cmd setblock 1 -58 2 minecraft:stone
 cmd fill 1 -60 -1 1 -58 2 minecraft:air
 wait 10
 
@@ -231,6 +235,7 @@ java swing 90
 wait 25
 java bounced no
 java bounce_rule on
+cmd setblock 1 -58 2 minecraft:stone
 cmd fill 1 -60 -1 1 -58 2 minecraft:air
 wait 10
 # frames: turning while stabbing (the weapon stays with the view)

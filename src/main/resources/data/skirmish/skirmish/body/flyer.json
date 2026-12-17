@@ -1,0 +1,13 @@
+{
+  "entities": [
+    "minecraft:phantom",
+    "minecraft:ghast",
+    "minecraft:vex",
+    "minecraft:allay",
+    "minecraft:bat",
+    "minecraft:bee",
+    "minecraft:parrot"
+  ],
+  "shape": "flyer",
+  "blood": "red"
+}

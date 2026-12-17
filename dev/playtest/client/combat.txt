@@ -4,7 +4,13 @@
 cmd time set 6000
 cmd weather clear
 cmd gamerule advance_time false
+cmd setblock 8 -50 5 minecraft:stone
+cmd fill -3 -60 -4 8 -50 5 minecraft:air
+cmd difficulty easy
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
 cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
 cmd effect clear @a
 cmd effect give @a minecraft:resistance infinite 4 true
 cmd tp @a 0.5 -60 0.5 -90 0
@@ -47,7 +53,7 @@ wait 1
 java server_phase parry
 shot sword_parry_live
 wait 30
-cmd kill @e[type=minecraft:cow]
+cmd execute as @e[type=minecraft:cow] run kill @s
 wait 30
 
 # the swing only hits where the blade goes: a dummy floating just above eye level is missed by a flat swing and hit
@@ -62,7 +68,7 @@ wait 10
 java swing overhead
 wait 20
 java hurt minecraft:cow yes
-cmd kill @e[type=minecraft:cow]
+cmd execute as @e[type=minecraft:cow] run kill @s
 wait 20
 
 # a stab doesn't reach a dummy standing off to the side
@@ -71,7 +77,7 @@ wait 10
 java swing stab
 wait 20
 java hurt minecraft:cow no
-cmd kill @e[type=minecraft:cow]
+cmd execute as @e[type=minecraft:cow] run kill @s
 wait 20
 
 # the clock hand on the HUD: mouse up-right, flat right, low left, down (clamped to the lower edge), up (overhead)

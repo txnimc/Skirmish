@@ -99,16 +99,7 @@ public final class WeaponClasses {
     }
 
     private static boolean matches(WeaponClass weaponClass, ItemStack stack) {
-        for (String entry : weaponClass.items()) {
-            if (entry.startsWith("#")) {
-                Identifier tag = Identifier.tryParse(entry.substring(1));
-                if (tag != null && stack.is(TagKey.create(Registries.ITEM, tag))) return true;
-            } else {
-                Identifier id = Identifier.tryParse(entry);
-                if (id != null && BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id)) return true;
-            }
-        }
-        return false;
+        return ol1v3.skirmish.data.Matcher.item(weaponClass.items(), stack);
     }
 
     /** The classes as JSON, to send to clients. */

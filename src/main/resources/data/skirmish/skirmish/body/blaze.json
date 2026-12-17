@@ -1,0 +1,11 @@
+{
+  "entities": [
+    "minecraft:blaze",
+    "minecraft:breeze"
+  ],
+  "shape": "flyer",
+  "blood": "sparks",
+  "slash": 0.8,
+  "pierce": 0.7,
+  "blunt": 1.1
+}

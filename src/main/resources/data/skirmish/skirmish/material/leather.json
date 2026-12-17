@@ -1,0 +1,11 @@
+{
+  "items": [
+    "minecraft:leather_helmet",
+    "minecraft:leather_chestplate",
+    "minecraft:leather_leggings",
+    "minecraft:leather_boots"
+  ],
+  "slash": 0.85,
+  "pierce": 0.95,
+  "blunt": 0.95
+}

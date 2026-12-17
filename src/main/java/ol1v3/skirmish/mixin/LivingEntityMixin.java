@@ -48,6 +48,13 @@ abstract class LivingEntityMixin implements CombatHolder {
         if (main != null && main.twoHanded()) ci.cancel();
     }
 
+    /** A strike of the directional combat: the damage it does to its target is scaled by where and how it landed. */
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
+    private float skirmish$strike(float damage) {
+        ol1v3.skirmish.combat.Strike strike = ol1v3.skirmish.combat.Strike.current();
+        return strike != null && strike.target() == (Object) this ? damage * strike.multiplier() : damage;
+    }
+
     /** Dodging: melee hits (dealt directly by a living attacker) miss for a few ticks. */
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void skirmish$dodge(ServerLevel level, DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {

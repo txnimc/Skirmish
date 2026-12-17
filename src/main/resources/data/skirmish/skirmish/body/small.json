@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "minecraft:chicken",
+    "minecraft:rabbit",
+    "minecraft:frog",
+    "minecraft:cat",
+    "minecraft:fox",
+    "minecraft:armadillo",
+    "minecraft:turtle",
+    "minecraft:axolotl"
+  ],
+  "shape": "small",
+  "blood": "red"
+}

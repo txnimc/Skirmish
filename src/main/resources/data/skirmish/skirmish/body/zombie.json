@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:drowned",
+    "minecraft:zombie_villager",
+    "minecraft:zombified_piglin"
+  ],
+  "shape": "humanoid",
+  "blood": "dark",
+  "severable": true,
+  "slash": 1.15,
+  "pierce": 0.85,
+  "blunt": 0.9
+}

@@ -1,9 +1,11 @@
 # Skirmish: the ground only stops a blade when looking down, impact marks, mushroom stems, the turn cap easing off.
 cmd time set 6000
 cmd weather clear
+cmd setblock 8 -55 5 minecraft:stone
 cmd fill -3 -60 -4 8 -55 5 minecraft:air
 cmd gamerule advance_time false
 cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
 cmd effect clear @a
 cmd effect give @a minecraft:resistance infinite 4 true
 cmd effect give @a minecraft:saturation infinite 4 true
@@ -114,6 +116,7 @@ shot marks_wood
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 5
 # marks go when the block changes
+cmd setblock 2 -57 4 minecraft:stone
 cmd fill 2 -60 -3 2 -57 4 minecraft:air
 wait 5
 shot marks_gone

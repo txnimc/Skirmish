@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged",
+    "minecraft:wither_skeleton"
+  ],
+  "shape": "humanoid",
+  "blood": "bone",
+  "severable": true,
+  "slash": 0.75,
+  "pierce": 0.55,
+  "blunt": 1.4
+}

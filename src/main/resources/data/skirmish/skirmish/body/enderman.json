@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:enderman"
+  ],
+  "shape": "humanoid",
+  "blood": "ender",
+  "slash": 1.0,
+  "pierce": 1.0,
+  "blunt": 1.0
+}

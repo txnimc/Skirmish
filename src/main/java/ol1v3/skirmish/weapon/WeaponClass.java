@@ -50,13 +50,37 @@ public record WeaponClass(
      * @param head        the part of the item, from the tip, that keeps its shape when the drawn weapon is lengthened
      *                    (a mace's head), as a fraction of its length
      */
-    public record More(float closeRange, float closeDamage, boolean stopsOnHit, float head) {
+    public record More(float closeRange, float closeDamage, boolean stopsOnHit, float head, PartDamage parts) {
         public static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0f, 8f).optionalFieldOf("close_range", 0f).forGetter(More::closeRange),
             Codec.floatRange(0f, 10f).optionalFieldOf("close_damage", 1f).forGetter(More::closeDamage),
             Codec.BOOL.optionalFieldOf("stops_on_hit", false).forGetter(More::stopsOnHit),
-            Codec.floatRange(0f, 0.8f).optionalFieldOf("head", 0f).forGetter(More::head)
+            Codec.floatRange(0f, 0.8f).optionalFieldOf("head", 0f).forGetter(More::head),
+            PartDamage.CODEC.optionalFieldOf("parts", PartDamage.DEFAULT).forGetter(More::parts)
         ).apply(i, More::new));
+    }
+
+    /**
+     * Damage multipliers by where the blow lands: a mace caves heads in, a spear goes through a torso, an axe takes
+     * limbs. Stabs and thrown weapons use them too.
+     */
+    public record PartDamage(float head, float torso, float arm, float leg) {
+        public static final PartDamage DEFAULT = new PartDamage(1.5f, 1f, 0.85f, 0.85f);
+        public static final Codec<PartDamage> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.floatRange(0f, 10f).optionalFieldOf("head", DEFAULT.head).forGetter(PartDamage::head),
+            Codec.floatRange(0f, 10f).optionalFieldOf("torso", DEFAULT.torso).forGetter(PartDamage::torso),
+            Codec.floatRange(0f, 10f).optionalFieldOf("arm", DEFAULT.arm).forGetter(PartDamage::arm),
+            Codec.floatRange(0f, 10f).optionalFieldOf("leg", DEFAULT.leg).forGetter(PartDamage::leg)
+        ).apply(i, PartDamage::new));
+
+        public float get(ol1v3.skirmish.body.BodyPart part) {
+            return switch (part) {
+                case HEAD -> head;
+                case TORSO -> torso;
+                case ARM -> arm;
+                case LEG -> leg;
+            };
+        }
     }
 
     public static final Codec<WeaponClass> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -90,6 +114,10 @@ public record WeaponClass(
 
     public float head() {
         return more.head();
+    }
+
+    public PartDamage parts() {
+        return more.parts();
     }
 
     public boolean canStab() {

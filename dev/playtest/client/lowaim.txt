@@ -1,0 +1,74 @@
+# Skirmish: side swings follow a low aim (chickens and legs), and blows land on the body part the blade meets.
+cmd time set 6000
+cmd gamerule advance_time false
+cmd setblock 8 -50 5 minecraft:stone
+cmd fill -3 -60 -4 8 -50 5 minecraft:air
+cmd difficulty easy
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+# chickens: a low right swing, a low left swing, a low underhand
+java strike reset
+cmd summon minecraft:chicken 2.3 -60 0.5 {NoAI:1b}
+wait 5
+look -90 35
+wait 3
+java swing 90
+wait 20
+java strike minecraft:chicken any
+cmd execute as @e[type=minecraft:chicken] run kill @s
+java strike reset
+cmd summon minecraft:chicken 2.3 -60 0.5 {NoAI:1b}
+wait 5
+look -90 45
+java swing 270
+wait 20
+java strike minecraft:chicken any
+cmd execute as @e[type=minecraft:chicken] run kill @s
+java strike reset
+cmd summon minecraft:chicken 3.0 -60 0.5 {NoAI:1b}
+wait 5
+look -90 30
+java swing 135
+wait 20
+java strike minecraft:chicken any
+cmd execute as @e[type=minecraft:chicken] run kill @s
+# a zombie: a level swing at its head, a low one at its legs, a thrust at the chest
+cmd summon minecraft:zombie 2.6 -60 0.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],attributes:[{id:"minecraft:max_health",base:200d}],Health:200f}
+wait 5
+java strike reset
+look -90 0
+wait 3
+java swing 90
+wait 24
+java strike minecraft:zombie head
+shot zombie_head
+java strike reset
+look -90 32
+wait 3
+java swing 270
+wait 24
+java strike minecraft:zombie leg
+java strike reset
+look -90 14
+wait 3
+java swing stab
+wait 24
+java strike minecraft:zombie torso
+# armour: an iron chestplate takes the bite out of a cut, less out of a thrust
+cmd item replace entity @e[type=minecraft:zombie,limit=1] armor.chest with minecraft:iron_chestplate
+wait 5
+java strike reset
+look -90 14
+wait 3
+java swing stab
+wait 24
+java strike minecraft:zombie torso
+java tooltip minecraft:iron_sword Cuts · thrust pierces
+java tooltip minecraft:iron_chestplate Stops cuts, points · Weak to blunt blows
+java tooltip minecraft:chainmail_chestplate Stops cuts · Weak to points

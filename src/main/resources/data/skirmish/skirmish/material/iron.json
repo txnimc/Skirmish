@@ -1,0 +1,11 @@
+{
+  "items": [
+    "minecraft:iron_helmet",
+    "minecraft:iron_chestplate",
+    "minecraft:iron_leggings",
+    "minecraft:iron_boots"
+  ],
+  "slash": 0.6,
+  "pierce": 0.85,
+  "blunt": 1.15
+}

@@ -1,0 +1,11 @@
+{
+  "entities": [
+    "minecraft:husk"
+  ],
+  "shape": "humanoid",
+  "blood": "dust",
+  "severable": true,
+  "slash": 1.15,
+  "pierce": 0.8,
+  "blunt": 1.0
+}

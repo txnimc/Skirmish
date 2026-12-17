@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:slime"
+  ],
+  "shape": "blob",
+  "blood": "slime",
+  "slash": 1.0,
+  "pierce": 0.6,
+  "blunt": 0.5
+}

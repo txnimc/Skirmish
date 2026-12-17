@@ -2,8 +2,10 @@
 cmd time set 6000
 cmd weather clear
 cmd gamerule advance_time false
+cmd setblock 8 -50 5 minecraft:stone
 cmd fill -3 -60 -4 8 -50 5 minecraft:air
 cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
 cmd effect clear @a
 cmd effect give @a minecraft:resistance infinite 4 true
 cmd fill 2 -60 -2 2 -57 0 minecraft:stone

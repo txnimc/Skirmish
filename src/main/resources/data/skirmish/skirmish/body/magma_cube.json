@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:magma_cube"
+  ],
+  "shape": "blob",
+  "blood": "magma",
+  "slash": 0.9,
+  "pierce": 0.8,
+  "blunt": 0.8
+}

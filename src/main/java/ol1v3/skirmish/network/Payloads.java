@@ -32,7 +32,7 @@ public final class Payloads {
      * Server to client: an entity's combat phase. Sent to everyone tracking it; to the player it is about only when
      * the server changed it on its own ({@code forced}: parried, flinched, refused).
      */
-    public record Sync(int entityId, int phase, int attackType, int angle, int length, int tick, int targetId, int flags, float bounceAt) implements CustomPacketPayload {
+    public record Sync(int entityId, int phase, int attackType, int angle, int length, int tick, int targetId, int flags, float bounceAt, int hold) implements CustomPacketPayload {
         public static final int FORCED = 1, RIPOSTE = 2, BOUNCED = 4, BOUNCE_POSE = 8, SINK_POSE = 16;
         public static final Type<Sync> TYPE = new Type<>(Skirmish.id("sync"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Sync> CODEC = CustomPacketPayload.codec(
@@ -46,8 +46,9 @@ public final class Payloads {
                 buf.writeVarInt(p.targetId + 1);
                 buf.writeByte(p.flags);
                 buf.writeByte(Math.round(Math.clamp(p.bounceAt, 0f, 1f) * 100));
+                buf.writeByte(Math.clamp(p.hold, 0, 127));
             },
-            buf -> new Sync(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readShort(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1, buf.readByte(), buf.readByte() / 100f));
+            buf -> new Sync(buf.readVarInt(), buf.readByte(), buf.readByte(), buf.readShort(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt() - 1, buf.readByte(), buf.readByte() / 100f, buf.readByte()));
 
         @Override
         public Type<Sync> type() {

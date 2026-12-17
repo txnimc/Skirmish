@@ -1,0 +1,11 @@
+{
+  "entities": [
+    "minecraft:spider",
+    "minecraft:cave_spider"
+  ],
+  "shape": "arthropod",
+  "blood": "green",
+  "slash": 1.0,
+  "pierce": 1.1,
+  "blunt": 1.15
+}

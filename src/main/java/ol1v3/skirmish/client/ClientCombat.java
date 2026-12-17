@@ -231,6 +231,7 @@ public final class ClientCombat {
         s.impact = (sync.flags() & Payloads.Sync.SINK_POSE) != 0 ? CombatState.IMPACT_SINK
             : (sync.flags() & Payloads.Sync.BOUNCE_POSE) != 0 ? CombatState.IMPACT_BOUNCE : CombatState.IMPACT_NONE;
         s.bounceAt = sync.bounceAt();
+        s.hold = sync.hold();
         if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
     }
 
@@ -251,6 +252,12 @@ public final class ClientCombat {
     }
 
     public static void onClasses(Payloads.Classes payload) {
-        WeaponClasses.client().set(WeaponClasses.fromJson(payload.json()));
+        try {
+            com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(payload.json()).getAsJsonObject();
+            WeaponClasses.client().set(WeaponClasses.fromJson(root.has("weapon_classes") ? root.get("weapon_classes").toString() : "{}"));
+            ol1v3.skirmish.body.Anatomy.readJson(root);
+        } catch (RuntimeException e) {
+            ol1v3.skirmish.Skirmish.LOG.warn("Could not read the combat data the server sent", e);
+        }
     }
 }

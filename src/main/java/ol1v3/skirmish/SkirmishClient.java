@@ -24,6 +24,7 @@ public final class SkirmishClient {
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Rules.TYPE, (payload, context) -> ol1v3.skirmish.combat.TurnCap.setClient(payload.rules()));
         ClientPlayNetworking.registerGlobalReceiver(Payloads.Mark.TYPE, (payload, context) -> ol1v3.skirmish.client.ImpactMarks.add(payload));
         ClientTickEvents.END_CLIENT_TICK.register(ClientCombat::tick);
+        net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register(ol1v3.skirmish.client.Tooltips::append);
         ClientTickEvents.END_CLIENT_TICK.register(ol1v3.skirmish.client.ImpactMarks::tick);
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(ol1v3.skirmish.client.ImpactMarks::submit);
         HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, Skirmish.id("combat"), CombatHud::extract);

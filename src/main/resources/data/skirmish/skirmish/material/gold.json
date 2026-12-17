@@ -1,0 +1,11 @@
+{
+  "items": [
+    "minecraft:golden_helmet",
+    "minecraft:golden_chestplate",
+    "minecraft:golden_leggings",
+    "minecraft:golden_boots"
+  ],
+  "slash": 0.75,
+  "pierce": 0.9,
+  "blunt": 1.2
+}

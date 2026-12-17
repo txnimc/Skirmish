@@ -38,9 +38,14 @@ public final class Skirmish {
         ModItems.register();
         Network.register();
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(WeaponClassLoader.ID, new WeaponClassLoader());
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id("materials"),
+            new ol1v3.skirmish.data.DataLoader<>("material", ol1v3.skirmish.body.Anatomy.MATERIALS_SERVER));
+        ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id("bodies"),
+            new ol1v3.skirmish.data.DataLoader<>("body", ol1v3.skirmish.body.Anatomy.BODIES_SERVER));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Network.sendClasses(handler.player));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             WeaponClasses.server().clearCache();
+            ol1v3.skirmish.body.Anatomy.clearCaches();
             Network.sendClassesToAll(server);
         });
         LOG.info("{} loaded on {}", NAME, platform.loader());

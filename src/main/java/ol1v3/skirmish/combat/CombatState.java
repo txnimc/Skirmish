@@ -35,6 +35,10 @@ public final class CombatState {
     /** The last impact's recovery length (for playtests). */
     public int impactLength, lastImpact;
     public float lastImpactAt;
+    /** Ticks the current phase stands still: the blade held in what it just cut (hitstop). */
+    public int hold;
+    /** A mob's resistance to being flinched out of a wind-up by light blows (0: none). */
+    public int poise;
     /** Ticks spent in the current phase. */
     public int tick;
     /** Length of the current phase in ticks. */
@@ -91,6 +95,7 @@ public final class CombatState {
         this.dirty = true;
         this.bounced = false;
         this.impact = IMPACT_NONE;
+        this.hold = 0;
         if (phase == Phase.RELEASE) {
             lastTraced = 0f;
         }
@@ -251,6 +256,10 @@ public final class CombatState {
         if (dodgeCooldown > 0) dodgeCooldown--;
         if (riposteTicks > 0 && phase != Phase.PARRY) riposteTicks--;
         if (phase == Phase.IDLE) return false;
+        if (hold > 0) {
+            hold--;
+            return false;
+        }
         tick++;
         if (tick < length) return false;
         switch (phase) {

@@ -1,0 +1,8 @@
+{
+  "entities": [
+    "minecraft:creeper"
+  ],
+  "shape": "humanoid",
+  "blood": "green",
+  "slash": 1.1
+}

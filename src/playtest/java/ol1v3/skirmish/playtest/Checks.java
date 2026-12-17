@@ -226,6 +226,32 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(phase.name().equalsIgnoreCase(arg.trim()), "server phase " + phase);
         });
 
+        // java strike <entity id> <head|torso|arm|leg|any> [reset]: the last strike that hurt something hit that part of
+        // that entity ("strike reset" forgets it)
+        ol1v3.comparator.api.Checks.registerWithArgument("strike", arg -> {
+            String[] parts = arg.trim().split("\\s+");
+            String last = ol1v3.skirmish.combat.Strikes.last;
+            if (parts[0].equals("reset")) {
+                ol1v3.skirmish.combat.Strikes.last = "";
+                return ol1v3.comparator.api.Checks.result(true, "forgot " + last);
+            }
+            String[] got = last.split(" ");
+            boolean ok = got.length >= 2 && got[0].equals(parts[0]) && (parts[1].equals("any") || got[1].equals(parts[1]));
+            return ol1v3.comparator.api.Checks.result(ok, "last strike: " + (last.isEmpty() ? "none" : last));
+        });
+
+        // java tooltip <item id> <text>: the mod's tooltip line for the item contains the text
+        ol1v3.comparator.api.Checks.registerWithArgument("tooltip", arg -> {
+            String[] parts = arg.trim().split("\\s+", 2);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(parts[0]));
+            java.util.List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+            lines.add(net.minecraft.network.chat.Component.literal("name"));
+            ol1v3.skirmish.client.Tooltips.append(new net.minecraft.world.item.ItemStack(item), net.minecraft.world.item.Item.TooltipContext.EMPTY,
+                net.minecraft.world.item.TooltipFlag.NORMAL, lines);
+            String text = lines.size() > 1 ? lines.get(1).getString() : "(none)";
+            return ol1v3.comparator.api.Checks.result(text.contains(parts[1]), parts[0] + ": " + text);
+        });
+
         // java hurt <entity id> <yes|no>: whether the nearest such entity to the player lost health
         ol1v3.comparator.api.Checks.registerWithArgument("hurt", arg -> {
             String[] parts = arg.trim().split("\\s+");

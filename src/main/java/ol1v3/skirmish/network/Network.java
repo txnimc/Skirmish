@@ -46,8 +46,16 @@ public final class Network {
     }
 
     public static void sendClasses(ServerPlayer player) {
-        toPlayer(player, new Payloads.Classes(WeaponClasses.server().toJson()));
+        toPlayer(player, new Payloads.Classes(dataJson()));
         toPlayer(player, new Payloads.Rules(ol1v3.skirmish.combat.TurnCap.fromConfig()));
+    }
+
+    /** Everything the client needs from the server's data packs, as one JSON object. */
+    private static String dataJson() {
+        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+        root.add("weapon_classes", com.google.gson.JsonParser.parseString(WeaponClasses.server().toJson()));
+        ol1v3.skirmish.body.Anatomy.writeJson(root);
+        return root.toString();
     }
 
     public static void sendClassesToAll(MinecraftServer server) {

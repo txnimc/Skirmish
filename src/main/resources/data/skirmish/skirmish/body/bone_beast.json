@@ -1,0 +1,10 @@
+{
+  "entities": [
+    "minecraft:skeleton_horse"
+  ],
+  "shape": "quadruped",
+  "blood": "bone",
+  "slash": 0.75,
+  "pierce": 0.55,
+  "blunt": 1.4
+}

@@ -26,5 +26,11 @@
     "damage_kind": "pierce"
   },
   "close_range": 1.8,
-  "close_damage": 0.6
+  "close_damage": 0.6,
+  "parts": {
+    "head": 1.5,
+    "torso": 1.2,
+    "arm": 0.7,
+    "leg": 0.75
+  }
 }

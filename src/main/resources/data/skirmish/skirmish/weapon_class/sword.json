@@ -38,5 +38,11 @@
     "damage": 0.9,
     "stamina": 8,
     "damage_kind": "pierce"
+  },
+  "parts": {
+    "head": 1.5,
+    "torso": 1.0,
+    "arm": 0.85,
+    "leg": 0.8
   }
 }

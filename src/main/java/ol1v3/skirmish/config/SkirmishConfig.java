@@ -57,7 +57,6 @@ public final class SkirmishConfig {
         public final ConfigInt dodgeIFrames = i(4, 0, 20, "Dodge Invulnerable Ticks", "Ticks after a dodge in which melee hits miss.");
         public final ConfigInt dodgeCooldown = i(16, 0, 100, "Dodge Cooldown", "Ticks between dodges.");
         public final ConfigFloat dodgeStrength = f(0.75f, 0f, 3f, "Dodge Strength", "How far a dodge throws you.");
-        public final ConfigFloat parryAngle = f(100f, 0f, 180f, "Parry Angle", "A parry covers attacks from this many degrees either side of where you look.");
 
         public final ConfigGroup turning = group(0, "turning", "Turn caps and blades hitting blocks");
         public final ConfigBool turnCaps = b(true, "Turn Caps", "How fast you can turn while winding up and swinging is limited, so a swing can't be spun around (drags and accelerations still work within the caps). The server's own caps decide.");

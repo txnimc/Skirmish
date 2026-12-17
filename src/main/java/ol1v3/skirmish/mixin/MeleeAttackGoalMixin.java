@@ -31,12 +31,12 @@ abstract class MeleeAttackGoalMixin {
 
     @Inject(method = "checkAndPerformAttack", at = @At("HEAD"), cancellable = true)
     private void skirmish$telegraph(LivingEntity target, CallbackInfo ci) {
-        if (!ServerCombat.telegraphs(mob)) return;
+        if (!ol1v3.skirmish.combat.MobCombat.telegraphs(mob)) return;
         ci.cancel();
         CombatState state = CombatHolder.of(mob);
         if (!state.isIdle()) return;
         if (!canPerformAttack(target)) return;
         resetAttackCooldown();
-        ServerCombat.startMobAttack(mob, target);
+        ol1v3.skirmish.combat.MobCombat.startMobAttack(mob, target);
     }
 }

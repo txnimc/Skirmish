@@ -89,4 +89,14 @@ public final class Bounce {
     public static boolean ignoresFloor(float pitch) {
         return pitch < LOOK_DOWN;
     }
+
+    /**
+     * Whether the ground stops this attack: only an overhead or a stab driven down into it (looking {@link #LOOK_DOWN}
+     * or more down). Side and rising swings aimed low skim over the ground, so they reach legs and small animals
+     * (the drawn blade still stops at the ground).
+     */
+    public static boolean ignoresFloor(AttackType type, float pitch) {
+        if (type != AttackType.OVERHEAD && type != AttackType.STAB) return true;
+        return ignoresFloor(pitch);
+    }
 }

@@ -52,6 +52,33 @@ public final class ClientCombat {
     // --- input hooks (MinecraftMixin, MouseHandlerMixin) -------------------------------------------------------------
 
     /** Left click. True when the combat took it (vanilla's attack doesn't run). */
+    /** An attack clicked too early, waiting for its moment (ticks left). */
+    private static int buffered;
+    private static AttackType bufferedType = AttackType.RIGHT;
+    private static int bufferedAngle;
+    private static WeaponClass bufferedWeapon;
+    /** Playtests: buffered attacks that were thrown. */
+    public static int bufferedThrown;
+
+    public static boolean buffering() {
+        return buffered > 0;
+    }
+
+    private static void tickBuffer(LocalPlayer player) {
+        if (buffered <= 0) return;
+        buffered--;
+        CombatState s = CombatHolder.of(player);
+        if (heldWeapon(player) != bufferedWeapon) {
+            buffered = 0;
+            return;
+        }
+        if (s.canStartAttack() && !exhausted && stamina > 0f) {
+            buffered = 0;
+            bufferedThrown++;
+            attack(player, bufferedWeapon, bufferedType, bufferedAngle);
+        }
+    }
+
     public static boolean onAttackClick(Minecraft mc) {
         LocalPlayer player = mc.player;
         WeaponClass weapon = heldWeapon(player);
@@ -148,6 +175,14 @@ public final class ClientCombat {
             return;
         } else if (s.canStartAttack() && !exhausted && stamina > 0f) {
             s.startAttack(weapon, type, angle);
+            buffered = 0;
+        } else if (s.phase == Phase.RELEASE || (s.phase == Phase.RECOVERY && !s.bounced) || s.phase == Phase.STAGGER) {
+            // clicked a little early: held and thrown the moment it can be (the combo window, the end of a flinch)
+            buffered = SkirmishConfig.common().inputBuffer.get();
+            bufferedType = type;
+            bufferedAngle = angle;
+            bufferedWeapon = weapon;
+            return;
         } else if (!(s.phase == Phase.RECOVERY || s.phase == Phase.WINDUP || s.phase == Phase.PARRY)) {
             return;
         }
@@ -243,6 +278,7 @@ public final class ClientCombat {
         CombatState s = CombatHolder.of(player);
         // switching away from the weapon ends the attack (the server does the same)
         if ((s.phase.isAttack() || s.phase == Phase.PARRY) && heldWeapon(player) != s.weapon) s.reset();
+        tickBuffer(player);
         if (exhausted && player.isUsingItem() && player.getUseItem().getItem() instanceof BowItem && !player.isCreative()) {
             player.stopUsingItem();
         }

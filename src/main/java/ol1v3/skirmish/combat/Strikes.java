@@ -39,6 +39,7 @@ public final class Strikes {
         if (target instanceof LivingEntity living) {
             CombatState ts = CombatHolder.of(living);
             if (ts.iframes > 0) return Outcome.MISSED;
+            if (Chambers.chamber(living, ts, attacker, as)) return Outcome.STOPPED;
             if (ts.phase == Phase.PARRY) {
                 if (ServerCombat.parry(living, ts, attacker, as, weapon.staminaDrain())) return Outcome.STOPPED;
             }

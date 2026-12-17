@@ -96,6 +96,9 @@ public final class CombatState {
     /** Server: game time the shield came up (to tell a perfect block), or -1. */
     public long shieldUpAt = -1;
 
+    /** Ticks since the current attack began (its wind-up included), for telling who swung first. */
+    public int attackTicks;
+
     public boolean isIdle() {
         return phase == Phase.IDLE;
     }
@@ -199,9 +202,12 @@ public final class CombatState {
 
     public void startAttack(WeaponClass weapon, AttackType type, int angle) {
         boolean asRiposte = riposteTicks > 0;
+        boolean combo = phase == Phase.RECOVERY;
         AttackStats stats = weapon.stats(type);
         int windup = stats.windup();
         if (asRiposte) windup = Math.max(1, Math.round(windup * SkirmishConfig.common().riposteWindup.get().floatValue()));
+        else if (combo) windup = Math.max(1, Math.round(windup * SkirmishConfig.common().comboWindup.get().floatValue()));
+        attackTicks = 0;
         this.weapon = weapon;
         this.type = type;
         this.angle = angle;
@@ -280,6 +286,7 @@ public final class CombatState {
      * {@link #phase}).
      */
     public boolean tick() {
+        if (phase.isAttack()) attackTicks++;
         if (parryCooldown > 0) parryCooldown--;
         if (iframes > 0) iframes--;
         if (dodgeCooldown > 0) dodgeCooldown--;

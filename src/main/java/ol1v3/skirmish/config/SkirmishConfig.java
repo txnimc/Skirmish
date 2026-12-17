@@ -52,6 +52,11 @@ public final class SkirmishConfig {
         public final ConfigInt feintRecovery = i(4, 0, 40, "Feint Recovery", "Ticks after a feint before the next action.");
         public final ConfigInt riposteWindow = i(10, 0, 60, "Riposte Window", "Ticks after a successful parry in which an attack is a riposte.");
         public final ConfigFloat riposteWindup = f(0.6f, 0.1f, 1f, "Riposte Windup", "A riposte's wind-up is this share of the usual one. A riposte can't be flinched.");
+        public final ConfigBool chambers = b(true, "Chambers", "Answer a swing with the same swing (the same side, within Chamber Tolerance; a stab against a stab) while it comes at you: their blow is stopped and thrown off balance, and yours goes on as a riposte. It only counts if you started after them.");
+        public final ConfigInt chamberTolerance = i(50, 5, 180, "Chamber Tolerance", "Degrees your swing's angle may be off theirs and still chamber.");
+        public final ConfigFloat chamberCost = f(8f, 0f, 100f, "Chamber Cost", "Extra stamina a chamber costs.");
+        public final ConfigFloat comboWindup = f(0.85f, 0.1f, 1f, "Combo Windup", "A swing chained out of the last one's recovery winds up this much faster.");
+        public final ConfigInt inputBuffer = i(8, 0, 30, "Input Buffer", "Ticks an attack clicked too early (while the last one is still swinging) is held and then thrown as soon as it can be.");
         public final ConfigInt parriedStagger = i(6, 0, 60, "Parried Stagger", "Ticks a player whose attack was parried can't attack or parry.");
         public final ConfigInt flinchStagger = i(3, 0, 60, "Flinch Stagger", "Ticks a player hit during a wind-up can't act (the wind-up is lost).");
         public final ConfigInt dodgeIFrames = i(4, 0, 20, "Dodge Invulnerable Ticks", "Ticks after a dodge in which melee hits miss.");

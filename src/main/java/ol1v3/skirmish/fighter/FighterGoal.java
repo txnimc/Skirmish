@@ -304,6 +304,24 @@ public final class FighterGoal extends Goal {
         if (s.phase == Phase.RELEASE || s.phase == Phase.STAGGER) return;
         if (w == null) parry = 0f;
         int remaining = ts.length - ts.tick;
+        // the best answer a swing with the same swing: a chamber stops it and theirs goes on as a riposte
+        if (w != null && !shield() && tier().ordinal() >= Tier.VETERAN.ordinal() && ol1v3.skirmish.combat.Chambers.enabled()
+            && (s.phase == Phase.IDLE || s.phase == Phase.RECOVERY) && s.canStartAttack() && (ts.type != AttackType.STAB || w.canStab())
+            && s.stamina > w.stats(ts.type).stamina() + SkirmishConfig.common().chamberCost.get().floatValue()) {
+            float chance = (tier() == Tier.ELITE ? 0.3f : 0.12f) * skill;
+            if (ol1v3.skirmish.combat.Chambers.always || random.nextFloat() < chance) {
+                s.spend(w.stats(ts.type).stamina());
+                s.startAttack(w, ts.type, ts.angle);
+                s.length = windup(s.length);
+                s.targetId = target.getId();
+                chainLeft = 0;
+                followUp = false;
+                feintPlanned = false;
+                ServerCombat.broadcast(mob, s, false);
+                FighterStats.chambers++;
+                return;
+            }
+        }
         float r = random.nextFloat();
         if (shield() && s.shieldDown <= 0) {
             // a shield is easier than a parry: most see it coming in time; the best raise it at the last moment

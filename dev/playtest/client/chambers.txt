@@ -1,0 +1,164 @@
+# Skirmish: chambers, combos and the input buffer. A swing answered with the same swing (started later) is
+# chambered: stopped, the attacker staggers, the answer goes on as a riposte; another angle is not; a stab
+# chambers a stab; an early click is held and thrown at the combo window; an elite chambers the player.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the undead don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -12 -60 -12 14 -52 12 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+java ai_skill 1
+java chambers reset
+java fighters reset
+cmd summon minecraft:zombie 2.6 -60 0.5 {NoAI:1b,PersistenceRequired:1b,active_effects:[{id:"minecraft:resistance",amplifier:4,duration:-1},{id:"minecraft:regeneration",amplifier:4,duration:-1}],Rotation:[90f,0f],equipment:{mainhand:{id:"minecraft:iron_sword",count:1}}}
+wait 10
+
+# 1. a zombie swings from its right; the player answers with the same swing two ticks later: a chamber
+java force_attack minecraft:zombie 90
+wait 2
+java swing 90
+wait 3
+shot chamber_fp_0
+wait 2
+shot chamber_fp_1
+wait 3
+java chambers 1
+java riposting
+java mob_phase minecraft:zombie stagger
+wait 30
+
+# 2. the same from behind the player (third person)
+cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 2
+camera back
+java force_attack minecraft:zombie 90
+wait 2
+java swing 90
+wait 4
+shot chamber_tp_0
+wait 2
+shot chamber_tp_1
+wait 4
+java chambers 2
+camera first
+wait 30
+
+# 3. answered from the other side: no chamber, the zombie's blow lands
+cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 2
+java force_attack minecraft:zombie 90
+wait 2
+java swing 270
+wait 12
+java chambers 2 max
+wait 30
+
+# 4. a stab answers a stab
+cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 2
+java force_attack minecraft:zombie stab
+wait 2
+java swing stab
+wait 4
+java chambers 3
+wait 6
+java state
+java strike minecraft:player any
+java chambers 3
+wait 30
+
+# 5. the zombie answers the player: the player's blow is chambered by the mob
+cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+wait 2
+java swing 90
+wait 2
+java force_attack minecraft:zombie 90
+wait 10
+java chambers 4 mobs 1
+java mob_phase minecraft:zombie release
+wait 40
+
+# 6. the input buffer: a second swing clicked while the first is still swinging goes at the combo window
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+look 0 0
+wait 5
+java swing 90
+wait 8
+java swing 270
+wait 2
+shot buffer_0
+wait 12
+java buffered 1
+shot buffer_1
+wait 30
+
+# 7. an elite (zombie champion) chambers the player's swings: three fresh meetings, it answers the first swing
+java chambers reset
+java fighters reset
+java mob_chambers always
+look -90 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd summon minecraft:zombie 3.4 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 12
+java swing 90
+wait 3
+java fighter_state minecraft:zombie
+wait 20
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd summon minecraft:zombie 3.4 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 12
+java swing 270
+wait 3
+java fighter_state minecraft:zombie
+wait 20
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd summon minecraft:zombie 3.4 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 12
+java swing 0
+wait 3
+java fighter_state minecraft:zombie
+wait 20
+java fighters chambers 1
+java chambers 1 mobs 1
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd summon minecraft:zombie 3.4 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+camera back
+wait 12
+java swing 90
+wait 6
+shot elite_tp_0
+wait 3
+shot elite_tp_1
+wait 3
+shot elite_tp_2
+camera first
+java mob_chambers normal

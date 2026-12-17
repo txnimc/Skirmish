@@ -74,7 +74,7 @@ public final class Checks implements CheckSet {
                 ClientCombat.swing(mc.player, weapon, angleOf(a));
             }
             CombatState s = CombatHolder.of(mc.player);
-            return ol1v3.comparator.api.Checks.result(s.phase == Phase.WINDUP, "client phase " + s.phase + " " + s.type + " " + s.angle);
+            return ol1v3.comparator.api.Checks.result(s.phase == Phase.WINDUP || ClientCombat.buffering(), "client phase " + s.phase + " " + s.type + " " + s.angle + (ClientCombat.buffering() ? " (buffered)" : ""));
         });
 
         // java mouse_angle 120: as if the mouse just moved towards that clock angle (for the HUD)
@@ -421,6 +421,55 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(cs.riposte && cs.phase.isAttack(), cs.phase + " riposte " + cs.riposte + " window " + cs.riposteTicks);
         });
 
+        // java chambers reset | <min> [mobs <min>]: chambers so far (all, and by fighters)
+        ol1v3.comparator.api.Checks.registerWithArgument("chambers", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            String all = "chambers " + ol1v3.skirmish.combat.Chambers.count + " by mobs " + ol1v3.skirmish.combat.Chambers.byMobs + ": " + ol1v3.skirmish.combat.Chambers.last;
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.combat.Chambers.reset();
+                return ol1v3.comparator.api.Checks.result(true, all);
+            }
+            boolean ok = ol1v3.skirmish.combat.Chambers.count >= Integer.parseInt(p[0]);
+            if (p.length > 2) ok &= ol1v3.skirmish.combat.Chambers.byMobs >= Integer.parseInt(p[2]);
+            if (p.length > 1 && p[1].equals("max")) ok = ol1v3.skirmish.combat.Chambers.count <= Integer.parseInt(p[0]);
+            return ol1v3.comparator.api.Checks.result(ok, all);
+        });
+        // java mob_chambers always|normal: fighters that can chamber always do
+        ol1v3.comparator.api.Checks.registerWithArgument("mob_chambers", arg -> {
+            ol1v3.skirmish.combat.Chambers.always = arg.trim().equals("always");
+            return ol1v3.comparator.api.Checks.result(true, arg.trim());
+        });
+        // java force_attack <entity id> <angle|stab>: the nearest such mob starts that attack at the player
+        ol1v3.comparator.api.Checks.registerWithArgument("force_attack", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = nearest(p[0]);
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            WeaponClass w = WeaponClasses.of(e.level(), e.getMainHandItem());
+            if (w == null) return ol1v3.comparator.api.Checks.result(false, "no weapon class for " + e.getMainHandItem());
+            CombatState cs = CombatHolder.of(e);
+            cs.ensureStamina();
+            boolean stab = p[1].equals("stab");
+            int angle = stab ? 0 : ol1v3.skirmish.combat.Swing.clampAngle(Integer.parseInt(p[1]));
+            cs.reset();
+            cs.startAttack(w, stab ? AttackType.STAB : ol1v3.skirmish.combat.Swing.category(angle), angle);
+            cs.targetId = serverPlayer().getId();
+            ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
+            return ol1v3.comparator.api.Checks.result(true, p[0] + " " + cs.type + " " + cs.angle + " windup " + cs.length);
+        });
+        // java mob_phase <entity id> <phase>: the nearest such mob's server phase
+        ol1v3.comparator.api.Checks.registerWithArgument("mob_phase", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = nearest(p[0]);
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            Phase phase = CombatHolder.of(e).phase;
+            return ol1v3.comparator.api.Checks.result(phase.name().equalsIgnoreCase(p[1]), p[0] + " " + phase);
+        });
+        // java buffered <min>: attacks clicked early and thrown at their moment
+        ol1v3.comparator.api.Checks.registerWithArgument("buffered", arg -> {
+            int n = ClientCombat.bufferedThrown;
+            CombatState cs = CombatHolder.of(Minecraft.getInstance().player);
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(arg.trim()), "thrown " + n + ", client " + cs.phase + " " + cs.type + " " + cs.angle);
+        });
         // java fighter_class <entity id> <class path>: the nearest such entity is a fighter of that class
         ol1v3.comparator.api.Checks.registerWithArgument("fighter_class", arg -> {
             String[] p = arg.trim().split("\\s+");

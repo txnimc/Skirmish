@@ -110,7 +110,12 @@ public final class ImpactMarks {
                 double d = Math.max(Math.abs(i - c), Math.abs(j - c)) / Math.max(1.0, c);
                 boolean corner = (i == 0 || i == size - 1) && (j == 0 || j == size - 1);
                 float v;
-                if (corner) v = random.nextFloat() < 0.6f ? -1f : 0.44f;           // mostly left out: a rounder mark
+                if (m.round()) {
+                    // a stab's mark: round, a dark pit with a dim ring and no scrapes
+                    double r = Math.hypot(i - c, j - c) / Math.max(1.0, c + 0.35);
+                    if (r > 1.0) continue;
+                    v = r < 0.55 ? 0.16f + random.nextFloat() * 0.04f : 0.33f + random.nextFloat() * 0.05f;
+                } else if (corner) v = random.nextFloat() < 0.6f ? -1f : 0.44f;           // mostly left out: a rounder mark
                 else if (d < 0.5) v = 0.2f + random.nextFloat() * 0.05f;           // the dent
                 else if (random.nextFloat() < 0.3f) v = 0.78f;                     // a bright scrape at the rim
                 else v = 0.32f + random.nextFloat() * 0.06f;

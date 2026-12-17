@@ -1,0 +1,94 @@
+# Stabs leave round holes in wood (not a swing's gash), and round marks on stone; a thrown spear too.
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd setblock 50 -50 -26 minecraft:stone
+cmd fill 36 -60 -40 50 -50 -26 minecraft:air
+cmd gamemode survival @a
+cmd summon minecraft:marker 36 -60 -30
+cmd kill @e[type=!minecraft:player]
+cmd fill 40 -60 -38 40 -57 -28 minecraft:oak_log
+cmd fill 40 -60 -27 40 -57 -26 minecraft:stone_bricks
+wait 40
+camera first
+hud off
+java bounce_rule on
+cmd tp @a 38.5 -60 -37.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing stab
+wait 30
+cmd tp @a 38.5 -60 -35.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing stab
+wait 30
+cmd tp @a 38.5 -60 -33.5 -90 0
+cmd item replace entity @p weapon.mainhand with skirmish:iron_halberd
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing stab
+wait 30
+cmd tp @a 38.5 -60 -31.5 -90 0
+cmd item replace entity @p weapon.mainhand with skirmish:iron_mace
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing stab
+wait 30
+cmd tp @a 38.5 -60 -29.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing 90
+wait 30
+cmd tp @a 38.5 -60 -26.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p weapon.offhand with minecraft:air
+wait 5
+look -90 0
+java swing stab
+wait 30
+java wood_mark 40 -59 -38 puncture
+java wood_mark 40 -59 -36 puncture
+java wood_mark 40 -59 -34 puncture
+java wood_mark 40 -59 -32 puncture
+java wood_mark 40 -59 -30 slash
+cmd tp @a 35.5 -60 -28.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_spear
+wait 5
+look -90 0
+press key.skirmish.throw
+wait 30
+java wood_mark 40 -59 -29 puncture
+cmd tp @a 39.0 -59.9 -37.5 -90 0
+wait 5
+shot close_sword_stab
+cmd tp @a 39.0 -59.9 -35.5 -90 0
+wait 5
+shot close_spear_stab
+cmd tp @a 39.0 -59.9 -33.5 -90 0
+wait 5
+shot close_halberd_stab
+cmd tp @a 39.0 -59.9 -31.5 -90 0
+wait 5
+shot close_mace_stab
+cmd tp @a 39.0 -59.9 -29.5 -90 0
+wait 5
+shot close_sword_swing
+cmd tp @a 39.0 -59.9 -26.5 -90 0
+wait 5
+shot close_stone_stab
+cmd tp @a 39.0 -59.9 -28.5 -90 0
+wait 5
+shot close_thrown_spear
+cmd tp @a 36.5 -60 -32 -90 0
+wait 5
+shot overview

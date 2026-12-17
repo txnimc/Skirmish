@@ -74,6 +74,31 @@ public final class Gashes {
             ".#.",
         },
     };
+    /**
+     * Stab holes, drawn by hand on the texel grid: small, large, and a blunt head's dent. '@': the hole (dark, deep),
+     * '#': its sides, '+': the opened wood around it (the dark torn edge is added around everything).
+     */
+    private static final String[][] PUNCTURES = {
+        { // small
+            ".+.",
+            "+@+",
+            ".+.",
+        },
+        { // large
+            ".+++.",
+            "+###+",
+            "+#@#+",
+            "+###+",
+            ".+++.",
+        },
+        { // blunt dent
+            ".+++.",
+            "+++++",
+            "+++++",
+            "+++++",
+            ".+++.",
+        },
+    };
     private static final int MAX_DEPTH = 5;
     private static final Map<Long, Canvas> CANVASES = new HashMap<>();
     private static final Map<Block, int[]> WOOD = new HashMap<>();
@@ -83,6 +108,7 @@ public final class Gashes {
         final BlockState state;
         final int[] depth = new int[256];
         long last;
+        boolean punctured, slashed;
 
         Canvas(BlockState state) {
             this.state = state;
@@ -107,6 +133,11 @@ public final class Gashes {
             CANVASES.put(key, canvas);
         }
         canvas.last = now;
+        if (g.puncture() > 0) {
+            puncture(canvas, PUNCTURES[Math.clamp(g.puncture(), 1, 3) - 1], ImpactMarks.faceUv(pos, face, new Vec3(g.x(), g.y(), g.z())));
+            ImpactMarks.putGash(pos, state, face, paint(canvas, state, face), now);
+            return;
+        }
         Vec3[] axes = ImpactMarks.axes(face);
         Vec3 cut = new Vec3(g.cx(), g.cy(), g.cz());
         double cu = cut.dot(axes[0]), cv = cut.dot(axes[1]);
@@ -133,7 +164,48 @@ public final class Gashes {
                 canvas.depth[i] = Math.min(MAX_DEPTH, canvas.depth[i] + add);
             }
         }
+        canvas.slashed = true;
         ImpactMarks.putGash(pos, state, face, paint(canvas, state, face), now);
+    }
+
+    /** A stab's hole, centred on the texel that was hit (kept on the face). */
+    private static void puncture(Canvas canvas, String[] shape, double[] uv) {
+        int h = shape.length, w = shape[0].length();
+        int cx = (int) Math.floor(uv[0] * 16), cy = (int) Math.floor(uv[1] * 16);
+        int left = Math.clamp(cx - w / 2, 0, 16 - w);
+        int top = Math.clamp(cy + h / 2, h - 1, 15);
+        for (int r = 0; r < h; r++) {
+            for (int c = 0; c < w; c++) {
+                int add = switch (shape[r].charAt(c)) {
+                    case '@' -> 5;
+                    case '#' -> 2;
+                    case '+' -> 1;
+                    default -> 0;
+                };
+                if (add == 0) continue;
+                int i = (top - r) * 16 + left + c;
+                canvas.depth[i] = Math.min(MAX_DEPTH, Math.max(canvas.depth[i] + 1, add));
+            }
+        }
+        canvas.punctured = true;
+    }
+
+    /** Playtests: whether a block has a stab's hole (any face). */
+    public static boolean punctured(BlockPos pos) {
+        for (Direction face : Direction.values()) {
+            Canvas c = CANVASES.get(pos.asLong() * 7 + face.ordinal());
+            if (c != null && c.punctured) return true;
+        }
+        return false;
+    }
+
+    /** Playtests: whether a block has a swing's or a chop's gash (any face). */
+    public static boolean slashed(BlockPos pos) {
+        for (Direction face : Direction.values()) {
+            Canvas c = CANVASES.get(pos.asLong() * 7 + face.ordinal());
+            if (c != null && c.slashed) return true;
+        }
+        return false;
     }
 
     /** The face's colours: the wood under the bark where it is cut (darker the deeper), a dark torn edge around it. */

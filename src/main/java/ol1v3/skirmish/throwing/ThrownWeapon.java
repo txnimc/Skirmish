@@ -489,7 +489,14 @@ public class ThrownWeapon extends AbstractArrow {
                 sticks++;
                 last = "stuck in " + state.getBlock().getDescriptionId() + String.format(java.util.Locale.ROOT, " at %.0f deg", ((rest % 360) + 360) % 360);
                 playSound(ModSounds.STICK, 1.0f, 0.9f + random.nextFloat() * 0.2f);
-                Impacts.mark(level, result, 6f);
+                // point first (a spear, or a sword at the end of its turn): a hole; an edge: a scuff
+                float turn = ((rest % 360f) + 360f) % 360f;
+                boolean point = style() == ThrowStyle.POINT || turn < 30f || turn > 330f;
+                if (point && ol1v3.skirmish.combat.Chopping.choppable(state)) {
+                    Impacts.gash(level, result, v.normalize(), 1, 0, false, Impacts.puncture((float) (speed * 5)));
+                } else {
+                    Impacts.mark(level, result, 6f, point);
+                }
             }
             return;
         }
@@ -526,7 +533,7 @@ public class ThrownWeapon extends AbstractArrow {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y, at.z, 4 + (int) (speed * 6), 0.05, 0.05, 0.05, 0.1);
             if (!soft && speed > 0.6) {
                 level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 5, 0.04, 0.04, 0.04, 0.25);
-                Impacts.mark(level, result, (float) (speed * 5));
+                Impacts.mark(level, result, (float) (speed * 5), false);
             }
         }
     }

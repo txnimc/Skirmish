@@ -65,9 +65,10 @@ public final class Impacts {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), p.x + out.x, p.y + out.y, p.z + out.z, 10, 0.06, 0.06, 0.06, 0.12);
         }
         if (chop != null && !chop.felled()) {
-            gash(level, wall, cut, chop.count(), chop.needed(), true);
+            gash(level, wall, cut, chop.count(), chop.needed(), true, 0);
         } else if (chop == null && Chopping.choppable(state)) {
-            gash(level, wall, cut, 1, 0, false); // a sword in a log: a thin slash
+            // a sword in a log: a thin slash; a stab: a hole
+            gash(level, wall, cut, 1, 0, false, s.type == AttackType.STAB ? puncture(attacker, s) : 0);
         } else if (chop == null) {
             mark(attacker, s, wall);
         }
@@ -75,24 +76,36 @@ public final class Impacts {
     }
 
     /** A gash in the bark along the cut, sent to those who can see the block. */
-    static void gash(ServerLevel level, BlockHitResult wall, Vec3 cut, int count, int needed, boolean deep) {
+    public static void gash(ServerLevel level, BlockHitResult wall, Vec3 cut, int count, int needed, boolean deep, int puncture) {
         Vec3 p = wall.getLocation();
         Network.toTracking(level, wall.getBlockPos(), new Payloads.Gash(wall.getBlockPos(), wall.getDirection().ordinal(), (float) p.x, (float) p.y,
-            (float) p.z, (float) cut.x, (float) cut.y, (float) cut.z, count, needed, deep));
+            (float) p.z, (float) cut.x, (float) cut.y, (float) cut.z, count, needed, deep, puncture));
+    }
+
+    /** A stab's hole in wood: small or large by the blow's damage, a dent for a blunt head (a mace's jab). */
+    static int puncture(LivingEntity attacker, CombatState s) {
+        if (s.weapon != null && s.weapon.head() > 0) return 3;
+        return puncture(attackDamage(attacker) * (s.weapon != null ? s.weapon.stats(s.type).damage() : 1f));
+    }
+
+    /** By damage: 1 small, 2 large. */
+    public static int puncture(float damage) {
+        return damage < 8f ? 1 : 2;
     }
 
     /** A small scuff where the blade hit, 3 to 5 texels across by the attack's damage, shown for a minute. */
     static void mark(LivingEntity attacker, CombatState s, BlockHitResult wall) {
         float damage = attackDamage(attacker) * (s.weapon != null ? s.weapon.stats(s.type).damage() : 1f);
-        mark(attacker.level(), wall, damage);
+        mark(attacker.level(), wall, damage, s.type == AttackType.STAB);
     }
 
-    public static void mark(net.minecraft.world.level.Level level, BlockHitResult wall, float damage) {
+    /** {@code round}: a stab's or a point's mark. */
+    public static void mark(net.minecraft.world.level.Level level, BlockHitResult wall, float damage, boolean round) {
         if (!(level instanceof ServerLevel server)) return;
         int size = damage < 7f ? 3 : damage < 10f ? 4 : 5;
         Vec3 p = wall.getLocation();
         Network.toTracking(server, wall.getBlockPos(),
-            new Payloads.Mark(wall.getBlockPos(), wall.getDirection().ordinal(), (float) p.x, (float) p.y, (float) p.z, size));
+            new Payloads.Mark(wall.getBlockPos(), wall.getDirection().ordinal(), (float) p.x, (float) p.y, (float) p.z, size, round));
     }
 
     /** The attacker's attack damage attribute (2 for those without one). */

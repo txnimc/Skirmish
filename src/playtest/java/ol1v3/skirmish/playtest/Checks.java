@@ -369,6 +369,18 @@ public final class Checks implements CheckSet {
             int d = ol1v3.skirmish.client.Gashes.depth(pos), a = ol1v3.skirmish.client.Gashes.area(pos);
             return ol1v3.comparator.api.Checks.result(d >= Integer.parseInt(p[3]) && a >= Integer.parseInt(p[4]), "depth " + d + ", " + a + " texels");
         });
+        // java wood_mark x y z puncture|slash|none: which kind of cut the block shows (a stab's hole or a swing's gash)
+        ol1v3.comparator.api.Checks.registerWithArgument("wood_mark", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+            boolean hole = ol1v3.skirmish.client.Gashes.punctured(pos), slash = ol1v3.skirmish.client.Gashes.slashed(pos);
+            boolean ok = switch (p[3]) {
+                case "puncture" -> hole && !slash;
+                case "slash" -> slash && !hole;
+                default -> !hole && !slash;
+            };
+            return ol1v3.comparator.api.Checks.result(ok, "puncture " + hole + ", slash " + slash);
+        });
         // java no_gash x y z: no gash on that block (on the client)
         ol1v3.comparator.api.Checks.registerWithArgument("no_gash", arg -> {
             String[] p = arg.trim().split("\\s+");

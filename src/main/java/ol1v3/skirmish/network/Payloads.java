@@ -112,7 +112,8 @@ public final class Payloads {
     }
 
     /** Server to client: a weapon left a mark where it hit a block (face, contact point, size in texels). */
-    public record Mark(net.minecraft.core.BlockPos pos, int face, float x, float y, float z, int size) implements CustomPacketPayload {
+    /** {@code round}: a stab's or a point's mark (round, no scrapes) rather than a swing's scuff. */
+    public record Mark(net.minecraft.core.BlockPos pos, int face, float x, float y, float z, int size, boolean round) implements CustomPacketPayload {
         public static final Type<Mark> TYPE = new Type<>(Skirmish.id("mark"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Mark> CODEC = CustomPacketPayload.codec(
             (p, buf) -> {
@@ -122,8 +123,9 @@ public final class Payloads {
                 buf.writeFloat(p.y);
                 buf.writeFloat(p.z);
                 buf.writeByte(p.size);
+                buf.writeBoolean(p.round);
             },
-            buf -> new Mark(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readByte()));
+            buf -> new Mark(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readByte(), buf.readBoolean()));
 
         @Override
         public Type<Mark> type() {
@@ -134,10 +136,11 @@ public final class Payloads {
     /**
      * Server to client: a blade cut into wood. {@code cut}: the way the blade moved, which the gash follows;
      * {@code count} of {@code needed}: the chop this was (a deeper, wider gash each time); {@code deep}: an axe's chop
-     * (a sword leaves a thin slash).
+     * (a sword leaves a thin slash). {@code puncture}: a stab's hole instead of a slash, 0 none, 1 small, 2 large,
+     * 3 a blunt dent (a mace's jab).
      */
     public record Gash(net.minecraft.core.BlockPos pos, int face, float x, float y, float z, float cx, float cy, float cz, int count, int needed,
-                       boolean deep) implements CustomPacketPayload {
+                       boolean deep, int puncture) implements CustomPacketPayload {
         public static final Type<Gash> TYPE = new Type<>(Skirmish.id("gash"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Gash> CODEC = CustomPacketPayload.codec(
             (p, buf) -> {
@@ -152,9 +155,10 @@ public final class Payloads {
                 buf.writeByte(p.count);
                 buf.writeByte(p.needed);
                 buf.writeBoolean(p.deep);
+                buf.writeByte(p.puncture);
             },
             buf -> new Gash(buf.readBlockPos(), buf.readByte(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                buf.readFloat(), buf.readByte(), buf.readByte(), buf.readBoolean()));
+                buf.readFloat(), buf.readByte(), buf.readByte(), buf.readBoolean(), buf.readByte()));
 
         @Override
         public Type<Gash> type() {

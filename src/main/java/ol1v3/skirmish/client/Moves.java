@@ -7,7 +7,6 @@ import ol1v3.skirmish.combat.CombatState;
 import ol1v3.skirmish.combat.Kicks;
 import ol1v3.skirmish.network.Payloads;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.core.component.DataComponents;
@@ -113,46 +112,47 @@ public final class Moves {
     }
 
     /** After the model's own setupAnim (and the weapon pose). */
-    public static void apply(HumanoidModel<?> model, Object state, Look look) {
+    static void apply(ThirdPersonAnimation.Parts model, Object state, Look look) {
         if (look == null) return;
+        model.showArms();
         HumanoidArm mainArm = state instanceof ArmedEntityRenderState armed ? armed.mainArm : HumanoidArm.RIGHT;
         if (look.shieldArm != null) {
-            ModelPart arm = look.shieldArm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+            ModelPart arm = look.shieldArm == HumanoidArm.RIGHT ? model.rightArm() : model.leftArm();
             boolean right = look.shieldArm == HumanoidArm.RIGHT;
             // vanilla's player blocking pose: the shield across the chest, following the head a little
             // (from a hanging arm: a zombie's own pose holds its arms out, which would lift the shield over its head)
-            arm.xRot = -0.9424779f + Math.clamp(model.head.xRot, (float) (-Math.PI * 4.0 / 9.0), 0.43633232f);
-            arm.yRot = (right ? -30f : 30f) * (float) (Math.PI / 180.0) + Math.clamp(model.head.yRot, (float) (-Math.PI / 6), (float) (Math.PI / 6));
+            arm.xRot = -0.9424779f + Math.clamp(model.head().xRot, (float) (-Math.PI * 4.0 / 9.0), 0.43633232f);
+            arm.yRot = (right ? -30f : 30f) * (float) (Math.PI / 180.0) + Math.clamp(model.head().yRot, (float) (-Math.PI / 6), (float) (Math.PI / 6));
             arm.zRot = 0f;
         }
         float side = mainArm == HumanoidArm.RIGHT ? 1f : -1f;
         if (!Float.isNaN(look.hurl)) {
             // the throwing arm: back over the shoulder and through, the body turning into it
-            ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+            ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.rightArm() : model.leftArm();
             arm.xRot = look.hurl;
             arm.yRot = 0f;
             arm.zRot = 0.1f * side;
             float wind = Math.clamp(-look.hurl / 3f, 0f, 1f);
-            model.body.yRot = (0.35f * wind - 0.2f * (1f - wind)) * side;
+            model.body().yRot = (0.35f * wind - 0.2f * (1f - wind)) * side;
         }
         float k = look.kick;
         if (k <= 0f) return;
         if (look.bash) {
             // the shield arm driven straight out, the shoulder behind it
-            ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
+            ModelPart arm = mainArm == HumanoidArm.RIGHT ? model.leftArm() : model.rightArm();
             arm.xRot = lerp(arm.xRot, -1.5f, k);
             arm.yRot = lerp(arm.yRot, 0.2f * side, k);
             arm.zRot = lerp(arm.zRot, 0f, k);
-            model.body.yRot = lerp(model.body.yRot, 0.45f * side, k);
+            model.body().yRot = lerp(model.body().yRot, 0.45f * side, k);
         } else {
             // a front kick with the leg on the weapon side, leaning back into it
-            ModelPart leg = mainArm == HumanoidArm.RIGHT ? model.rightLeg : model.leftLeg;
-            ModelPart other = mainArm == HumanoidArm.RIGHT ? model.leftLeg : model.rightLeg;
+            ModelPart leg = mainArm == HumanoidArm.RIGHT ? model.rightLeg() : model.leftLeg();
+            ModelPart other = mainArm == HumanoidArm.RIGHT ? model.leftLeg() : model.rightLeg();
             leg.xRot = lerp(leg.xRot, -1.45f, k);
             leg.yRot = lerp(leg.yRot, 0f, k);
             other.xRot = lerp(other.xRot, 0.15f, k);
-            model.body.xRot = lerp(model.body.xRot, -0.12f, k);
-            model.head.xRot += 0.12f * k;
+            model.body().xRot = lerp(model.body().xRot, -0.12f, k);
+            model.head().xRot += 0.12f * k;
         }
     }
 

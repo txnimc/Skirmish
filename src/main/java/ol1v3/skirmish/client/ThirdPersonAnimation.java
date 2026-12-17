@@ -37,8 +37,16 @@ public final class ThirdPersonAnimation {
     private static final double TP_REACH = 1.6;
 
     /** What the render state carries: the pose in the entity's look space, how much of it applies, and the grip. */
-    public record Pose(HeldPose held, float weight, boolean twoHanded, WeaponClass.Grip grip, float pxPerBlock) {
+    public record Pose(HeldPose held, float weight, boolean twoHanded, WeaponClass.Grip grip, float pxPerBlock, Phase phase,
+                       ol1v3.skirmish.combat.AttackType type, float progress, float drawn, float hold) {
     }
+
+    /**
+     * A stab drawn back to the eye line, the elbow up and out, the point angled in at the target: the plainest tell a
+     * stab can give (a blade aimed straight at the viewer is end on and can't be seen).
+     */
+    private static final HeldPose STAB_COCKED = new HeldPose(
+        Swing.Pose.between(new Vector3d(0.42, 0.06, -0.16), new Vector3d(0.42 - 0.50, 0.06 - 0.32, -0.16 + 0.80)), new Vector3d(0, 1, 0), 0.6);
 
     private ThirdPersonAnimation() {
     }
@@ -71,6 +79,15 @@ public final class ThirdPersonAnimation {
             held = HeldPose.anchored(s, partialTick, REST, TP_REACH, toView, entity.getViewYRot(partialTick), entity.getViewXRot(partialTick), false);
         }
         if (held == null) return null;
+        ol1v3.skirmish.combat.AttackType type = debug ? DebugPose.type : s.type;
+        float drawn = debug ? Math.min(1f, p * 1.1f) : phase == Phase.WINDUP ? Math.min(1f, HeldPose.drawn(s, partialTick) * 1.1f) : 1f;
+        float hold = debug ? 0f : HeldPose.held(s, partialTick);
+        if (type == ol1v3.skirmish.combat.AttackType.STAB && !s.couched) {
+            // third person only (it hits nothing): the stab is drawn back beside the head, then thrust from there
+            if (phase == Phase.WINDUP) held = held.blend(STAB_COCKED, Swing.smooth(drawn));
+            else if (phase == Phase.RELEASE && p < 0.35f && s.impact == CombatState.IMPACT_NONE) held = STAB_COCKED.blend(held, Swing.smooth(p / 0.35f));
+            else if (phase == Phase.FEINT) held = STAB_COCKED.blend(held, Swing.smooth(p));
+        }
         float weight = switch (phase) {
             case WINDUP -> (float) Swing.smooth(p * 4f);
             case RECOVERY -> 1f - (float) Swing.smooth((p - 0.7f) / 0.3f);
@@ -81,7 +98,7 @@ public final class ThirdPersonAnimation {
         };
         boolean twoHanded = weapon != null && weapon.twoHanded();
         WeaponClass.Grip grip = weapon != null ? weapon.grip() : WeaponClass.Grip.ONE_HANDED;
-        return new Pose(held, weight, twoHanded, grip, entity instanceof Player ? 17.07f : 16f);
+        return new Pose(held, weight, twoHanded, grip, entity instanceof Player ? 17.07f : 16f, phase, type, p, drawn, hold);
     }
 
     // --- arms ----------------------------------------------------------------------------------------------------
@@ -110,21 +127,27 @@ public final class ThirdPersonAnimation {
     }
 
     public static void apply(Model<?> model, Object state) {
-        if (!(model instanceof HumanoidModel<?> humanoid) || !(state instanceof PoseCarrier carrier)) return;
+        if (!(state instanceof PoseCarrier carrier)) return;
+        HumanoidModel<?> humanoid = model instanceof HumanoidModel<?> h ? h : null;
+        Parts parts = humanoid != null ? Parts.of(humanoid) : Parts.illager(model);
+        if (parts == null) return;
         lastModel = model;
         lastState = state;
-        WoundLook wounds = carrier.skirmish$wounds();
-        if (wounds != null) wounds.hide(humanoid);
-        else WoundLook.restore();
+        if (humanoid != null) {
+            WoundLook wounds = carrier.skirmish$wounds();
+            if (wounds != null) wounds.hide(humanoid);
+            else WoundLook.restore();
+        }
         Pose pose = carrier.skirmish$pose();
         if (pose == null || pose.weight <= 0f || !(state instanceof LivingEntityRenderState living)) {
-            Moves.apply(humanoid, state, carrier.skirmish$moves());
+            Moves.apply(parts, state, carrier.skirmish$moves());
             return;
         }
+        if (humanoid == null) parts.showArms();
         HumanoidArm mainArm = state instanceof ArmedEntityRenderState armed ? armed.mainArm : HumanoidArm.RIGHT;
         float side = mainArm == HumanoidArm.RIGHT ? 1f : -1f;
-        ModelPart arm = side > 0 ? humanoid.rightArm : humanoid.leftArm;
-        ModelPart other = side > 0 ? humanoid.leftArm : humanoid.rightArm;
+        ModelPart arm = side > 0 ? parts.rightArm : parts.leftArm;
+        ModelPart other = side > 0 ? parts.leftArm : parts.rightArm;
         float w = pose.weight;
         Mapping map = new Mapping(living, side, pose.pxPerBlock);
 
@@ -134,13 +157,13 @@ public final class ThirdPersonAnimation {
         // the torso turns with the hands: towards the start side when wound up, through to the other side
         float handSide = (float) (pose.held.pose().hand().x - 0.14);
         float twist = Math.clamp(handSide * 1.5f, -0.6f, 0.6f) * side; // + : weapon shoulder back
-        humanoid.body.yRot = lerp(humanoid.body.yRot, twist, w);
-        float t = humanoid.body.yRot;
+        parts.body.yRot = lerp(parts.body.yRot, twist, w);
+        float t = parts.body.yRot;
         float scale = living.ageScale;
-        humanoid.rightArm.z = (float) Math.sin(t) * 5f * scale;
-        humanoid.rightArm.x = (float) -Math.cos(t) * 5f * scale;
-        humanoid.leftArm.z = (float) -Math.sin(t) * 5f * scale;
-        humanoid.leftArm.x = (float) Math.cos(t) * 5f * scale;
+        parts.rightArm.z = (float) Math.sin(t) * 5f * scale;
+        parts.rightArm.x = (float) -Math.cos(t) * 5f * scale;
+        parts.leftArm.z = (float) -Math.sin(t) * 5f * scale;
+        parts.leftArm.x = (float) Math.cos(t) * 5f * scale;
 
         Vector3f shoulder = new Vector3f(arm.x, arm.y, arm.z);
         // the arm points at the hand, leaning the way the blade goes (raised and back when wound up, out along the cut)
@@ -158,7 +181,134 @@ public final class ThirdPersonAnimation {
             Vector3f toSecond = second.sub(otherShoulder);
             if (toSecond.lengthSquared() > 1.0E-4f) aim(other, toSecond.normalize(), w);
         }
-        Moves.apply(humanoid, state, carrier.skirmish$moves());
+        body(parts, pose, side, other, living);
+        Moves.apply(parts, state, carrier.skirmish$moves());
+    }
+
+    /** The parts a pose moves: a humanoid model's, or an illager's (vindicators), which has no common type with it. */
+    record Parts(ModelPart head, ModelPart hat, ModelPart body, ModelPart rightArm, ModelPart leftArm,
+                         ModelPart rightLeg, ModelPart leftLeg, ModelPart crossed) {
+        static Parts of(HumanoidModel<?> m) {
+            return new Parts(m.head, m.hat, m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg, null);
+        }
+
+        static Parts illager(Model<?> model) {
+            if (!(model instanceof net.minecraft.client.model.monster.illager.IllagerModel<?>)) return null;
+            ModelPart r = model.root();
+            try {
+                // the hat is the head's child here: it turns with the head by itself
+                return new Parts(r.getChild("head"), null, r.getChild("body"), r.getChild("right_arm"), r.getChild("left_arm"),
+                    r.getChild("right_leg"), r.getChild("left_leg"), r.getChild("arms"));
+            } catch (java.util.NoSuchElementException e) {
+                return null; // a model pack without these parts
+            }
+        }
+
+        /** An illager attacking with its arms crossed (a vindicator that hasn't seen its target yet) uncrosses them. */
+        void showArms() {
+            if (crossed == null) return;
+            crossed.visible = false;
+            rightArm.visible = true;
+            leftArm.visible = true;
+        }
+    }
+
+    /**
+     * The whole body behind the blow, read from the front: the coil of the wind-up (weight on the rear foot, leaning
+     * back, the off hand out as a guard or, for a stab, reaching at the target), held while the wind-up lasts; the
+     * lunge of the release (a step in, the body pitched forward, the off arm thrown back to balance it); the follow-
+     * through easing out over the recovery. Positions are set from the model's own resting pose, so applying it twice
+     * (Fresh Animations re-animates the model as it is drawn, see EmfCompat) gives the same result.
+     */
+    private static void body(Parts m, Pose pose, float side, ModelPart offArm, LivingEntityRenderState state) {
+        float[] b = language(pose);
+        float w = pose.weight;
+        float lean = b[0], lunge = b[1], front = b[2], rear = b[3], offX = b[4], offOut = b[5], headX = b[6], twist = b[7];
+        m.body.yRot = lerp(m.body.yRot, m.body.yRot + twist * side, w);
+        m.body.xRot = lerp(m.body.xRot, lean, w);
+        // leaning about the neck carries the hips back; the lunge carries everything forward (-z)
+        float hipsBack = 12f * (float) Math.sin(lean);
+        float hipsUp = 12f * (1f - (float) Math.cos(lean));
+        ModelPart rearLeg = side > 0 ? m.rightLeg : m.leftLeg;
+        ModelPart frontLeg = side > 0 ? m.leftLeg : m.rightLeg;
+        for (ModelPart leg : new ModelPart[] {m.rightLeg, m.leftLeg}) {
+            var init = leg.getInitialPose();
+            leg.z = lerp(leg.z, init.z() + hipsBack - lunge, w);
+            leg.y = lerp(leg.y, init.y() - hipsUp, w);
+        }
+        rearLeg.xRot = lerp(rearLeg.xRot, rear, w);
+        frontLeg.xRot = lerp(frontLeg.xRot, front, w);
+        for (ModelPart part : new ModelPart[] {m.head, m.hat, m.body}) {
+            if (part != null) part.z = lerp(part.z, part.getInitialPose().z() - lunge, w);
+        }
+        // the arms were just placed by the twist above
+        m.rightArm.z -= lunge * w;
+        m.leftArm.z -= lunge * w;
+        m.head.xRot = lerp(m.head.xRot, state.xRot * ((float) Math.PI / 180f) + headX, w);
+        if (m.hat != null) m.hat.xRot = m.head.xRot;
+        if (!pose.twoHanded && Math.abs(offX) + Math.abs(offOut) > 1.0E-3f) {
+            offArm.xRot = lerp(offArm.xRot, offX, w);
+            offArm.yRot = lerp(offArm.yRot, -offOut * side * 0.4f, w);
+            offArm.zRot = lerp(offArm.zRot, -offOut * side, w);
+        }
+    }
+
+    /**
+     * lean (+ forward), lunge (pixels forward), front leg, rear leg (xRot, + back), off arm xRot (- raised forward),
+     * off arm out, head xRot (+ chin down), extra twist (+ weapon shoulder back).
+     */
+    private static float[] language(Pose pose) {
+        boolean stab = pose.type == ol1v3.skirmish.combat.AttackType.STAB;
+        boolean over = pose.type == ol1v3.skirmish.combat.AttackType.OVERHEAD;
+        boolean under = pose.type == ol1v3.skirmish.combat.AttackType.UNDERHAND;
+        float[] coil = stab ? new float[] {-0.10f, 0f, -0.32f, 0.48f, -1.40f, 0.10f, 0.14f, 0.45f}
+            : over ? new float[] {-0.16f, 0f, -0.22f, 0.32f, -0.75f, 0.25f, 0.12f, 0.05f}
+            : under ? new float[] {0.08f, 0f, -0.25f, 0.35f, -0.65f, 0.35f, 0.18f, 0.10f}
+            : new float[] {-0.07f, 0f, -0.18f, 0.32f, -0.85f, 0.30f, 0.10f, 0.12f};
+        float[] lunge = stab ? new float[] {0.34f, 3.5f, -0.78f, 0.58f, 0.75f, 0.15f, 0.05f, -0.30f}
+            : over ? new float[] {0.30f, 2.2f, -0.55f, 0.48f, 0.45f, 0.25f, 0.20f, 0f}
+            : under ? new float[] {0.06f, 1.6f, -0.50f, 0.40f, 0.30f, 0.40f, 0.05f, 0f}
+            : new float[] {0.14f, 1.6f, -0.45f, 0.38f, 0.35f, 0.55f, 0.08f, 0f};
+        float[] guard = {-0.08f, 0f, -0.12f, 0.22f, -0.60f, 0.20f, 0.05f, 0f};
+        float[] out = new float[8];
+        switch (pose.phase) {
+            case WINDUP -> {
+                // drawn back at a natural speed, then held: the hold deepens the coil a little more
+                float e = (float) Swing.smooth(pose.drawn);
+                for (int i = 0; i < 8; i++) out[i] = coil[i] * e;
+                out[0] -= 0.05f * pose.hold;
+                out[7] += 0.12f * pose.hold * (stab ? 1f : 0.5f);
+            }
+            case RELEASE -> {
+                float a = (float) Swing.smooth(Math.min(1f, pose.progress * 1.6f));
+                for (int i = 0; i < 8; i++) out[i] = coil[i] + (lunge[i] - coil[i]) * a;
+            }
+            case RECOVERY -> {
+                // the follow-through stays a moment, then the body settles back
+                float r = 1f - (float) Swing.smooth((pose.progress - 0.25f) / 0.75f);
+                for (int i = 0; i < 8; i++) out[i] = lunge[i] * r;
+            }
+            case FEINT -> {
+                // a twitch towards the blow, then pulled back out of it
+                float jab = (float) Math.sin(Math.min(1f, pose.progress / 0.45f) * Math.PI) * 0.35f;
+                float settle = 1f - (float) Swing.smooth(pose.progress);
+                for (int i = 0; i < 8; i++) out[i] = coil[i] * settle + lunge[i] * jab;
+            }
+            case PARRY -> System.arraycopy(guard, 0, out, 0, 8);
+            case STAGGER -> {
+                float k = (float) Math.sin(Math.min(1f, pose.progress) * Math.PI);
+                out[0] = -0.24f * k;
+                out[1] = -1.5f * k;
+                out[2] = -0.3f * k;
+                out[3] = 0.25f * k;
+                out[4] = -1.1f * k;
+                out[5] = 0.6f * k;
+                out[6] = -0.2f * k;
+            }
+            default -> {
+            }
+        }
+        return out;
     }
 
     /** Points a hanging arm (along +y) along {@code v}. */

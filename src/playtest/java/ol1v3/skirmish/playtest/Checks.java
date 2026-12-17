@@ -369,6 +369,15 @@ public final class Checks implements CheckSet {
             int d = ol1v3.skirmish.client.Gashes.depth(pos), a = ol1v3.skirmish.client.Gashes.area(pos);
             return ol1v3.comparator.api.Checks.result(d >= Integer.parseInt(p[3]) && a >= Integer.parseInt(p[4]), "depth " + d + ", " + a + " texels");
         });
+        // java tier_windups: the wind-up of each tier for a sword's slash (from the config), for the report
+        ol1v3.comparator.api.Checks.register("tier_windups", () -> {
+            StringBuilder b = new StringBuilder();
+            for (ol1v3.skirmish.fighter.Tier t : ol1v3.skirmish.fighter.Tier.values()) {
+                b.append(t.getSerializedName()).append(' ').append(Math.max(4, Math.round(7 * t.windup()))).append(' ');
+            }
+            b.append("unarmed ").append(Math.round(ol1v3.skirmish.config.SkirmishConfig.common().mobWindup.get() * Math.max(1f, ol1v3.skirmish.fighter.Tier.FODDER.windup())));
+            return ol1v3.comparator.api.Checks.result(true, b.toString().trim());
+        });
         // java wood_mark x y z puncture|slash|none: which kind of cut the block shows (a stab's hole or a swing's gash)
         ol1v3.comparator.api.Checks.registerWithArgument("wood_mark", arg -> {
             String[] p = arg.trim().split("\\s+");
@@ -705,6 +714,33 @@ public final class Checks implements CheckSet {
             String result = Minecraft.getInstance().getSingleplayerServer().submit(() -> startMobAttack(p[0], p[1])).join();
             return ol1v3.comparator.api.Checks.result(!result.startsWith("no "), result);
         });
+        // java force_feint <entity>: the nearest one's wind-up is feinted
+        ol1v3.comparator.api.Checks.registerWithArgument("force_feint", arg -> {
+            String result = Minecraft.getInstance().getSingleplayerServer().submit(() -> {
+                LivingEntity e = nearest(arg.trim());
+                if (e == null) return "no " + arg.trim();
+                CombatState cs = CombatHolder.of(e);
+                if (!cs.canFeint()) return "no feint from " + cs.phase;
+                cs.feint();
+                ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, false);
+                return "feinted";
+            }).join();
+            return ol1v3.comparator.api.Checks.result(!result.startsWith("no "), result);
+        });
+        // java force_move <entity> kick|throw: the nearest one kicks (bashes with a shield up) or throws its weapon
+        ol1v3.comparator.api.Checks.registerWithArgument("force_move", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            String result = Minecraft.getInstance().getSingleplayerServer().submit(() -> {
+                LivingEntity e = nearest(p[0]);
+                if (e == null) return "no " + p[0];
+                CombatState cs = CombatHolder.of(e);
+                cs.targetId = serverPlayer().getId();
+                if (e instanceof net.minecraft.world.entity.Mob mob) mob.setAggressive(true);
+                boolean ok = p[1].equals("throw") ? ol1v3.skirmish.throwing.Throws.start(e, cs, 0) : ol1v3.skirmish.combat.Kicks.start(e, cs);
+                return ok ? p[1] + " started" : "no " + p[1] + " from " + cs.phase;
+            }).join();
+            return ol1v3.comparator.api.Checks.result(!result.startsWith("no "), result);
+        });
         // java server_since_swing <ticks>: holds the script until the integrated server is that many ticks past the last
         // "java swing". Script waits count client ticks and a busy machine lets the server fall behind them, so a check
         // after "wait 20" could look before the swing had landed on the server. Put a client wait first (the client's
@@ -1021,6 +1057,12 @@ public final class Checks implements CheckSet {
         cs.reset();
         cs.startAttack(w, stab ? AttackType.STAB : ol1v3.skirmish.combat.Swing.category(angle), angle);
         cs.targetId = serverPlayer().getId();
+        // as a fighter on a target is (a vindicator draws its weapon only then)
+        if (e instanceof net.minecraft.world.entity.Mob mob) mob.setAggressive(true);
+        // a fighter's wind-up as its tier makes it
+        if (e instanceof net.minecraft.world.entity.Mob mob && ol1v3.skirmish.fighter.Fighters.classOf(mob) != null) {
+            cs.length = Math.max(4, Math.round(cs.length * ol1v3.skirmish.fighter.Fighters.classOf(mob).tier().windup()));
+        }
         ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
         return type + " " + cs.type + " " + cs.angle + " windup " + cs.length;
     }

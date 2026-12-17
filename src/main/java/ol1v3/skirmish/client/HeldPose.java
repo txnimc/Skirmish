@@ -35,7 +35,7 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
      */
     public static HeldPose of(CombatState s, float partialTick, HeldPose rest, double reach, Matrix3d toView) {
         if (s == null || s.phase == Phase.IDLE) return null;
-        HeldPose pose = of(s.phase, s.type, s.angle, s.progress(partialTick), rest, reach,
+        HeldPose pose = of(s.phase, s.type, s.angle, s.phase == Phase.WINDUP ? drawn(s, partialTick) : s.progress(partialTick), rest, reach,
             s.impact == CombatState.IMPACT_NONE ? null : new Impact(s.impact, s.bounceAt, s.length, s.sinkHold));
         if (s.couched && s.type == AttackType.STAB && s.impact == CombatState.IMPACT_NONE) {
             // a couched lance: tucked under the arm and levelled, then brought back up to rest
@@ -47,6 +47,27 @@ public record HeldPose(Swing.Pose pose, Vector3d lead, double flat) {
             }
         }
         return pose == null || toView == null || !(s.phase == Phase.WINDUP || s.phase == Phase.RELEASE) ? pose : pose.transform(toView);
+    }
+
+    /** Ticks the weapon takes to be drawn back; a longer wind-up (a slow fighter's) holds the drawn-back pose the rest. */
+    public static final float DRAW = 8f;
+
+    /**
+     * The wind-up's progress as the pose uses it: drawn back at a natural speed over at most {@link #DRAW} ticks, then
+     * held (the beat before the blow that a slow fighter's long wind-up gives you to read it).
+     */
+    public static float drawn(CombatState s, float partialTick) {
+        float ticks = s.tick + partialTick;
+        float draw = Math.max(1f, Math.min(s.length * 0.9f, DRAW));
+        return Math.min(1f, ticks / draw) / 1.1f;
+    }
+
+    /** Held back past the natural draw: 0 until the weapon is drawn, then rising to 1 at the end of the wind-up. */
+    public static float held(CombatState s, float partialTick) {
+        if (s.phase != Phase.WINDUP) return 0f;
+        float draw = Math.max(1f, Math.min(s.length * 0.9f, DRAW));
+        float rest = s.length - draw;
+        return rest < 1f ? 0f : Math.clamp((s.tick + partialTick - draw) / rest, 0f, 1f);
     }
 
     /** How far a blade held fast in the world can be turned from the view before it is dragged along (degrees). */

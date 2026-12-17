@@ -1,0 +1,352 @@
+# Skirmish: the fighter classes of wither skeletons, vindicators and zombified piglins, and a skeleton jockey, each
+# fighting the player in survival for a while (the player swings back now and then). Checks the class took, it
+# attacked, and nothing broke; shots mid-fight in third person.
+java respawn
+wait 20
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 6 minecraft:stone
+cmd fill -14 -60 -14 14 -55 14 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 3 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+look -90 0
+# wither_guard
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:wither_skeleton 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:wither_guard"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:wither_skeleton wither_guard
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot wither_guard
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:wither_skeleton
+# wither_warrior
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:wither_skeleton 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:wither_warrior"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:wither_skeleton wither_warrior
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot wither_warrior
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:wither_skeleton
+# wither_reaver
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:wither_skeleton 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:wither_reaver"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:wither_skeleton wither_reaver
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot wither_reaver
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:wither_skeleton
+# wither_executioner
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:wither_skeleton 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:wither_executioner"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:wither_skeleton wither_executioner
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot wither_executioner
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:wither_skeleton
+# wither_crusher
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:wither_skeleton 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:wither_crusher"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:wither_skeleton wither_crusher
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot wither_crusher
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:wither_skeleton
+# vindicator_axeman
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:vindicator 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:vindicator_axeman"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:vindicator vindicator_axeman
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot vindicator_axeman
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:vindicator
+# vindicator_champion
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:vindicator 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:vindicator_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:vindicator vindicator_champion
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot vindicator_champion
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:vindicator
+# vindicator_hurler
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:vindicator 9.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:vindicator_hurler"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+java fighter_class minecraft:vindicator vindicator_hurler
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot vindicator_hurler
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:vindicator
+# zombified_piglin_swordsman
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:zombified_piglin 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombified_piglin_swordsman"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+cmd damage @e[type=minecraft:zombified_piglin,limit=1] 1 minecraft:player_attack by @p
+java fighter_class minecraft:zombified_piglin zombified_piglin_swordsman
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot zombified_piglin_swordsman
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:zombified_piglin
+# zombified_piglin_guard
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:zombified_piglin 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombified_piglin_guard"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+cmd damage @e[type=minecraft:zombified_piglin,limit=1] 1 minecraft:player_attack by @p
+java fighter_class minecraft:zombified_piglin zombified_piglin_guard
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot zombified_piglin_guard
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:zombified_piglin
+# zombified_piglin_veteran
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:zombified_piglin 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombified_piglin_veteran"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+cmd damage @e[type=minecraft:zombified_piglin,limit=1] 1 minecraft:player_attack by @p
+java fighter_class minecraft:zombified_piglin zombified_piglin_veteran
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot zombified_piglin_veteran
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:zombified_piglin
+# zombified_piglin_champion
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:zombified_piglin 4.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombified_piglin_champion"],PersistenceRequired:1b,Rotation:[90f,0f]}
+wait 10
+cmd damage @e[type=minecraft:zombified_piglin,limit=1] 1 minecraft:player_attack by @p
+java fighter_class minecraft:zombified_piglin zombified_piglin_champion
+java fighters reset
+wait 100
+java swing 90
+wait 40
+camera back
+look -60 25
+wait 2
+shot zombified_piglin_champion
+camera first
+look -90 0
+java swing 270
+wait 60
+java fighters attacks 1
+java fighter_state minecraft:zombified_piglin
+# jockey: skeleton_swordsman on a spider
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:spider 6.5 -60 0.5 {PersistenceRequired:1b,Rotation:[90f,0f],Passengers:[{id:"minecraft:skeleton",Tags:["skirmish.fighter=skirmish:skeleton_swordsman"],PersistenceRequired:1b}]}
+wait 10
+java fighter_class minecraft:skeleton skeleton_swordsman
+java fighters reset
+wait 120
+camera back
+look -60 20
+wait 2
+shot jockey_skeleton_swordsman
+camera first
+look -90 0
+java swing 90
+wait 80
+java fighter_state minecraft:skeleton
+java mounted reset
+java fighters attacks 1
+# jockey: skeleton_archer on a spider
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 25
+cmd summon minecraft:spider 6.5 -60 0.5 {PersistenceRequired:1b,Rotation:[90f,0f],Passengers:[{id:"minecraft:skeleton",Tags:["skirmish.fighter=skirmish:skeleton_archer"],PersistenceRequired:1b}]}
+wait 10
+java fighter_class minecraft:skeleton skeleton_archer
+java fighters reset
+wait 120
+camera back
+look -60 20
+wait 2
+shot jockey_skeleton_archer
+camera first
+look -90 0
+java swing 90
+wait 80
+java fighter_state minecraft:skeleton
+java mounted reset
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]

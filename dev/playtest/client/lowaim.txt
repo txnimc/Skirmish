@@ -19,23 +19,28 @@ wait 5
 look -90 35
 wait 3
 java swing 90
-wait 20
+wait 24
+java server_since_swing 26
 java strike minecraft:chicken any
 cmd execute as @e[type=minecraft:chicken] run kill @s
 java strike reset
 cmd summon minecraft:chicken 2.3 -60 0.5 {NoAI:1b}
 wait 5
 look -90 45
+wait 2
 java swing 270
-wait 20
+wait 24
+java server_since_swing 26
 java strike minecraft:chicken any
 cmd execute as @e[type=minecraft:chicken] run kill @s
 java strike reset
 cmd summon minecraft:chicken 3.0 -60 0.5 {NoAI:1b}
 wait 5
 look -90 30
+wait 2
 java swing 135
-wait 20
+wait 24
+java server_since_swing 26
 java strike minecraft:chicken any
 cmd execute as @e[type=minecraft:chicken] run kill @s
 # a zombie: a level swing at its head, a low one at its legs, a thrust at the chest
@@ -46,6 +51,7 @@ look -90 0
 wait 3
 java swing 90
 wait 24
+java server_since_swing 26
 java strike minecraft:zombie head
 shot zombie_head
 java strike reset
@@ -53,12 +59,14 @@ look -90 32
 wait 3
 java swing 270
 wait 24
+java server_since_swing 26
 java strike minecraft:zombie leg
 java strike reset
 look -90 14
 wait 3
 java swing stab
 wait 24
+java server_since_swing 26
 java strike minecraft:zombie torso
 # armour: an iron chestplate takes the bite out of a cut, less out of a thrust
 cmd item replace entity @e[type=minecraft:zombie,limit=1] armor.chest with minecraft:iron_chestplate
@@ -68,6 +76,7 @@ look -90 14
 wait 3
 java swing stab
 wait 24
+java server_since_swing 26
 java strike minecraft:zombie torso
 java tooltip minecraft:iron_sword Cuts · thrust pierces
 java tooltip minecraft:iron_chestplate Stops cuts, points · Weak to blunt blows

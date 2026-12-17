@@ -1,0 +1,86 @@
+# Skirmish: performance with 32 fighters after one player (perf_sample: client frame work time and FPS, the
+# integrated server's tick time), then with blood and severed parts at their caps (perf_fill). Numbers go to the
+# log as [perf] lines. Run it also with Sodium + Iris + Complementary.
+java respawn
+wait 20
+cmd time set 6000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty hard
+cmd setblock 8 -55 6 minecraft:stone
+cmd fill -14 -60 -14 14 -55 14 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 40
+java mod_loaded
+camera first
+look -90 10
+java perf_sample start
+wait 300
+java perf_sample report idle
+cmd summon minecraft:zombie 7.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 8.3 -60 2.1 {Tags:["skirmish.fighter=skirmish:zombie_guard"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 8.8 -60 3.9 {Tags:["skirmish.fighter=skirmish:zombie_veteran"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 6.3 -60 4.4 {Tags:["skirmish.fighter=skirmish:zombie_brute"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 6.2 -60 6.2 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 5.5 -60 8.0 {Tags:["skirmish.fighter=skirmish:zombie_spearman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 3.2 -60 7.0 {Tags:["skirmish.fighter=skirmish:zombie_shieldbearer"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 2.1 -60 8.3 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 0.5 -60 9.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -0.9 -60 7.4 {Tags:["skirmish.fighter=skirmish:zombie_guard"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -2.6 -60 7.9 {Tags:["skirmish.fighter=skirmish:zombie_veteran"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -4.5 -60 8.0 {Tags:["skirmish.fighter=skirmish:zombie_brute"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -4.4 -60 5.4 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -6.2 -60 4.9 {Tags:["skirmish.fighter=skirmish:zombie_spearman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -7.8 -60 3.9 {Tags:["skirmish.fighter=skirmish:zombie_shieldbearer"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -6.4 -60 1.9 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -7.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -8.3 -60 -1.3 {Tags:["skirmish.fighter=skirmish:zombie_guard"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -6.0 -60 -2.2 {Tags:["skirmish.fighter=skirmish:zombie_veteran"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -6.2 -60 -3.9 {Tags:["skirmish.fighter=skirmish:zombie_brute"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -5.9 -60 -5.9 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -3.4 -60 -5.3 {Tags:["skirmish.fighter=skirmish:zombie_spearman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -2.6 -60 -6.9 {Tags:["skirmish.fighter=skirmish:zombie_shieldbearer"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie -1.3 -60 -8.3 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 0.5 -60 -6.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 2.1 -60 -7.3 {Tags:["skirmish.fighter=skirmish:zombie_guard"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 3.9 -60 -7.8 {Tags:["skirmish.fighter=skirmish:zombie_veteran"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 4.4 -60 -5.3 {Tags:["skirmish.fighter=skirmish:zombie_brute"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 6.2 -60 -5.2 {Tags:["skirmish.fighter=skirmish:zombie_champion"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 8.0 -60 -4.5 {Tags:["skirmish.fighter=skirmish:zombie_spearman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 7.0 -60 -2.2 {Tags:["skirmish.fighter=skirmish:zombie_shieldbearer"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+cmd summon minecraft:zombie 8.3 -60 -1.1 {Tags:["skirmish.fighter=skirmish:zombie_axeman"],PersistenceRequired:1b,equipment:{head:{id:"minecraft:leather_helmet",count:1}}}
+wait 200
+java fighters reset
+java perf_sample start
+wait 600
+java perf_sample report fight
+java fighters attacks 20
+shot fight
+look -90 50
+java perf_fill 6 splats
+java perf_sample start
+wait 300
+java perf_sample report fight_600_blood_splashes
+java perf_fill 6 gibs
+java perf_sample start
+wait 300
+java perf_sample report fight_blood_and_48_severed_parts
+shot fight_full_effects
+look -90 10
+camera back
+look -90 35
+wait 3
+shot fight_third_person
+camera first
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]

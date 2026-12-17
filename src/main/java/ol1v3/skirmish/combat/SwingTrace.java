@@ -116,6 +116,14 @@ public final class SwingTrace {
             // an axe or a mace stops in the first thing it hits
             if (wall != null || (sinks && !hits.isEmpty())) break;
         }
+        if (attacker instanceof net.minecraft.world.entity.player.Player) {
+            // for the playtests: what each traced tick of a player's swing met
+            String note = String.format(java.util.Locale.ROOT, "[%s %.2f-%.2f aim %.0f/%.0f cand %d%s%s]", s.type, from, to, s.aimYaw, s.aimPitch,
+                candidates.size(), wall != null ? " wall " + level.getBlockState(wall.getBlockPos()).getBlock().getName().getString() + "@" + wall.getBlockPos().toShortString() : "",
+                hits.isEmpty() ? "" : " hit " + hits.get(0).entity.getType().toShortString());
+            lastNotes = (s.tick == 0 && s.phase == Phase.RELEASE ? "" : lastNotes) + note;
+            if (lastNotes.length() > 1200) lastNotes = lastNotes.substring(lastNotes.length() - 1200);
+        }
         hits.sort(Comparator.comparingInt(Contact::step).thenComparingDouble(Contact::distance));
         if (sinks && hits.size() > 1) hits.subList(1, hits.size()).clear();
         if (sinks && !hits.isEmpty()) wall = null; // stopped in the target before the wall
@@ -226,6 +234,9 @@ public final class SwingTrace {
      * What a swing can hit. Monsters don't cut each other down (their swings pass through other monsters; their AI
      * also keeps them from swinging through allies); everyone else can be hit by anyone.
      */
+    /** For the playtests: the traced ticks of the last player swing. */
+    public static String lastNotes = "";
+
     static boolean canBeHit(LivingEntity attacker, Entity e, CombatState s) {
         if (!e.isAlive() || !e.isPickable() || !e.isAttackable() || e.isSpectator()) return false;
         if (e == attacker.getVehicle() || attacker.isPassengerOfSameVehicle(e) || attacker.isAlliedTo(e)) return false;

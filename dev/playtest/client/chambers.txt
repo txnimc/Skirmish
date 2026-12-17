@@ -30,14 +30,14 @@ cmd summon minecraft:zombie 2.6 -60 0.5 {NoAI:1b,PersistenceRequired:1b,active_e
 wait 10
 
 # 1. a zombie swings from its right; the player answers with the same swing two ticks later: a chamber
-java force_attack minecraft:zombie 90
-wait 2
+java force_attack_on_swing minecraft:zombie 90 2
 java swing 90
 wait 3
 shot chamber_fp_0
 wait 2
 shot chamber_fp_1
-wait 3
+wait 12
+java server_since_swing 12
 java chambers 1
 java riposting
 java mob_phase minecraft:zombie stagger
@@ -48,14 +48,14 @@ cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 2
 camera back
-java force_attack minecraft:zombie 90
-wait 2
+java force_attack_on_swing minecraft:zombie 90 2
 java swing 90
 wait 4
 shot chamber_tp_0
 wait 2
 shot chamber_tp_1
-wait 4
+wait 12
+java server_since_swing 12
 java chambers 2
 camera first
 wait 30
@@ -64,44 +64,34 @@ wait 30
 cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 2
-java force_attack minecraft:zombie 90
-wait 2
+java force_attack_on_swing minecraft:zombie 90 2
 java swing 270
-wait 12
+wait 16
+java server_since_swing 16
 java chambers 2 max
 wait 30
 
-# 4. a stab answers a stab (twice: the second one only counts if the first was missed, so a timing slip on a busy
-# machine doesn't fail it)
+# 4. a stab answers a stab
 wait 10
 cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 2
-java force_attack minecraft:zombie stab
-wait 2
+java force_attack_on_swing minecraft:zombie stab 2
 java swing stab
-wait 10
-java state
-wait 30
-cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
-cmd tp @a 0.5 -60 0.5 -90 0
-wait 2
-java force_attack minecraft:zombie stab
-wait 2
-java swing stab
-wait 10
+wait 14
+java server_since_swing 14
 java chambers 3
-java chambers 4 max
+java chambers 3 max
 wait 30
 
 # 5. the zombie answers the player: the player's blow is chambered by the mob
 cmd tp @e[type=minecraft:zombie] 2.6 -60 0.5 90 0
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 2
+java force_attack_on_swing minecraft:zombie 90 -2
 java swing 90
-wait 2
-java force_attack minecraft:zombie 90
-wait 10
+wait 12
+java server_since_swing 12
 java chambers 4 mobs 1
 java mob_phase minecraft:zombie release
 wait 40
@@ -153,6 +143,8 @@ java swing 0
 wait 3
 java fighter_state minecraft:zombie
 wait 20
+wait 10
+java server_since_swing 10
 java fighters chambers 1
 java chambers 1 mobs 1
 cmd summon minecraft:marker 0 -60 0

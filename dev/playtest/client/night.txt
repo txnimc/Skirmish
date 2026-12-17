@@ -1,0 +1,1299 @@
+# Skirmish: one whole night of natural spawns (12000 ticks, 10 minutes) in survival on hard, the player in iron
+# armour with an iron sword turning and swinging every two seconds. Every two minutes: fighter counts by class, what
+# fighters did, the server's tick time, a third-person shot. Checks only that the night passes without errors. The
+# player respawns at once and keeps the kit: deaths show as "slain" lines in the log.
+java respawn
+wait 20
+cmd gamerule advance_time true
+cmd gamerule immediate_respawn true
+cmd gamerule keep_inventory true
+cmd gamerule spawn_mobs true
+# turning spawn_mobs back on doesn't let monsters spawn again until the spawn flags are refreshed (difficulty or
+# spawn_monsters changes do that; a world loaded with spawn_mobs false otherwise spawns only animals)
+cmd gamerule spawn_monsters false
+cmd gamerule spawn_monsters true
+cmd difficulty hard
+cmd weather clear
+cmd setblock 8 -55 6 minecraft:stone
+cmd fill -14 -60 -14 14 -55 14 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 1 true
+cmd effect give @a minecraft:regeneration infinite 1 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd item replace entity @p armor.head with minecraft:iron_helmet
+cmd item replace entity @p armor.chest with minecraft:iron_chestplate
+cmd item replace entity @p armor.legs with minecraft:iron_leggings
+cmd item replace entity @p armor.feet with minecraft:iron_boots
+cmd time set 13000
+wait 40
+java mod_loaded
+camera first
+java fighters reset
+java perf_sample start
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+java perf_sample report night_2min
+java perf_sample start
+java fighter_count minecraft:zombie 0
+java fighter_count minecraft:skeleton 0
+java fighters attacks 0
+camera back
+look -90 30
+wait 2
+shot night_2min
+camera first
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+java perf_sample report night_4min
+java perf_sample start
+java fighter_count minecraft:zombie 0
+java fighter_count minecraft:skeleton 0
+java fighters attacks 0
+camera back
+look -90 30
+wait 2
+shot night_4min
+camera first
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+java perf_sample report night_6min
+java perf_sample start
+java fighter_count minecraft:zombie 0
+java fighter_count minecraft:skeleton 0
+java fighters attacks 0
+camera back
+look -90 30
+wait 2
+shot night_6min
+camera first
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+java perf_sample report night_8min
+java perf_sample start
+java fighter_count minecraft:zombie 0
+java fighter_count minecraft:skeleton 0
+java fighters attacks 0
+camera back
+look -90 30
+wait 2
+shot night_8min
+camera first
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+look 90 5
+wait 2
+java swing 90
+wait 38
+look 135 5
+wait 2
+java swing 270
+wait 38
+look 180 5
+wait 2
+java swing 0
+wait 38
+look -135 5
+wait 2
+java swing stab
+wait 38
+look -90 5
+wait 2
+java swing 90
+wait 38
+look -45 5
+wait 2
+java swing 270
+wait 38
+look 0 5
+wait 2
+java swing 0
+wait 38
+look 45 5
+wait 2
+java swing stab
+wait 38
+java perf_sample report night_10min
+java perf_sample start
+java fighter_count minecraft:zombie 0
+java fighter_count minecraft:skeleton 0
+java fighters attacks 0
+camera back
+look -90 30
+wait 2
+shot night_10min
+camera first
+java fighters attacks 5
+cmd gamerule advance_time false
+cmd gamerule immediate_respawn false
+cmd gamerule keep_inventory false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd time set 6000
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd give @a minecraft:stick
+cmd clear @a

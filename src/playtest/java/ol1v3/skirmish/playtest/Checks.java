@@ -37,6 +37,8 @@ public final class Checks implements CheckSet {
 
     @Override
     public void register() {
+        new MpChecks().register();
+        new PerfChecks().register();
         ol1v3.comparator.api.Checks.register("items_registered", () -> {
             StringBuilder missing = new StringBuilder();
             for (String item : ITEMS) for (String tier : TIERS) {
@@ -65,6 +67,8 @@ public final class Checks implements CheckSet {
         // java swing 45 | java swing stab | java swing right: starts an attack the way a click does (prediction + intent)
         ol1v3.comparator.api.Checks.registerWithArgument("swing", arg -> {
             Minecraft mc = Minecraft.getInstance();
+            swingServerTick = mc.getSingleplayerServer() == null ? 0 : mc.getSingleplayerServer().getTickCount();
+            sawRiposte = false;
             WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
             if (weapon == null) return ol1v3.comparator.api.Checks.result(false, "no weapon class for " + mc.player.getMainHandItem());
             String a = arg.trim().toLowerCase(Locale.ROOT);
@@ -279,7 +283,8 @@ public final class Checks implements CheckSet {
             }
             String[] got = last.split(" ");
             boolean ok = got.length >= 2 && got[0].equals(parts[0]) && (parts[1].equals("any") || got[1].equals(parts[1]));
-            return ol1v3.comparator.api.Checks.result(ok, "last strike: " + (last.isEmpty() ? "none" : last));
+            return ol1v3.comparator.api.Checks.result(ok, "last strike: " + (last.isEmpty() ? "none" : last)
+                + (ok ? "" : " | trace " + ol1v3.skirmish.combat.SwingTrace.lastNotes));
         });
 
         // java tooltip <item id> <text>: the mod's tooltip line for the item contains the text
@@ -457,9 +462,16 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(true, arg.trim());
         });
         // java riposting: the player's current attack is a riposte
+        // java riposting: the player's attack went on as a riposte since the last "java swing" (watched on the server's
+        // ticks: by the time the script looks, a busy server may have played the riposte out already)
         ol1v3.comparator.api.Checks.register("riposting", () -> {
             CombatState cs = ol1v3.skirmish.combat.CombatHolder.of(serverPlayer());
-            return ol1v3.comparator.api.Checks.result(cs.riposte && cs.phase.isAttack(), cs.phase + " riposte " + cs.riposte + " window " + cs.riposteTicks);
+            return ol1v3.comparator.api.Checks.result(sawRiposte, (sawRiposte ? "riposted" : "no riposte") + "; now " + cs.phase + " riposte " + cs.riposte);
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getPlayerList().getPlayers().isEmpty()) return;
+            CombatState cs = CombatHolder.of(server.getPlayerList().getPlayers().getFirst());
+            if (cs.riposte && cs.phase.isAttack()) sawRiposte = true;
         });
 
         // java mounted reset | <couches|lance|dismounts> <min> [max]: mounted combat counts
@@ -663,20 +675,104 @@ public final class Checks implements CheckSet {
         // java force_attack <entity id> <angle|stab>: the nearest such mob starts that attack at the player
         ol1v3.comparator.api.Checks.registerWithArgument("force_attack", arg -> {
             String[] p = arg.trim().split("\\s+");
-            LivingEntity e = nearest(p[0]);
-            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
-            WeaponClass w = WeaponClasses.of(e.level(), e.getMainHandItem());
-            if (w == null) return ol1v3.comparator.api.Checks.result(false, "no weapon class for " + e.getMainHandItem());
-            CombatState cs = CombatHolder.of(e);
-            cs.ensureStamina();
-            boolean stab = p[1].equals("stab");
-            int angle = stab ? 0 : ol1v3.skirmish.combat.Swing.clampAngle(Integer.parseInt(p[1]));
-            cs.reset();
-            cs.startAttack(w, stab ? AttackType.STAB : ol1v3.skirmish.combat.Swing.category(angle), angle);
-            cs.targetId = serverPlayer().getId();
-            ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
-            return ol1v3.comparator.api.Checks.result(true, p[0] + " " + cs.type + " " + cs.angle + " windup " + cs.length);
+            // on the server thread, between its ticks
+            String result = Minecraft.getInstance().getSingleplayerServer().submit(() -> startMobAttack(p[0], p[1])).join();
+            return ol1v3.comparator.api.Checks.result(!result.startsWith("no "), result);
         });
+        // java server_since_swing <ticks>: holds the script until the integrated server is that many ticks past the last
+        // "java swing". Script waits count client ticks and a busy machine lets the server fall behind them, so a check
+        // after "wait 20" could look before the swing had landed on the server. Put a client wait first (the client's
+        // own swing has to play out too: it doesn't tick while this holds).
+        ol1v3.comparator.api.Checks.registerWithArgument("server_since_swing", arg -> {
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            int target = swingServerTick + Integer.parseInt(arg.trim());
+            int behind = target - server.getTickCount();
+            long deadline = System.currentTimeMillis() + 30000;
+            while (server.getTickCount() < target && System.currentTimeMillis() < deadline) {
+                try {
+                    Thread.sleep(2);
+                } catch (InterruptedException e) {
+                    break;
+                }
+            }
+            return ol1v3.comparator.api.Checks.result(server.getTickCount() >= target,
+                "server " + (server.getTickCount() - swingServerTick) + " ticks past the swing" + (behind > 0 ? " (waited for " + behind + ")" : ""));
+        });
+        // java force_attack_on_swing <entity id> <stab|angle> <offset>: when the server next starts the player's attack,
+        // the nearest such mob attacks too, on the server's own tick: offset > 0 as if it had started that many ticks
+        // before the player, offset < 0 that many ticks after (no race between the script's client ticks and the server)
+        ol1v3.comparator.api.Checks.registerWithArgument("force_attack_on_swing", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            onSwingMob = p[0];
+            onSwingAttack = p[1];
+            onSwingOffset = Integer.parseInt(p[2]);
+            onSwingDelay = -1;
+            if (!onSwingHook) {
+                onSwingHook = true;
+                net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+                    if (onSwingMob == null || server.getPlayerList().getPlayers().isEmpty()) return;
+                    CombatState ps = CombatHolder.of(server.getPlayerList().getPlayers().getFirst());
+                    if (onSwingDelay < 0) {
+                        if (!ps.phase.isAttack()) return;
+                        onSwingDelay = Math.max(0, -onSwingOffset);
+                    }
+                    if (onSwingDelay-- > 0) return;
+                    String result = startMobAttack(onSwingMob, onSwingAttack);
+                    LivingEntity e = nearest(onSwingMob);
+                    if (e != null && onSwingOffset > 0) {
+                        CombatState cs = CombatHolder.of(e);
+                        int ahead = Math.min(onSwingOffset, cs.length - 1);
+                        cs.tick += ahead;
+                        cs.attackTicks += ahead;
+                        ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
+                    }
+                    Skirmish.LOG.info("[playtest] forced on swing: {} (player {} {} ticks in)", result, ps.phase, ps.attackTicks);
+                    onSwingMob = null;
+                });
+            }
+            return ol1v3.comparator.api.Checks.result(true, "armed: " + arg.trim());
+        });
+        // java two_handed reset|refused <min>: off-hand uses refused by the two-handed lock (both sides)
+        ol1v3.comparator.api.Checks.registerWithArgument("two_handed", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            int n = ol1v3.skirmish.combat.TwoHanded.refused;
+            if (p[0].equals("reset")) {
+                ol1v3.skirmish.combat.TwoHanded.refused = 0;
+                return ol1v3.comparator.api.Checks.result(true, n + " refused");
+            }
+            return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(p[1]), n + " refused");
+        });
+        // java offhand_count <item id> <n>: the player's off hand holds exactly n of that item (server)
+        ol1v3.comparator.api.Checks.registerWithArgument("offhand_count", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            ItemStack off = serverPlayer().getOffhandItem();
+            String id = off.isEmpty() ? "empty" : BuiltInRegistries.ITEM.getKey(off.getItem()).toString();
+            return ol1v3.comparator.api.Checks.result(id.equals(p[0]) && off.getCount() == Integer.parseInt(p[1]), off.getCount() + " " + id);
+        });
+        // java using_item yes|no: whether the player is using an item (server), and which
+        ol1v3.comparator.api.Checks.registerWithArgument("using_item", arg -> {
+            LivingEntity pl = serverPlayer();
+            return ol1v3.comparator.api.Checks.result(pl.isUsingItem() == arg.trim().equals("yes"), "using " + pl.isUsingItem() + " " + pl.getUseItem());
+        });
+        // java mob_raise_refused <entity id>: the nearest such mob tries to raise its shield and can't
+        ol1v3.comparator.api.Checks.registerWithArgument("mob_raise_refused", arg -> {
+            LivingEntity e = nearest(arg.trim());
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + arg.trim());
+            String result = Minecraft.getInstance().getSingleplayerServer().submit(() -> {
+                ol1v3.skirmish.combat.Shields.raise(e);
+                e.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+                return e.isUsingItem() ? "raised " + e.getUseItem() : "refused";
+            }).join();
+            return ol1v3.comparator.api.Checks.result(result.equals("refused"), result + " (offhand " + e.getOffhandItem() + ")");
+        });
+        // java mob_stance <entity id> parry|stagger|idle: the nearest such mob takes that phase now
+        ol1v3.comparator.api.Checks.registerWithArgument("mob_stance", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+            String r = server.submit(() -> mobStance(p[0], p[1])).join();
+            return ol1v3.comparator.api.Checks.result(!r.startsWith("no "), r);
+        });
+
         // java mob_phase <entity id> <phase>: the nearest such mob's server phase
         ol1v3.comparator.api.Checks.registerWithArgument("mob_phase", arg -> {
             String[] p = arg.trim().split("\\s+");
@@ -858,6 +954,49 @@ public final class Checks implements CheckSet {
         float x = got.length > 2 && got[2].startsWith("x") ? Float.parseFloat(got[2].substring(1)) : Float.NaN;
         float want = Float.parseFloat(arg.trim());
         return ol1v3.comparator.api.Checks.result(above ? x > want : x < want, "last strike: " + last);
+    }
+
+    private static int swingServerTick;
+    private static volatile boolean sawRiposte;
+    private static String onSwingMob, onSwingAttack;
+    private static int onSwingOffset, onSwingDelay;
+    private static boolean onSwingHook;
+
+    /** Server thread: the nearest such mob starts an attack at the player. */
+    /** java mob_stance <entity> parry|stagger|idle: puts the nearest such mob in that phase now (server thread). */
+    private static String mobStance(String type, String stance) {
+        LivingEntity e = nearest(type);
+        if (e == null) return "no " + type;
+        WeaponClass w = WeaponClasses.of(e.level(), e.getMainHandItem());
+        CombatState cs = CombatHolder.of(e);
+        cs.reset();
+        switch (stance) {
+            case "parry" -> {
+                if (w == null) return "no weapon class for " + e.getMainHandItem();
+                cs.startParry(w);
+            }
+            case "stagger" -> cs.stagger(20);
+            default -> {
+            }
+        }
+        ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
+        return type + " " + cs.phase + " for " + cs.length;
+    }
+
+    private static String startMobAttack(String type, String attack) {
+        LivingEntity e = nearest(type);
+        if (e == null) return "no " + type;
+        WeaponClass w = WeaponClasses.of(e.level(), e.getMainHandItem());
+        if (w == null) return "no weapon class for " + e.getMainHandItem();
+        CombatState cs = CombatHolder.of(e);
+        cs.ensureStamina();
+        boolean stab = attack.equals("stab");
+        int angle = stab ? 0 : ol1v3.skirmish.combat.Swing.clampAngle(Integer.parseInt(attack));
+        cs.reset();
+        cs.startAttack(w, stab ? AttackType.STAB : ol1v3.skirmish.combat.Swing.category(angle), angle);
+        cs.targetId = serverPlayer().getId();
+        ol1v3.skirmish.combat.ServerCombat.broadcast(e, cs, true);
+        return type + " " + cs.type + " " + cs.angle + " windup " + cs.length;
     }
 
     private static LivingEntity serverPlayer() {

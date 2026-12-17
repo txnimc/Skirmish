@@ -61,7 +61,8 @@ wait 40
 look -90 15
 wait 10
 shot tree_marks
-java marks 4
+# since axes chop, blades in logs open gashes in the bark instead of impact marks
+java gash 2 -59 0 1 10
 cmd tp @a 0.5 -60 0.5 -90 0
 # the log breaks with marks on it: they go with it
 cmd setblock 2 -59 0 minecraft:air

@@ -1,0 +1,138 @@
+# Skirmish: thrown weapons in bodies and mobs that throw. A sword thrown edge first stays in the zombie it hits, turns
+# with it, comes out in an empty hand and falls out when the zombie dies; thrown weapons keep their enchantments and
+# wear through a save and load. An axe thrower holds its throw drawn back (the tell) before it throws; the throw can be
+# parried or dodged, and one that lands stays in the player a while.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the mobs don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -12 -60 -12 24 -52 12 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 2 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd effect give @a minecraft:night_vision infinite 0 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd give @a minecraft:stick
+cmd clear @a
+wait 30
+java mod_loaded
+camera first
+java throws reset
+
+# 1. an enchanted, worn sword thrown edge first stays in the zombie
+cmd summon minecraft:zombie 5.5 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:200f,attributes:[{id:"minecraft:max_health",base:200}]}
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword[enchantments={"minecraft:sharpness":3},damage=40]
+wait 10
+look -90 -3
+press key.skirmish.throw
+wait 20
+java throws hits 1
+java throws bodies 1
+java thrown_weapons body 1
+cmd tp @a 4.5 -60 -2.5 0 10
+wait 5
+shot body_side
+# it turns with the zombie
+cmd tp @e[type=minecraft:zombie] 5.5 -60 0.5 0 0
+wait 5
+shot body_turned
+java thrown_weapons body 1
+java thrown_roundtrip 1
+# an empty hand pulls it out
+cmd tp @a 4.0 -60 0.5 -90 10
+look -90 10
+wait 5
+press key.use
+wait 5
+java throws pulled 1
+java thrown_weapons body 0 0
+java inventory_has minecraft:iron_sword 1
+
+# 2. thrown again, then the zombie dies: the sword falls out and lies there to be picked up
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 -3
+cmd tp @e[type=minecraft:zombie] 5.5 -60 0.5 90 0
+cmd clear @a
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword[enchantments={"minecraft:sharpness":3},damage=40]
+wait 5
+press key.skirmish.throw
+wait 20
+java thrown_weapons body 1
+cmd kill @e[type=minecraft:zombie]
+wait 30
+java throws fell 1
+java thrown_weapons lying 1
+java thrown_roundtrip 1
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd give @a minecraft:stick
+cmd clear @a
+wait 10
+
+# 3. an axe thrower in range: it holds the axe drawn back (the tell), then throws
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+java throws reset
+cmd summon minecraft:zombie 9.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_axe_thrower"],Rotation:[90f,0f],PersistenceRequired:1b}
+java freeze_hold on
+camera front
+wait 50
+java throw_hold minecraft:zombie
+cmd tp @e[type=minecraft:zombie] 9.5 -60 0.5
+camera first
+hud off
+cmd tp @a 6.5 -60 3 -129 8
+look -129 8
+wait 3
+shot thrower_tell
+hud on
+cmd tp @a 0.5 -60 0.5 -90 0
+look -90 0
+wait 2
+java guard_incoming parry 3.5
+java freeze_hold off
+wait 40
+java throws thrown 1
+java throws parried 1
+
+# 4. the second throw (it backs off to range again first): dodged
+cmd tp @e[type=minecraft:zombie] 9.5 -60 0.5 90 0
+cmd tp @a 0.5 -60 0.5 -90 0
+java guard_incoming dodge 4.5
+wait 110
+java throws thrown 2
+java throws dodged 1
+java fighter_class minecraft:zombie zombie_axe_thrower
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+wait 10
+
+# 5. a javelin thrower whose throw lands: the spear stays in the player a while, then falls out
+cmd tp @a 0.5 -60 0.5 -90 0
+java throws reset
+cmd summon minecraft:skeleton 10.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:skeleton_javelineer"],Rotation:[90f,0f],PersistenceRequired:1b}
+wait 80
+java throws thrown 1
+java throws hits 1
+java throws bodies 1
+camera back
+look -150 20
+wait 2
+shot spear_in_player
+look -90 0
+camera first
+java thrown_roundtrip 1
+cmd kill @e[type=minecraft:skeleton]
+wait 210
+java throws fell 1
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]

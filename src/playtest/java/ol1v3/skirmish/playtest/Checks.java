@@ -212,6 +212,46 @@ public final class Checks implements CheckSet {
             return ol1v3.comparator.api.Checks.result(true, "trace " + arg.trim());
         });
 
+        // java lag <ms>: pretend every player has this much more ping (for the lag compensation)
+        ol1v3.comparator.api.Checks.registerWithArgument("lag", arg -> {
+            SkirmishConfig.common().debugLatency.set(Integer.parseInt(arg.trim()));
+            return ol1v3.comparator.api.Checks.result(true, "latency +" + arg.trim() + " ms");
+        });
+        // java step_aside <entity id> <dz>: the nearest such entity steps aside the tick before the player's release
+        ol1v3.comparator.api.Checks.registerWithArgument("step_aside", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            LivingEntity e = nearest(p[0]);
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "no " + p[0]);
+            asideTarget = e;
+            asideBy = Double.parseDouble(p[1]);
+            if (!asideHook) {
+                asideHook = true;
+                net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
+                    LivingEntity t = asideTarget;
+                    if (t == null || !t.isAlive()) return;
+                    LivingEntity pl = serverPlayer();
+                    if (pl == null) return;
+                    CombatState cs = CombatHolder.of(pl);
+                    if (cs.phase == Phase.WINDUP && cs.tick >= cs.length - 2) {
+                        t.teleportTo(t.getX(), t.getY(), t.getZ() + asideBy);
+                        asideTarget = null;
+                    }
+                });
+            }
+            return ol1v3.comparator.api.Checks.result(true, "armed");
+        });
+        // java lag_comp <text>|none: the last swing traced back in time (contains the text), or none since reset
+        ol1v3.comparator.api.Checks.registerWithArgument("lag_comp", arg -> {
+            String last = ol1v3.skirmish.combat.LagCompensation.last;
+            String a = arg.trim();
+            if (a.equals("reset")) {
+                ol1v3.skirmish.combat.LagCompensation.last = "";
+                return ol1v3.comparator.api.Checks.result(true, "reset");
+            }
+            boolean ok = a.equals("none") ? last.isEmpty() : last.contains(a);
+            return ol1v3.comparator.api.Checks.result(ok, last.isEmpty() ? "none" : last);
+        });
+
         ol1v3.comparator.api.Checks.register("parry", () -> {
             Minecraft mc = Minecraft.getInstance();
             WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
@@ -495,6 +535,11 @@ public final class Checks implements CheckSet {
                 case "head" -> ol1v3.skirmish.throwing.ThrownWeapon.headHits;
                 case "stuck" -> ol1v3.skirmish.throwing.ThrownWeapon.sticks;
                 case "bounces" -> ol1v3.skirmish.throwing.ThrownWeapon.bounces;
+                case "bodies" -> ol1v3.skirmish.throwing.ThrownWeapon.inBodies;
+                case "pulled" -> ol1v3.skirmish.throwing.ThrownWeapon.pulled;
+                case "fell" -> ol1v3.skirmish.throwing.ThrownWeapon.fellOut;
+                case "parried" -> ol1v3.skirmish.throwing.ThrownWeapon.parried;
+                case "dodged" -> ol1v3.skirmish.throwing.ThrownWeapon.dodged;
                 default -> -1;
             };
             boolean ok = n >= Integer.parseInt(p[1]) && (p.length < 3 || n <= Integer.parseInt(p[2]));
@@ -511,6 +556,7 @@ public final class Checks implements CheckSet {
                 String mode = switch (t.mode()) {
                     case ol1v3.skirmish.throwing.ThrownWeapon.STUCK -> "stuck";
                     case ol1v3.skirmish.throwing.ThrownWeapon.LYING -> "lying";
+                    case ol1v3.skirmish.throwing.ThrownWeapon.BODY -> "body";
                     default -> "flying";
                 };
                 out.append(BuiltInRegistries.ITEM.getKey(t.item().getItem()).getPath()).append(' ').append(mode)
@@ -519,6 +565,65 @@ public final class Checks implements CheckSet {
             }
             boolean ok = n >= Integer.parseInt(p[1]) && (p.length < 3 || n <= Integer.parseInt(p[2]));
             return ol1v3.comparator.api.Checks.result(ok, n + " " + p[0] + ": " + out);
+        });
+        // java thrown_roundtrip <n>: at least n thrown weapons near the player, each saved and loaded again (as a world
+        // reload does) keeps its item (enchantments, wear), its state and, in a body, its place
+        ol1v3.comparator.api.Checks.registerWithArgument("thrown_roundtrip", arg -> {
+            LivingEntity player = serverPlayer();
+            var level = (net.minecraft.server.level.ServerLevel) player.level();
+            var all = level.getEntitiesOfClass(ol1v3.skirmish.throwing.ThrownWeapon.class, player.getBoundingBox().inflate(32));
+            StringBuilder out = new StringBuilder();
+            boolean ok = all.size() >= Integer.parseInt(arg.trim());
+            for (var t : all) {
+                var collector = new net.minecraft.util.ProblemReporter.Collector();
+                var output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(collector, level.registryAccess());
+                t.saveWithoutId(output);
+                var copy = new ol1v3.skirmish.throwing.ThrownWeapon(ol1v3.skirmish.registry.ModEntities.THROWN_WEAPON, level);
+                copy.load(net.minecraft.world.level.storage.TagValueInput.create(collector, level.registryAccess(), output.buildResult()));
+                boolean same = ItemStack.matches(t.item(), copy.item()) && t.mode() == copy.mode();
+                ok &= same;
+                out.append(t.item().getItem()).append(t.item().getComponents().has(net.minecraft.core.component.DataComponents.ENCHANTMENTS)
+                    && !t.item().getEnchantments().isEmpty() ? " enchanted" : "").append(" wear ").append(t.item().getDamageValue())
+                    .append(" mode ").append(t.mode()).append(same ? " kept; " : " CHANGED to " + copy.item() + " mode " + copy.mode() + "; ");
+            }
+            return ol1v3.comparator.api.Checks.result(ok, all.size() + ": " + out);
+        });
+        // java guard_incoming parry|dodge <distance>: parries (or dodges) once a thrown weapon flies at the player this close
+        ol1v3.comparator.api.Checks.registerWithArgument("guard_incoming", arg -> {
+            String[] p = arg.trim().split("\\s+");
+            incomingAction = p[0];
+            incomingDistance = Double.parseDouble(p[1]);
+            if (!incomingHook) {
+                incomingHook = true;
+                net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+                    if (incomingAction == null || mc.player == null || mc.level == null) return;
+                    for (var e : mc.level.entitiesForRendering()) {
+                        if (!(e instanceof ol1v3.skirmish.throwing.ThrownWeapon w) || w.mode() != ol1v3.skirmish.throwing.ThrownWeapon.FLYING) continue;
+                        if (w.getOwner() == mc.player || w.distanceTo(mc.player) > incomingDistance) continue;
+                        if (incomingAction.equals("dodge")) {
+                            ClientCombat.dodge(mc.player);
+                        } else {
+                            WeaponClass weapon = ClientCombat.heldWeapon(mc.player);
+                            if (weapon != null) ClientCombat.parry(mc.player, weapon);
+                        }
+                        incomingAction = null;
+                        break;
+                    }
+                });
+            }
+            return ol1v3.comparator.api.Checks.result(true, "armed");
+        });
+        // java freeze_hold on|off: held mob throws stay held
+        ol1v3.comparator.api.Checks.registerWithArgument("freeze_hold", arg -> {
+            ol1v3.skirmish.throwing.Throws.debugFreezeHold = arg.trim().equals("on");
+            return ol1v3.comparator.api.Checks.result(true, arg.trim());
+        });
+        // java throw_hold <entity id>: the nearest such mob is holding a throw drawn back (its tell)
+        ol1v3.comparator.api.Checks.registerWithArgument("throw_hold", arg -> {
+            LivingEntity e = nearest(arg.trim());
+            if (e == null) return ol1v3.comparator.api.Checks.result(false, "none");
+            CombatState cs = CombatHolder.of(e);
+            return ol1v3.comparator.api.Checks.result(cs.throwing >= 0, "throwing " + cs.throwing + " hold " + cs.throwHold + ", holding " + e.getMainHandItem());
         });
         // java holding <item id|empty>: the player's main hand
         ol1v3.comparator.api.Checks.registerWithArgument("holding", arg -> {
@@ -737,6 +842,12 @@ public final class Checks implements CheckSet {
         return Swing.toWorld(mc.player.getEyePosition(1f), basis, pose.pose().tip());
     }
 
+    private static String incomingAction;
+    private static double incomingDistance;
+    private static boolean incomingHook;
+    private static LivingEntity asideTarget;
+    private static double asideBy;
+    private static boolean asideHook;
     private static String nearType, nearAttack;
     private static double nearDistance;
     private static boolean nearHook;

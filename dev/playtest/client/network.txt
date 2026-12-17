@@ -1,0 +1,67 @@
+# Skirmish: multiplayer fairness. A laggy player's swing is traced against where the targets were their ping ago (what
+# their screen showed). With a pretend ping of 200 ms a zombie that steps aside just before the blade comes round is
+# still hit (it was there on that player's screen); with no ping it isn't.
+# Superflat, grass at y -61; the player at 0.5 -60 0.5 facing east (+x). Night, so the zombies don't burn.
+cmd time set 18000
+cmd weather clear
+cmd gamerule advance_time false
+cmd gamerule spawn_mobs false
+cmd difficulty normal
+cmd setblock 8 -55 5 minecraft:stone
+cmd fill -6 -60 -6 8 -52 6 minecraft:air
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd gamemode survival @a
+cmd effect give @a minecraft:luck 1 0 true
+cmd effect clear @a
+cmd effect give @a minecraft:resistance infinite 4 true
+cmd effect give @a minecraft:regeneration infinite 4 true
+cmd effect give @a minecraft:saturation infinite 4 true
+cmd tp @a 0.5 -60 0.5 -90 0
+cmd give @a minecraft:stick
+cmd clear @a
+cmd item replace entity @p weapon.mainhand with minecraft:iron_sword
+wait 30
+java mod_loaded
+camera first
+
+# 1. no lag: the zombie steps 2 blocks aside before the release and the swing misses
+java lag 0
+java lag_comp reset
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:200f,attributes:[{id:"minecraft:max_health",base:200}]}
+wait 10
+java step_aside minecraft:zombie 2.2
+java strike reset
+java swing stab
+wait 25
+java hurt minecraft:zombie no
+java lag_comp none
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+wait 10
+
+# 2. 200 ms: the same step aside comes too late, the swing is traced where the player saw the zombie
+java lag 200
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:200f,attributes:[{id:"minecraft:max_health",base:200}]}
+wait 10
+java step_aside minecraft:zombie 2.2
+java strike reset
+java swing stab
+wait 25
+java hurt minecraft:zombie yes
+java lag_comp zombie traced 4 ticks back
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+wait 10
+
+# 3. 200 ms but the zombie left long before: still a miss (only a ping's worth is traced back)
+cmd summon minecraft:zombie 2.8 -60 0.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[90f,0f],Health:200f,attributes:[{id:"minecraft:max_health",base:200}]}
+wait 10
+cmd tp @e[type=minecraft:zombie] 2.8 -60 2.7
+wait 10
+java swing stab
+wait 25
+java hurt minecraft:zombie no
+java lag 0
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]

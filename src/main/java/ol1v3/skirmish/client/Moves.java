@@ -55,6 +55,10 @@ public final class Moves {
                 }
             }
             default -> {
+                if (move.kind() >= Payloads.Move.THROW_HELD) {
+                    s.throwing = 0;
+                    s.throwHold = move.kind() - Payloads.Move.THROW_HELD;
+                }
             }
         }
     }
@@ -77,6 +81,8 @@ public final class Moves {
         if (s.throwing < 0) return Float.NaN;
         float t = s.throwing + partial;
         float release = ol1v3.skirmish.throwing.Throws.RELEASE, length = ol1v3.skirmish.throwing.Throws.LENGTH;
+        // a mob's tell: held drawn back
+        if (s.throwHold > 0 && t >= release - 1) return -3.0f;
         if (t <= release - 1) return -3.0f * smooth(t / (release - 1)); // drawn back, the hand behind the head
         if (t <= release + 1) return -3.0f + 2.6f * smooth((t - release + 1) / 2f); // the throw
         return -0.4f * (1f - smooth((t - release - 1) / (length - release - 1)));

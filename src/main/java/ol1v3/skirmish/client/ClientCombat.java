@@ -304,6 +304,7 @@ public final class ClientCombat {
         CombatState s = CombatHolder.of(living);
         Phase phase = Phase.byId(sync.phase());
         AttackType type = AttackType.byId(sync.attackType());
+        if (!forced && smooth(s, phase, type, sync)) return;
         s.type = type;
         s.angle = sync.angle();
         s.riposte = (sync.flags() & Payloads.Sync.RIPOSTE) != 0;
@@ -320,6 +321,24 @@ public final class ClientCombat {
         s.anchorPitch = sync.anchorPitch();
         s.sinkHold = sync.sinkHold();
         if (phase == Phase.IDLE && living == mc.player) s.hit.clear();
+    }
+
+    /**
+     * Someone else's swing as this client already plays it: a sync that only says what this client worked out itself a
+     * tick or two apart (it runs the same timers) is left out, so the swing isn't jerked back a frame or two by every
+     * packet; one for the phase this client has just left is late, and ignored. Returns true when the sync was taken in
+     * that way (nothing else in it changed).
+     */
+    private static boolean smooth(CombatState s, Phase phase, AttackType type, Payloads.Sync sync) {
+        if (s.type != type || s.angle != sync.angle() || sync.hold() > 0) return false;
+        boolean flagsSame = s.riposte == ((sync.flags() & Payloads.Sync.RIPOSTE) != 0) && s.bounced == ((sync.flags() & Payloads.Sync.BOUNCED) != 0)
+            && s.targetId == sync.targetId();
+        int impact = (sync.flags() & Payloads.Sync.SINK_POSE) != 0 ? CombatState.IMPACT_SINK
+            : (sync.flags() & Payloads.Sync.BOUNCE_POSE) != 0 ? CombatState.IMPACT_BOUNCE : CombatState.IMPACT_NONE;
+        if (!flagsSame || impact != s.impact || impact != CombatState.IMPACT_NONE) return false;
+        if (s.phase == phase && s.length == sync.length() && Math.abs(s.tick - sync.tick()) <= 2) return true;
+        boolean next = (phase == Phase.WINDUP && s.phase == Phase.RELEASE) || (phase == Phase.RELEASE && s.phase == Phase.RECOVERY);
+        return next && s.tick <= 2 && sync.tick() >= sync.length() - 2;
     }
 
     public static void onStamina(Minecraft mc, Payloads.Stamina payload) {

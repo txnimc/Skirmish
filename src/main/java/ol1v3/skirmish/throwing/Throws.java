@@ -45,26 +45,52 @@ public final class Throws {
 
     /** Server: begins a throw. */
     public static boolean start(LivingEntity entity, CombatState s) {
+        return start(entity, s, 0);
+    }
+
+    /**
+     * Server: begins a throw whose drawn-back moment is held {@code hold} ticks (a mob's tell; a player's throw has
+     * none).
+     */
+    public static boolean start(LivingEntity entity, CombatState s, int hold) {
         s.ensureStamina();
         float cost = SkirmishConfig.common().throwCost.get().floatValue();
         if (!canThrow(entity, s) || s.stamina <= 0f) return false;
         s.spend(cost);
         if (s.phase != Phase.IDLE) s.reset();
         s.throwing = 0;
-        Network.toTrackingAndSelf(entity, new Payloads.Move(entity.getId(), Payloads.Move.THROW));
+        s.throwHold = hold;
+        Network.toTrackingAndSelf(entity, new Payloads.Move(entity.getId(), hold > 0 ? Payloads.Move.THROW_HELD + Math.min(hold, 90) : Payloads.Move.THROW));
+        if (hold > 0) {
+            entity.level().playSound(null, entity.getX(), entity.getEyeY(), entity.getZ(), ModSounds.MOB_TELL, entity.getSoundSource(), 1f, 0.8f);
+        }
         return true;
+    }
+
+    /** One tick of the throw's timer (shared): held drawn back just before the release while {@code throwHold} lasts. */
+    /** Playtests: a held throw stays held (for screenshots of the tell). */
+    public static boolean debugFreezeHold;
+
+    private static void advance(CombatState s) {
+        if (s.throwing == RELEASE - 1 && s.throwHold > 0) {
+            if (!debugFreezeHold) s.throwHold--;
+            return;
+        }
+        s.throwing++;
     }
 
     public static void clientTick(CombatState s) {
         if (s.throwing < 0) return;
-        if (++s.throwing >= LENGTH) s.throwing = -1;
+        advance(s);
+        if (s.throwing >= LENGTH) s.throwing = -1;
     }
 
     /** Server, every tick of a throwing entity: lets go of the weapon at the release tick. */
     public static void tick(LivingEntity entity, CombatState s) {
         if (s.throwing < 0) return;
-        s.throwing++;
-        if (s.throwing == RELEASE && entity.level() instanceof ServerLevel level) release(entity, level);
+        int before = s.throwing;
+        advance(s);
+        if (s.throwing == RELEASE && before != RELEASE && entity.level() instanceof ServerLevel level) release(entity, level);
         if (s.throwing >= LENGTH) s.throwing = -1;
     }
 
@@ -77,12 +103,49 @@ public final class Throws {
         ThrowStyle style = weapon.throwStyle();
         ThrownWeapon thrown = new ThrownWeapon(level, entity, stack, style);
         float speed = speed(weapon, style) * SkirmishConfig.common().throwSpeed.get().floatValue();
-        thrown.shootFromRotation(entity, entity.getXRot(), entity.getYHeadRot(), 0f, speed, entity instanceof Player ? 0.6f : 3f);
+        if (entity instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() != null) {
+            aim(thrown, mob, mob.getTarget(), speed);
+            // the mob carried spares: it draws the next one (worn ones; a thrower's arms aren't loot in mint condition)
+            ItemStack next = stack.copyWithCount(1);
+            if (stack.isDamageableItem()) stack.setDamageValue(Math.max(stack.getDamageValue(), (int) (stack.getMaxDamage() * (0.4f + 0.35f * entity.getRandom().nextFloat()))));
+            thrown.setPickupItem(stack);
+            entity.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, next);
+        } else {
+            thrown.shootFromRotation(entity, entity.getXRot(), entity.getYHeadRot(), 0f, speed, entity instanceof Player ? 0.6f : 3f);
+        }
+        thrown.judge(aimedDistance(entity, level), speed);
         thrown.launched(speed);
         thrown.pickup = infinite ? AbstractArrow.Pickup.CREATIVE_ONLY : AbstractArrow.Pickup.ALLOWED;
         level.addFreshEntity(thrown);
         level.playSound(null, entity.getX(), entity.getEyeY(), entity.getZ(), ModSounds.THROW, entity.getSoundSource(), 1f,
             weapon.twoHanded() ? 0.8f : 1.0f + entity.getRandom().nextFloat() * 0.1f);
+    }
+
+    /** How far off what the thrower aims at is: a mob's target, or what a player looks at (up to 32 blocks). */
+    private static double aimedDistance(LivingEntity entity, ServerLevel level) {
+        if (entity instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() != null) {
+            return entity.getEyePosition().distanceTo(mob.getTarget().getBoundingBox().getCenter());
+        }
+        net.minecraft.world.phys.Vec3 eye = entity.getEyePosition(), look = entity.getLookAngle();
+        net.minecraft.world.phys.Vec3 end = eye.add(look.scale(32));
+        var block = level.clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, entity));
+        double d = block.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 32 : block.getLocation().distanceTo(eye);
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(level, entity, eye, eye.add(look.scale(d)),
+            entity.getBoundingBox().expandTowards(look.scale(d)).inflate(1.0), e -> e instanceof LivingEntity && e.isPickable() && !e.isSpectator(), 0.3f);
+        return hit != null ? hit.getLocation().distanceTo(eye) : d;
+    }
+
+    /** A mob's throw: at the target's middle, where it will be, high enough for the drop on the way. */
+    private static void aim(ThrownWeapon thrown, LivingEntity mob, LivingEntity target, float speed) {
+        net.minecraft.world.phys.Vec3 from = thrown.position();
+        net.minecraft.world.phys.Vec3 to = target.getBoundingBox().getCenter();
+        double ticks = from.distanceTo(to) / speed;
+        to = to.add(target.getDeltaMovement().multiply(1, 0, 1).scale(ticks));
+        net.minecraft.world.phys.Vec3 d = to.subtract(from);
+        double flat = Math.sqrt(d.x * d.x + d.z * d.z);
+        double drop = 0.5 * 0.05 * ticks * ticks;
+        thrown.shoot(d.x, d.y + drop, d.z, speed, 1.2f);
     }
 
     /** Blocks a tick: spears fly fastest, two-handed weapons are heavy. */

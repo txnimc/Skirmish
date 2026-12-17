@@ -205,9 +205,11 @@ public final class FighterGoal extends Goal {
         noteOutcome(s);
         defend(s, w, now);
         kickIfTurtling(s);
-        attack(s, w);
+        boolean hurling = hurl(s, now);
+        if (!hurling) attack(s, w);
         shieldWork(s, now);
-        move(s);
+        if (hurling) mob.getNavigation().stop();
+        else move(s);
         mob.getLookControl().setLookAt(target, 30f, 30f);
         debugName(s);
         lastPhase = s.phase;
@@ -417,6 +419,34 @@ public final class FighterGoal extends Goal {
         mob.level().playSound(null, mob.getX(), mob.getY(), mob.getZ(), ModSounds.DODGE, mob.getSoundSource(), 0.5f, 1.1f);
         ServerCombat.broadcast(mob, s, true);
         FighterStats.dodges++;
+    }
+
+    private long nextThrow;
+
+    /**
+     * A thrower's throw: in range, in sight and free to act, it draws its weapon back over the shoulder (held a moment:
+     * the tell) and throws. Returns true while a throw is under way (it stands still for it).
+     */
+    private boolean hurl(CombatState s, long now) {
+        if (cls == null || cls.hurl().isEmpty() || !ol1v3.skirmish.throwing.Throws.enabled()) return false;
+        if (s.throwing >= 0) return true;
+        FighterClass.Hurl h = cls.hurl().get();
+        FighterData d = Fighters.data(mob);
+        if (d == null || d.thrown() >= h.count()) return false;
+        double dist = mob.distanceTo(target);
+        if (dist < h.minRange() || dist > h.maxRange() || !mob.getSensing().hasLineOfSight(target)) return false;
+        // with throws left it keeps its distance between them (until its target comes close)
+        if (now < nextThrow) {
+            doing = "keeping range";
+            return dist > h.minRange() + 1.5;
+        }
+        if (!ol1v3.skirmish.throwing.Throws.canThrow(mob, s)) return false;
+        if (!ol1v3.skirmish.throwing.Throws.start(mob, s, h.hold())) return false;
+        Fighters.setData(mob, d.withThrown(d.thrown() + 1));
+        nextThrow = now + h.hold() + 30 + mob.getRandom().nextInt(40);
+        FighterStats.throwsStarted++;
+        doing = "throw";
+        return true;
     }
 
     private FighterClass.Skills skills() {

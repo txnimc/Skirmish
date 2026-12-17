@@ -63,7 +63,8 @@ public final class Payloads {
 
     /** Server to client: an entity began a kick or a bash, or its shield was broken (for the animations). */
     public record Move(int entityId, int kind) implements CustomPacketPayload {
-        public static final int KICK = 1, BASH = 2, GUARD_BROKEN = 3, THROW = 4;
+        /** THROW_HELD + n: a throw held drawn back n ticks (a mob's). */
+        public static final int KICK = 1, BASH = 2, GUARD_BROKEN = 3, THROW = 4, THROW_HELD = 32;
         public static final Type<Move> TYPE = new Type<>(Skirmish.id("move"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Move> CODEC = CustomPacketPayload.codec(
             (p, buf) -> {

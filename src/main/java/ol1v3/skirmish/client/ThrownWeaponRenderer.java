@@ -28,6 +28,8 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
     public static class State extends EntityRenderState {
         public final ItemStackRenderState item = new ItemStackRenderState();
         public float yRot, xRot, spin, shake;
+        /** In a body: from where the entity is drawn to where it sits in the body this frame. */
+        public double bodyX, bodyY, bodyZ;
         public byte mode;
         public ThrowStyle style = ThrowStyle.SPIN;
     }
@@ -52,6 +54,18 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
         state.mode = entity.mode();
         state.style = entity.style();
         state.shake = entity.shakeTime - partial;
+        state.bodyX = state.bodyY = state.bodyZ = 0;
+        if (state.mode == ThrownWeapon.BODY) {
+            // follows the body smoothly (between ticks, as the body is drawn), not the weapon's own last position
+            net.minecraft.world.entity.LivingEntity host = entity.host();
+            if (host != null) {
+                net.minecraft.world.phys.Vec3 at = entity.bodyPoint(host, partial).subtract(entity.getPosition(partial));
+                state.bodyX = at.x;
+                state.bodyY = at.y;
+                state.bodyZ = at.z;
+                state.yRot = entity.bodyYaw(host, partial);
+            }
+        }
     }
 
     @Override
@@ -63,13 +77,14 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
             pose.rotateDegrees(Axis.YP, state.yRot - 90f);
             pose.rotateDegrees(Axis.XP, 90f);
         } else {
+            pose.translate(state.bodyX, state.bodyY, state.bodyZ);
             // +x along the flight
             pose.rotateDegrees(Axis.YP, state.yRot - 90f);
             pose.rotateDegrees(Axis.ZP, state.xRot);
             if (state.shake > 0f) pose.rotateDegrees(Axis.ZP, -Mth.sin(state.shake * 3f) * state.shake * 0.8f);
             pose.rotateDegrees(Axis.ZP, -state.spin);
             // a point-first weapon (and one stuck in a block) has its point where the entity is
-            if (state.mode == ThrownWeapon.STUCK || state.style == ThrowStyle.POINT) pose.translate(-TIP, 0f, 0f);
+            if (state.mode == ThrownWeapon.STUCK || state.mode == ThrownWeapon.BODY || state.style == ThrowStyle.POINT) pose.translate(-TIP, 0f, 0f);
         }
         // the item sprite runs from the grip (bottom left) to the point (top right)
         pose.rotateDegrees(Axis.ZP, -45f);
@@ -85,7 +100,10 @@ public class ThrownWeaponRenderer extends EntityRenderer<ThrownWeapon, ThrownWea
     public boolean shouldRender(ThrownWeapon entity, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z, float partial) {
         // just out of your own hand it would fill the view in first person: the hand's own animation shows it go
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (entity.tickCount < 3 && entity.getOwner() == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return false;
+        boolean firstPerson = mc.options.getCameraType().isFirstPerson();
+        if (entity.tickCount < 3 && entity.getOwner() == mc.getCameraEntity() && firstPerson) return false;
+        // one stuck in you is not drawn through your own eyes (it is in third person and for everyone else)
+        if (firstPerson && entity.mode() == ThrownWeapon.BODY && entity.host() == mc.getCameraEntity()) return false;
         return super.shouldRender(entity, frustum, x, y, z, partial);
     }
 

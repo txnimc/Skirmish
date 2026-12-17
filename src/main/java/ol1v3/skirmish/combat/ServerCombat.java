@@ -143,6 +143,7 @@ public final class ServerCombat {
     /** Every server tick of every living entity. */
     public static void tick(LivingEntity entity) {
         CombatState s = CombatHolder.of(entity);
+        LagCompensation.record(entity, s);
         Shields.tick(entity, s);
         Kicks.tick(entity, s);
         ol1v3.skirmish.throwing.Throws.tick(entity, s);

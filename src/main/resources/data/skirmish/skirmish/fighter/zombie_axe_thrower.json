@@ -1,0 +1,22 @@
+{
+  "entities": [
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:zombie_villager"
+  ],
+  "weight": 9,
+  "tier": "trained",
+  "role": "flanker",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_axe",
+      "minecraft:iron_axe"
+    ]
+  },
+  "throws": {
+    "count": 2,
+    "min_range": 4,
+    "max_range": 12,
+    "hold": 14
+  }
+}

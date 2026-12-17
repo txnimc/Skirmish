@@ -50,6 +50,17 @@ public final class Skirmish {
         ResourceLoader.get(PackType.SERVER_DATA).registerReloadListener(id("fighters"),
             new ol1v3.skirmish.data.DataLoader<>("fighter", ol1v3.skirmish.fighter.Fighters.CLASSES));
         ol1v3.skirmish.fighter.Fighters.init();
+        // an empty hand on a body pulls out the last weapon thrown into it
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+            if (hand != net.minecraft.world.InteractionHand.MAIN_HAND || !player.getMainHandItem().isEmpty()
+                || !(entity instanceof net.minecraft.world.entity.LivingEntity living)) {
+                return net.minecraft.world.InteractionResult.PASS;
+            }
+            var stuck = ol1v3.skirmish.throwing.ThrownWeapon.inBody(living);
+            if (stuck.isEmpty()) return net.minecraft.world.InteractionResult.PASS;
+            if (!level.isClientSide()) stuck.getLast().pullOut(player);
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> Network.sendClasses(handler.player));
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             WeaponClasses.server().clearCache();

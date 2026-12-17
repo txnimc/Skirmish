@@ -98,11 +98,17 @@ public final class CombatState {
 
     /** Ticks into a throw (-1: not throwing). */
     public int throwing = -1;
+    /** Ticks the drawn-back moment of a throw is still held (a mob's tell). */
+    public int throwHold;
 
     /** A couched lance: ticks it can still be held out at full reach (see {@link Mounted}). */
     public int couch;
     /** This stab was couched (it stays true after the lance is lowered, until the release ends). */
     public boolean couched;
+
+    /** Server: the last positions of this entity, for tracing laggy players' swings ({@link LagCompensation}). */
+    public final double[] pastX = new double[LagCompensation.HISTORY], pastY = new double[LagCompensation.HISTORY], pastZ = new double[LagCompensation.HISTORY];
+    public int pastHead, pastCount;
 
     /** Ticks since the current attack began (its wind-up included), for telling who swung first. */
     public int attackTicks;

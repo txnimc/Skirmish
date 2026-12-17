@@ -73,6 +73,10 @@ public final class Fighters {
         return ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) mob).getAttached(DATA);
     }
 
+    public static void setData(Mob mob, FighterData data) {
+        target(mob).setAttached(DATA, data);
+    }
+
     public static FighterClass classOf(Mob mob) {
         FighterData data = data(mob);
         return data == null ? null : CLASSES.get(data.id());
@@ -122,7 +126,7 @@ public final class Fighters {
     public static void assign(Mob mob, FighterClass c, Personality personality, boolean equip) {
         Identifier id = CLASSES.idOf(c);
         if (id == null) return;
-        ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) mob).setAttached(DATA, new FighterData(id, personality, 0));
+        ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) mob).setAttached(DATA, new FighterData(id, personality, 0, 0));
         if (equip) equip(mob, c);
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         float bonus = c.tier().health + c.skills().health() - 1f;

@@ -91,6 +91,7 @@ public final class SkirmishConfig {
         public final ConfigFloat throwHeadshot = f(1.6f, 1f, 10f, "Throw Headshot", "A thrown weapon that hits a head does this much more on top.");
         public final ConfigFloat throwSpeed = f(1.0f, 0.2f, 3f, "Throw Speed", "How hard weapons are thrown.");
         public final ConfigFloat throwCost = f(14f, 0f, 100f, "Throw Cost", "Stamina a throw costs.");
+        public final ConfigBool throwStickBodies = b(true, "Thrown Weapons Stick In Bodies", "A weapon thrown edge or point first stays in the body it hits: it falls out when the body dies, can be pulled out with an empty hand, and works loose from a player after 10 seconds.");
 
         public final ConfigGroup mountedGroup = group(0, "mounted", "Fighting from the saddle");
         public final ConfigBool mounted = b(true, "Mounted Momentum", "Blows struck from a horse (or any ridden animal) carry its speed: the faster you close on the target, the harder they land.");
@@ -121,7 +122,11 @@ public final class SkirmishConfig {
         public final ConfigBool dismemberment = b(true, "Dismemberment", "Killing blows with a blade can take heads and limbs off humanoid mobs (#skirmish body files with severable: true), and a heavy cut can take a limb off a living one: without an arm it fights on, without a leg it limps. Players are never dismembered. Off: wounds bleed but nothing comes off.");
         public final ConfigFloat severShare = f(0.45f, 0.05f, 5f, "Sever Share", "A cut to an arm or leg that does at least this share of the mob's max health takes the limb off without killing it.");
 
+        public final ConfigGroup network = group(0, "network", "Multiplayer");
+        public final ConfigInt lagCompensation = i(250, 0, 500, "Lag Compensation", "Players hit what their screen showed: their swings are traced against where the targets were their ping ago, up to this many milliseconds (0: off, everything is traced where it is on the server).");
+
         public final ConfigGroup debug = group(0, "debug", "Debugging");
+        public final ConfigInt debugLatency = i(0, 0, 500, "Pretend Latency", "Milliseconds added to every player's ping for the lag compensation (to try it out alone).");
         public final ConfigBool debugTrace = b(false, "Show Swing Trace", "Sparks along the part of the weapon that can hit, every tick of every player's swing: what the server checks for hits.");
         public final ConfigBool debugFighters = b(false, "Show Fighter Minds", "A name tag over each fighter: its class, what it is doing and its place in the group.");
 

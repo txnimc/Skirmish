@@ -50,7 +50,11 @@ public final class SwingTrace {
         boolean bounce = SkirmishConfig.common().bounceOffBlocks.get();
         boolean ignoreFloor = Bounce.ignoresFloor(s.type, s.aimPitch);
         boolean sinks = weapon.stopsOnHit();
-        List<Entity> candidates = level.getEntities(attacker, attacker.getBoundingBox().inflate(reach + 2.0), e -> canBeHit(attacker, e, s));
+        // a player hits what their screen showed: the targets where they were a ping ago
+        int rewind = LagCompensation.rewindTicks(attacker);
+        List<Entity> candidates = level.getEntities(attacker, attacker.getBoundingBox().inflate(reach + 2.0 + rewind * 0.7), e -> canBeHit(attacker, e, s));
+        java.util.Map<Entity, Vec3> shifts = new java.util.HashMap<>();
+        for (Entity e : candidates) shifts.put(e, LagCompensation.shift(e, rewind));
 
         List<Contact> hits = new ArrayList<>();
         BlockHitResult wall = null;
@@ -93,12 +97,18 @@ public final class SwingTrace {
                 : b.subtract(a).normalize();
             for (Entity e : candidates) {
                 if (s.hit.contains(e.getId()) || hits.stream().anyMatch(h -> h.entity == e)) continue;
-                AABB box = hitBox(e);
+                Vec3 shift = shifts.get(e);
+                AABB box = hitBox(e).move(shift);
                 Vec3 point = box.contains(a) ? a : box.clip(a, end).orElse(null);
                 if (point == null) continue;
-                if (blocked(attacker, eye, point, e)) continue;
+                if (blocked(attacker, eye, point, e, shift)) continue;
                 Vec3 exit = box.contains(end) ? end : box.clip(end, a).orElse(point);
-                hits.add(new Contact(e, point, core(e, a, end, point.lerp(exit, 0.5)), s.type == AttackType.STAB ? b.subtract(a).normalize() : cut, eye.distanceTo(point), k, t));
+                if (shift != Vec3.ZERO) {
+                    LagCompensation.last = String.format(java.util.Locale.ROOT, "%s traced %d ticks back (%.2f blocks)", e.getType().toShortString(), rewind, shift.length());
+                }
+                // found where the target was; the blow lands on the body where it is now
+                hits.add(new Contact(e, point.subtract(shift), core(e, a.subtract(shift), end.subtract(shift), point.lerp(exit, 0.5).subtract(shift)),
+                    s.type == AttackType.STAB ? b.subtract(a).normalize() : cut, eye.distanceTo(point), k, t));
             }
             lastTip = bEye;
             lastTipWorld = b;
@@ -225,10 +235,10 @@ public final class SwingTrace {
         return !s.hit.contains(e.getId());
     }
 
-    private static boolean blocked(Entity attacker, Vec3 eye, Vec3 point, Entity target) {
+    private static boolean blocked(Entity attacker, Vec3 eye, Vec3 point, Entity target, Vec3 shift) {
         // the same blocks a blade bounces off (leaves and the like don't hide a target); aimed a little into the target,
         // since the edge of its (grown) hit box can be inside the floor it stands on
-        Vec3 inner = point.lerp(target.getBoundingBox().getCenter(), 0.35);
+        Vec3 inner = point.lerp(target.getBoundingBox().getCenter().add(shift), 0.35);
         return Bounce.clip(attacker.level(), attacker, eye, inner, false) != null;
     }
 }

@@ -1,0 +1,22 @@
+{
+  "entities": [
+    "minecraft:skeleton",
+    "minecraft:stray",
+    "minecraft:bogged"
+  ],
+  "weight": 12,
+  "tier": "trained",
+  "role": "polearm",
+  "loadout": {
+    "mainhand": [
+      "minecraft:stone_spear",
+      "minecraft:iron_spear"
+    ]
+  },
+  "throws": {
+    "count": 3,
+    "min_range": 5,
+    "max_range": 16,
+    "hold": 12
+  }
+}

@@ -15,7 +15,11 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class LagGrace {
     /** A blow waiting out the defender's ping. */
-    public record Pending(LivingEntity attacker, CombatState as, WeaponClass weapon, Strike strike, BodyPart part, Vec3 point, float t, int ticks) {
+    public record Pending(LivingEntity attacker, CombatState as, WeaponClass weapon, Strike strike, BodyPart part, Vec3 point, float t, int ticks,
+                          long since) {
+        public Pending(LivingEntity attacker, CombatState as, WeaponClass weapon, Strike strike, BodyPart part, Vec3 point, float t, int ticks) {
+            this(attacker, as, weapon, strike, part, point, t, ticks, attacker.level().getGameTime());
+        }
     }
 
     /** Playtests: blows stopped late, blows delivered late, and what happened last. */
@@ -56,11 +60,14 @@ public final class LagGrace {
             saved++;
             return;
         }
+        // the tick the blow landed in doesn't count: whether the defender is ticked before or after the attacker
+        // must not take a tick off their grace
+        if (defender.level().getGameTime() == p.since()) return;
         int left = p.ticks() - 1;
         if (left <= 0 || !answerable) {
             deliver(ds);
         } else {
-            ds.pending = new Pending(attacker, as, p.weapon(), p.strike(), p.part(), p.point(), p.t(), left);
+            ds.pending = new Pending(attacker, as, p.weapon(), p.strike(), p.part(), p.point(), p.t(), left, p.since());
         }
     }
 
@@ -69,7 +76,7 @@ public final class LagGrace {
             last = "chambered late";
             return true;
         }
-        if (ds.phase == Phase.PARRY && ServerCombat.parry(defender, ds, attacker, as, p.weapon().staminaDrain())) {
+        if ((ds.phase == Phase.PARRY || (ds.phase == Phase.IDLE && ds.parryEnded > 0)) && ServerCombat.parry(defender, ds, attacker, as, p.weapon().staminaDrain())) {
             last = "parried late";
             return true;
         }

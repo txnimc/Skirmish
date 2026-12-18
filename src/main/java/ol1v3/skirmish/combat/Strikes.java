@@ -40,7 +40,7 @@ public final class Strikes {
             CombatState ts = CombatHolder.of(living);
             if (ts.iframes > 0) return Outcome.MISSED;
             if (Chambers.chamber(living, ts, attacker, as)) return Outcome.STOPPED;
-            if (ts.phase == Phase.PARRY) {
+            if (ts.phase == Phase.PARRY || (ts.phase == Phase.IDLE && ts.parryEnded > 0)) {
                 if (ServerCombat.parry(living, ts, attacker, as, weapon.staminaDrain())) return Outcome.STOPPED;
             }
             part = Anatomy.locate(living, hit.core());

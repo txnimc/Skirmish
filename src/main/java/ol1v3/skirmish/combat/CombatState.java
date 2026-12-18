@@ -49,6 +49,11 @@ public final class CombatState {
     /** A mob's resistance to being flinched out of a wind-up by light blows (0: none). */
     public int poise;
     /** Ticks spent in the current phase. */
+    /**
+     * 1 for the rest of the server tick in which a parry ran out: a blow landing in that tick still meets it, whether
+     * the defender or the attacker happened to be ticked first.
+     */
+    public int parryEnded;
     public int tick;
     /** Length of the current phase in ticks. */
     public int length;
@@ -143,6 +148,7 @@ public final class CombatState {
     }
 
     public void reset() {
+        parryEnded = 0;
         setPhase(Phase.IDLE, 0);
         riposte = false;
         hit.clear();
@@ -259,6 +265,7 @@ public final class CombatState {
 
     /** Successful parry: the parry ends, the cooldown is gone and a riposte may follow. */
     public void parried() {
+        parryEnded = 0;
         parryCooldown = 0;
         riposteTicks = SkirmishConfig.common().riposteWindow.get();
         setPhase(Phase.IDLE, 0);
@@ -307,6 +314,7 @@ public final class CombatState {
      * {@link #phase}).
      */
     public boolean tick() {
+        if (parryEnded > 0) parryEnded--;
         if (phase.isAttack()) attackTicks++;
         if (parryCooldown > 0) parryCooldown--;
         if (iframes > 0) iframes--;
@@ -333,6 +341,7 @@ public final class CombatState {
                 setPhase(Phase.RECOVERY, stats != null ? stats.recovery() : 8);
             }
             default -> {
+                if (phase == Phase.PARRY) parryEnded = 1;
                 riposte = false;
                 setPhase(Phase.IDLE, 0);
             }

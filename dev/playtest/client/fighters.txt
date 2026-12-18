@@ -136,7 +136,14 @@ wait 22
 look -90 0
 java swing 270
 wait 22
-java fighters guards 2
+# (an elite busy with its own, tier-scaled wind-up answers with a chamber or a dodge instead of a guard)
+look -90 0
+java swing 0
+wait 22
+look -90 0
+java swing 90
+wait 22
+java fighters guards+parries+dodges+chambers 3
 java fighters parries 1
 cmd summon minecraft:marker 0 -60 0
 cmd kill @e[type=!minecraft:player]

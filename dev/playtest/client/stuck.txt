@@ -7,6 +7,7 @@ cmd difficulty easy
 cmd setblock 30 -50 9 minecraft:stone
 cmd fill 10 -60 -9 30 -50 9 minecraft:air
 cmd gamemode survival @a
+cmd summon minecraft:marker 0 -60 0
 cmd kill @e[type=!minecraft:player]
 cmd fill 18 -61 -8 18 -56 8 minecraft:oak_log
 cmd setblock 14 -61 -7 minecraft:oak_log

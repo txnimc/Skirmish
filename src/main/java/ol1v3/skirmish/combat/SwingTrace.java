@@ -288,7 +288,12 @@ public final class SwingTrace {
 
         /** Whether a block the blade met at {@code t} of the release stops it. */
         boolean stops(BlockHitResult w, float t, Vec3 eye) {
-            if (block != null) return w.getBlockPos().equals(block.getBlockPos());
+            if (block != null) {
+                // that block, or the one above or below it (a trunk, a wall: the blade can meet it a little higher or
+                // lower than the crosshair, aiming up or down)
+                net.minecraft.core.BlockPos p = w.getBlockPos(), f = block.getBlockPos();
+                return p.getX() == f.getX() && p.getZ() == f.getZ() && Math.abs(p.getY() - f.getY()) <= 1;
+            }
             Vec3 toWall = w.getLocation().subtract(eye), toTarget = target.subtract(eye);
             double cos = toWall.normalize().dot(toTarget.normalize());
             boolean between = cos >= Math.cos(Math.toRadians(BETWEEN)) && toWall.length() <= toTarget.length() + 0.5;

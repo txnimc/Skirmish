@@ -866,7 +866,8 @@ public final class Checks implements CheckSet {
                 ol1v3.skirmish.fighter.FighterStats.reset();
                 return ol1v3.comparator.api.Checks.result(true, all);
             }
-            int n = ol1v3.skirmish.fighter.FighterStats.get(p[0]);
+            int n = 0;
+            for (String kind : p[0].split("\\+")) n += ol1v3.skirmish.fighter.FighterStats.get(kind); // guards+parries: the sum
             return ol1v3.comparator.api.Checks.result(n >= Integer.parseInt(p[1]), all);
         });
         // java fighter_count <entity id> <min>: of those near the player, at least that many are fighters

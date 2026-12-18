@@ -10,6 +10,7 @@ cmd fill 56 -60 -6 70 -50 6 minecraft:air
 cmd setblock 70 -61 6 minecraft:dirt
 cmd fill 56 -61 -6 70 -61 6 minecraft:grass_block
 cmd gamemode survival @a
+cmd summon minecraft:marker 0 -60 0
 cmd kill @e[type=!minecraft:player]
 cmd tp @a 60.5 -60 0.5 -90 0
 wait 40

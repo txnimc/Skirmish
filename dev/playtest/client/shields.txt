@@ -59,8 +59,9 @@ cmd summon minecraft:marker 0 -60 0
 cmd kill @e[type=!minecraft:player]
 cmd tp @a 0.5 -60 0.5 -90 0
 wait 20
-# 1. a trained zombie swings into your raised shield: blocked, stamina spent, a riposte out of the block
-cmd summon minecraft:zombie 3.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_militia"],Rotation:[90f,0f]}
+# 1. a zombie swings into your raised shield: blocked, stamina spent, a riposte out of the block (a fodder brawler:
+# trained ones may kick a shield held this long open instead)
+cmd summon minecraft:zombie 3.5 -60 0.5 {Tags:["skirmish.fighter=skirmish:zombie_brawler"],Rotation:[90f,0f]}
 java shields reset
 java attack_on_block
 hold key.use 160

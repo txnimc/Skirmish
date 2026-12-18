@@ -47,6 +47,44 @@ public final class SsrChecks implements CheckSet {
             float yaw = Minecraft.getInstance().player.getYRot();
             return Checks.result(Math.abs(Mth.wrapDegrees(yaw - Float.parseFloat(p[0]))) <= tol, describe());
         });
+        // java ssr_crosshair <STATIC|DYNAMIC|...>: Shoulder Surfing's crosshair type (its config value, set for this run)
+        Checks.registerWithArgument("ssr_crosshair", arg -> {
+            try {
+                Object config = com.github.exopandora.shouldersurfing.config.Config.CLIENT.getCrosshairConfig();
+                java.lang.reflect.Field f = config.getClass().getDeclaredField("crosshairType");
+                f.setAccessible(true);
+                Object value = f.get(config);
+                value.getClass().getMethod("set", Object.class).invoke(value,
+                    com.github.exopandora.shouldersurfing.api.client.CrosshairType.valueOf(arg.trim()));
+                return Checks.result(true, "crosshair " + com.github.exopandora.shouldersurfing.config.Config.CLIENT.getCrosshairConfig().getCrosshairType());
+            } catch (ReflectiveOperationException e) {
+                return Checks.result(false, e.toString());
+            }
+        });
+        // java hud_at_crosshair <min offset px>: the combat HUD was last drawn where Shoulder Surfing draws its crosshair,
+        // which is at least that far from the screen centre
+        Checks.registerWithArgument("hud_at_crosshair", arg -> {
+            var window = Minecraft.getInstance().getWindow();
+            int w = window.getGuiScaledWidth(), h = window.getGuiScaledHeight();
+            float ox, oy;
+            try {
+                Object renderer = IShoulderSurfing.getInstance().getCrosshairRenderer();
+                java.lang.reflect.Field f = renderer.getClass().getDeclaredField("crosshairOffset");
+                f.setAccessible(true);
+                var v = (com.github.exopandora.shouldersurfing.api.math.Vec2f) f.get(renderer);
+                boolean moved = v != null && IShoulderSurfing.getInstance().getCrosshairRenderer().isCrosshairDynamic();
+                ox = moved ? v.x() : 0;
+                oy = moved ? -v.y() : 0;
+            } catch (ReflectiveOperationException e) {
+                return Checks.result(false, e.toString());
+            }
+            int[] c = ol1v3.skirmish.client.CombatHud.lastCenter;
+            int wantX = w / 2 + Math.round(ox), wantY = h / 2 + Math.round(oy);
+            boolean there = Math.abs(c[0] - wantX) <= 1 && Math.abs(c[1] - wantY) <= 1;
+            boolean far = Math.hypot(ox, oy) >= Double.parseDouble(arg.trim());
+            return Checks.result(there && far, String.format(java.util.Locale.ROOT,
+                "hud at %d,%d, crosshair at %d,%d (offset %.1f,%.1f, gui %dx%d)", c[0], c[1], wantX, wantY, ox, oy, w, h));
+        });
         // java camera_yaw <yaw> [tolerance]
         Checks.registerWithArgument("camera_yaw", arg -> {
             String[] p = arg.trim().split("\\s+");

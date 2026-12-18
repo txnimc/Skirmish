@@ -64,4 +64,31 @@ shot ssr_swing0_a
 wait 3
 shot ssr_swing0_b
 wait 30
+# the dynamic crosshair: drawn where the camera ray meets what the player aims at, off the screen centre with a
+# target close by; the clock hand, stamina, incoming marks and parry brackets go there with it
+cmd summon minecraft:marker 0 -60 0
+cmd kill @e[type=!minecraft:player]
+cmd setblock 42 -59 39 minecraft:stone
+java ssr_crosshair DYNAMIC
+java ssr_camera -90 0
+look -90 0
+wait 10
+cmd summon minecraft:zombie 42.0 -60 40.5 {NoAI:1b,Rotation:[90f,0f]}
+wait 10
+java hud_at_crosshair 4
+shot ssr_dynamic_idle
+java swing 90
+wait 5
+java hud_at_crosshair 4
+shot ssr_dynamic_windup
+wait 30
+java parry
+wait 2
+java hud_at_crosshair 4
+shot ssr_dynamic_parry
+wait 30
+java ssr_crosshair STATIC
+wait 5
+java hud_at_crosshair 0
+shot ssr_static
 java ssr off

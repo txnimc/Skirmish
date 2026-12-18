@@ -29,14 +29,22 @@ public final class CombatHud {
     private CombatHud() {
     }
 
+    /** Where the HUD was last drawn round (GUI pixels), for the playtests. */
+    public static final int[] lastCenter = new int[2];
+
     public static void extract(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null || player.isSpectator()) return;
-        if (!mc.options.getCameraType().isFirstPerson()) return;
+        // in third person only with a camera mod that keeps a crosshair (Shoulder Surfing): drawn where it draws it
+        boolean camera = CrosshairAim.active();
+        if (!mc.options.getCameraType().isFirstPerson() && !camera) return;
         SkirmishConfig.Client config = SkirmishConfig.client();
-        int cx = g.guiWidth() / 2;
-        int cy = g.guiHeight() / 2;
+        float[] off = camera ? CrosshairAim.screenOffset() : new float[2];
+        int cx = g.guiWidth() / 2 + Math.round(off[0]);
+        int cy = g.guiHeight() / 2 + Math.round(off[1]);
+        lastCenter[0] = cx;
+        lastCenter[1] = cy;
         CombatState s = CombatHolder.of(player);
         WeaponClass weapon = ClientCombat.heldWeapon(player);
 

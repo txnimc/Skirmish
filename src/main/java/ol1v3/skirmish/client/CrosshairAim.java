@@ -18,6 +18,11 @@ public final class CrosshairAim {
 
         /** The point the crosshair is on (a hit) or, with nothing in range, the far end of its ray. */
         Vec3 target(LocalPlayer player, double range, float partialTick);
+
+        /** Where the mod draws the crosshair, in GUI pixels from the screen centre (+y down); null: the centre. */
+        default float[] screenOffset() {
+            return null;
+        }
     }
 
     private static Source source;
@@ -32,6 +37,21 @@ public final class CrosshairAim {
     public static boolean active() {
         return source != null && source.active();
     }
+
+    /** Where the crosshair is drawn, in GUI pixels from the screen centre (+y down): the combat HUD goes there. */
+    public static float[] screenOffset() {
+        if (!active()) return ZERO;
+        try {
+            float[] o = source.screenOffset();
+            return o == null ? ZERO : o;
+        } catch (RuntimeException | LinkageError e) {
+            ol1v3.skirmish.Skirmish.LOG.warn("Crosshair position failed, turned off", e);
+            source = null;
+            return ZERO;
+        }
+    }
+
+    private static final float[] ZERO = {0f, 0f};
 
     /**
      * Turns the player to face the crosshair's target within {@code range}. {@code now}: also tell the server at

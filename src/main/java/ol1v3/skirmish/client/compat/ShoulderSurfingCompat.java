@@ -2,6 +2,8 @@ package ol1v3.skirmish.client.compat;
 
 import com.github.exopandora.shouldersurfing.api.client.IShoulderSurfing;
 import com.github.exopandora.shouldersurfing.api.client.world.phys.PickContext;
+import com.github.exopandora.shouldersurfing.api.math.Vec2f;
+import ol1v3.skirmish.Skirmish;
 import ol1v3.skirmish.client.CrosshairAim;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -32,6 +34,35 @@ public final class ShoulderSurfingCompat {
                 PickContext context = new PickContext.Builder(camera).withEntity(player).build();
                 return ss.getObjectPicker().pick(context, r, partialTick, player).getLocation();
             }
+
+            @Override
+            public float[] screenOffset() {
+                // its dynamic crosshair (or one moved off a blocked line) is drawn shifted by an offset it works out
+                // each frame; the API says whether it is dynamic but not where, so the offset is read from its renderer
+                if (warned) return null;
+                var renderer = IShoulderSurfing.getInstance().getCrosshairRenderer();
+                // it works an offset out for the static crosshair too, but only moves a dynamic one
+                if (!renderer.isCrosshairDynamic()) return null;
+                if (offsetField == null || offsetField.getDeclaringClass() != renderer.getClass()) {
+                    try {
+                        offsetField = renderer.getClass().getDeclaredField("crosshairOffset");
+                        offsetField.setAccessible(true);
+                    } catch (ReflectiveOperationException | RuntimeException e) {
+                        if (!warned) Skirmish.LOG.info("Shoulder Surfing's crosshair position isn't readable; the combat HUD stays centred");
+                        warned = true;
+                        return null;
+                    }
+                }
+                try {
+                    if (!(offsetField.get(renderer) instanceof Vec2f v)) return null;
+                    return new float[] {v.x(), -v.y()};
+                } catch (IllegalAccessException e) {
+                    return null;
+                }
+            }
         });
     }
+
+    private static java.lang.reflect.Field offsetField;
+    private static boolean warned;
 }
